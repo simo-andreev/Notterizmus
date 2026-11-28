@@ -24,17 +24,23 @@ class VersionRow(Adw.ActionRow):
 class VersionsDialog(Adw.Dialog):
     """The kept copies (backups, newest first) of the chapter at chapter_path, under a
     heading per day, with a preview of the one selected as plain text. Restore, or
-    activating a row, closes it and calls on_restore(the copy's path)."""
+    activating a row, closes it and calls on_restore(the copy's path). Delete Versions…
+    calls on_delete(this dialog), which asks before anything goes (RV6)."""
 
-    def __init__(self, backups, chapter_path, rules, on_restore):
+    def __init__(self, backups, chapter_path, rules, on_restore, on_delete=None):
         super().__init__(title="Earlier Versions", content_width=860, content_height=600)
         self.rules, self.on_restore = rules, on_restore
+        self.count = len(backups)
         tv = Adw.ToolbarView()
         header = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False)
         cancel = Gtk.Button(label="Cancel")
         cancel.connect("clicked", lambda *_: self.close())
         self.restore = Gtk.Button(label="Restore", sensitive=False, css_classes=["suggested-action"])
         header.pack_start(cancel)
+        if backups and on_delete is not None:
+            delete = Gtk.Button(label="Delete Versions…", tooltip_text="Move all copies of this chapter to the Trash")
+            delete.connect("clicked", lambda *_: on_delete(self))
+            header.pack_start(delete)
         header.pack_end(self.restore)
         tv.add_top_bar(header)
         if not backups:

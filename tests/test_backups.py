@@ -317,6 +317,25 @@ class SwapTest(unittest.TestCase):
         self.assertEqual([p.name for p in self.root.rglob(".*")], [], "nothing is left aside")
 
 
+class EmptyFoldersTest(SwapTest):
+    """A chapter's copies moved to the Trash with it leave no empty book folder behind (RV6)."""
+
+    def test_the_empty_book_folder_goes_and_the_root_stays(self):
+        self.copies_of(["01 Gone.notz"])
+        folder = backups.folder_for(self.book / "01 Gone.notz", self.notes, self.root)
+        folder.rename(self.root / "elsewhere")  # as the Trash takes it
+        backups.remove_empty_parents(folder.parent, self.root)
+        self.assertFalse(folder.parent.exists())
+        self.assertTrue(self.root.is_dir())
+
+    def test_a_book_folder_with_other_chapters_stays(self):
+        self.copies_of(["01 Gone.notz", "02 Kept.notz"])
+        folder = backups.folder_for(self.book / "01 Gone.notz", self.notes, self.root)
+        folder.rename(self.root / "elsewhere")
+        backups.remove_empty_parents(folder.parent, self.root)
+        self.assertEqual(self.copies("02 Kept.notz"), ["copy of 02 Kept.notz"])
+
+
 class AtomicCopiesTest(unittest.TestCase):
     """A copy was written in place (shutil.copy2, write_bytes): a crash halfway left a
     truncated "newest" copy that Earlier Versions couldn't read (RV8 in PLAN.md)."""

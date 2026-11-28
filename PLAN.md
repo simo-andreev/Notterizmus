@@ -196,9 +196,11 @@ What you asked for on 2026-11-26 first.
 
 ## Phase 3: Desktop basics and readable errors (M)
 
-- [ ] **RV6 (C6)** Trashed chapters' versions are kept for ever. Move a chapter's
+- [x] **RV6 (C6)** Trashed chapters' versions are kept for ever. Move a chapter's
   versions folder to the Trash with it (Undo brings both back), and add **Delete
-  Versions** to Earlier Versions, with a confirmation.
+  Versions** to Earlier Versions, with a confirmation. Done 2026-11-28: phase 0's
+  default (move them, Undo brings them back). Delete Versions moves the copies to the
+  Trash too, rather than deleting them for good, after an alert that defaults to Cancel.
 - [ ] **RV9** Remember the window's size and maximized state in `state.json`.
 - [ ] **RV10** F10 opens the main menu (`primary=True` on the menu button).
 - [ ] **RV11** Ctrl+W: as decided in phase 0.

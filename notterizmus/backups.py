@@ -195,13 +195,15 @@ def move(moved, notes_root, root):
             if not src.exists():
                 tmp.rename(src)  # back where it was, at least
     for src, _tmp, _dst in aside:
-        _remove_empty_parents(src.parent, root)
+        remove_empty_parents(src.parent, root)
     if failed:
         raise failed
 
 
-def _remove_empty_parents(folder, stop):
-    folder = Path(folder)
+def remove_empty_parents(folder, stop):
+    """Remove folder, then its parents, while they are empty, up to (not including) stop:
+    after copies moved or went to the Trash with their chapter (RV6)."""
+    folder, stop = Path(folder), Path(stop)
     while folder != stop and folder.is_dir() and not any(folder.iterdir()):
         folder.rmdir()
         folder = folder.parent

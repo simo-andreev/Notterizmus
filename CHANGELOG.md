@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A chapter moved to the Trash takes its earlier versions with it, and **Undo** brings both back. They used to stay in `~/.local/share/notterizmus/backups/` for good, out of sight, even after the Trash was emptied. **Delete Versions…** in Earlier Versions moves all of the open chapter's copies to the Trash, after asking.
+
 ## 1.9.0 — 2026-11-28
 
 - Assessment answers are spell-checked as you type, in the language of the chapter the assessment goes with (the one chosen for it, or else by its text), with the same right-click suggestions, **Add to Dictionary** and **Ignore** as the notes. A replaced word comes back with Ctrl+Z, and **Check Spelling** in the main menu turns it off and on for both windows.

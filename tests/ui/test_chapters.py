@@ -159,6 +159,55 @@ class ChaptersTest(ui.UITestCase):
         finally:
             del self.win.toast
 
+    def test_a_trashed_chapters_earlier_versions_go_to_the_trash_with_it_and_come_back(self):
+        """RV6: a trashed chapter's copies stayed in Earlier Versions for ever, out of sight.
+        They go to the Trash with it now, and Undo brings both back."""
+        from notterizmus import backups, paths
+        path = self.book("Versions Trash", ["Forgotten"])[0]  # opening it kept a copy
+        folder = backups.folder_for(path, self.win.notes_root_path(), paths.backups_dir())
+        copies = sorted(p.name for p in folder.iterdir())
+        self.assertTrue(copies)
+        toasts = []
+        self.win.toast = lambda msg, button=None, cb=None: toasts.append((msg, button, cb))
+        try:
+            self.win.lookup_action("chapter-trash").activate(ui.GLib.Variant.new_string(str(path)))
+            self.assertFalse(folder.exists())
+            self.assertFalse(folder.parent.exists(), "no empty book folder is left in Earlier Versions")
+            self.assertEqual(sorted(p.name for p in (self.trash / folder.name).iterdir()), copies)
+            msg, button, undo = toasts[-1]
+            self.assertEqual((msg, button), ("“Forgotten” moved to Trash", "Undo"))
+            undo()
+            ui.settle()
+            self.assertTrue(path.exists())
+            self.assertFalse((self.trash / folder.name).exists())
+            self.assertEqual(sorted(p.name for p in folder.iterdir())[:len(copies)], copies,
+                             "the copies are back, before the reopened chapter keeps a new one")
+        finally:
+            del self.win.toast
+
+    def test_a_chapter_whose_versions_cant_go_to_the_trash_still_does_and_says_so(self):
+        from notterizmus import backups, paths
+        path = self.book("Versions Stay", ["Stuck"])[0]
+        folder = backups.folder_for(path, self.win.notes_root_path(), paths.backups_dir())
+        toasts = []
+        self.win.toast = lambda msg, button=None, cb=None: toasts.append((msg, button, cb))
+        trash = self.w._trash_file
+
+        def refuse_folders(p):
+            if Path(p).is_dir():
+                raise ui.GLib.Error("Trash is not supported here")
+            trash(p)
+        self.w._trash_file = refuse_folders
+        try:
+            with self.assertLogs("notterizmus.ui.window_chapters", "WARNING"):
+                self.win.lookup_action("chapter-trash").activate(ui.GLib.Variant.new_string(str(path)))
+            self.assertFalse(path.exists())
+            self.assertTrue(folder.is_dir())
+            self.assertEqual(toasts[-1][:2], ("“Stuck” moved to Trash, but not its earlier versions", "Undo"))
+        finally:
+            self.w._trash_file = trash
+            del self.win.toast
+
     def type_into_first_item(self, text):
         r = ui.focus(self.win.doc.root.children[0])
         ui.type_text(r.view, text)

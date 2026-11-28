@@ -103,6 +103,66 @@ class BackupsTest(ui.UITestCase):
         self.assertTrue(self.folder().name.endswith("After"))
 
 
+class DeleteVersionsTest(ui.UITestCase):
+    """RV6: Delete Versions in Earlier Versions moves a chapter's copies to the Trash,
+    after asking."""
+
+    def setUp(self):
+        super().setUp()
+        from notterizmus.ui import window_dialogs as module
+        self.trash = ui.scratch() / "Versions Trash"
+        self.trash.mkdir(exist_ok=True)
+        saved = module._trash_file
+        self.addCleanup(lambda: setattr(module, "_trash_file", saved))
+        # a stand-in Trash: the real one would show test files in Files
+        module._trash_file = lambda p: Path(p).rename(self.trash / f"{Path(p).parent.name} {Path(p).name}")
+        self.toasts = []
+        self.win.toast = lambda msg, button=None, cb=None: self.toasts.append(msg)
+        self.addCleanup(lambda: delattr(self.win, "toast"))
+
+    def tearDown(self):
+        while (dlg := self.win.get_visible_dialog()) is not None:
+            dlg.force_close()
+            ui.wait_for(lambda: self.win.get_visible_dialog() is not dlg, "a dialog to close")
+
+    def ask(self, book):
+        doc = ui.open_chapter([h("kept")], title="Private", book=book)
+        folder = backups.folder_for(doc.path, self.win.notes_root_path(), paths.backups_dir())
+        older = datetime.now() - timedelta(days=3)
+        (folder / f"{older:%Y-%m-%dT%H-%M-%S}.notz").write_bytes(doc.path.read_bytes())
+        self.win.lookup_action("versions").activate(None)
+        ui.wait_for(lambda: self.win.get_visible_dialog() is not None, "Earlier Versions")
+        versions = self.win.get_visible_dialog()
+        delete = next(w for w in ui.walk(versions) if isinstance(w, ui.Gtk.Button)
+                      and w.get_label() == "Delete Versions…")
+        delete.emit("clicked")
+        ui.wait_for(lambda: isinstance(self.win.get_visible_dialog(), ui.Adw.AlertDialog), "the question")
+        return folder, versions, self.win.get_visible_dialog()
+
+    def test_delete_versions_asks_then_moves_the_copies_to_the_trash(self):
+        folder, versions, alert = self.ask("Delete versions")
+        self.assertEqual(alert.get_heading(), "Delete Earlier Versions?")
+        self.assertIn("2 kept copies of “Private”", alert.get_body())
+        self.assertEqual(alert.get_response_appearance("delete"), ui.Adw.ResponseAppearance.DESTRUCTIVE)
+        self.assertEqual(alert.get_default_response(), "cancel")
+        alert.emit("response", "delete")
+        alert.force_close()
+        ui.wait_for(lambda: self.win.get_visible_dialog() is None, "both dialogs to close")
+        self.assertFalse(folder.exists())
+        self.assertEqual(len(list((self.trash / f"{folder.parent.name} {folder.name}").iterdir())), 2)
+        self.assertEqual(self.toasts[-1], "Earlier versions of “Private” moved to Trash")
+        self.win.on_versions()  # saving goes on, and keeps a copy again: only the chapter as it is now
+        ui.wait_for(lambda: self.win.get_visible_dialog() is not None, "Earlier Versions")
+        self.assertEqual([b.path.read_bytes() for b in backups.list_backups(folder)], [Path(self.win.doc.path).read_bytes()])
+
+    def test_cancel_keeps_them(self):
+        folder, versions, alert = self.ask("Delete versions cancel")
+        alert.emit("response", "cancel")
+        alert.force_close()
+        ui.wait_for(lambda: self.win.get_visible_dialog() is versions, "back to Earlier Versions")
+        self.assertEqual(len(backups.list_backups(folder)), 2)
+
+
 def ui_run(text):
     from notterizmus.model import Run
     return Run(text)

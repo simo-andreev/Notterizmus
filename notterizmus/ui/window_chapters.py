@@ -6,6 +6,7 @@ Uses the window's doc, sidebar, split, state, rules, toast(), set_doc(), open_pa
 _close_doc(), _update_title(), _reload_sidebar() and WindowSaving's _flush_save()."""
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from gi.repository import Adw, Gio, GLib, Gtk
@@ -14,6 +15,8 @@ from .. import assessments, backups, guide, library, paths
 from ..model import Document, chapter_filename
 from .helpers import WORKER, assessments_root, notes_root, run_once, save_state
 from .helpers import restore_from_trash as _restore_from_trash, trash_path as _trash_file
+
+log = logging.getLogger(__name__)
 
 
 class WindowChapters:
@@ -348,6 +351,7 @@ class WindowChapters:
         self._reorder_chapters(order, book.chapters[i].path)
 
     def on_chapter_trash(self, path):
+        """Move a chapter to the Trash, and its Earlier Versions with it (RV6), with Undo."""
         path = Path(path)
         is_open = bool(self.doc and library.same_file(self.doc.path, path))
         if is_open:
@@ -361,10 +365,30 @@ class WindowChapters:
             return
         if is_open:
             self._close_doc()
+        versions = self._trash_versions(path)
         self._reload_sidebar()
-        self.toast(f"“{label}” moved to Trash", "Undo", lambda: self._untrash(path, data, is_open))
+        msg = f"“{label}” moved to Trash" + ("" if versions is not False else ", but not its earlier versions")
+        self.toast(msg, "Undo", lambda: self._untrash(path, data, is_open, versions))
 
-    def _untrash(self, path, data, reopen):
+    def _trash_versions(self, chapter):
+        """Move a trashed chapter's Earlier Versions folder to the Trash too. Returns the
+        folder, None if it had none, or False if it couldn't be moved (logged)."""
+        root = paths.backups_dir()
+        folder = backups.folder_for(chapter, notes_root(), root)
+        if not folder.is_dir():
+            return None
+        try:
+            _trash_file(folder)
+        except (OSError, GLib.Error) as e:
+            log.warning("Earlier Versions of %s couldn't go to the Trash: %s", chapter, getattr(e, "message", e))
+            return False
+        try:
+            backups.remove_empty_parents(folder.parent, root)
+        except OSError as e:
+            log.debug("couldn't remove the empty folders above %s: %s", folder, e)
+        return folder
+
+    def _untrash(self, path, data, reopen, versions=None):
         if path.exists():
             self.toast(f"{path.name} exists again, so it was left in the Trash")
             return
@@ -375,6 +399,9 @@ class WindowChapters:
             except OSError as e:  # (CR27)
                 self.toast(f"Could not put “{path.stem}” back: {e.strerror or e}")
                 return
+        # before the chapter reopens: opening it keeps a copy, which would start a new folder
+        if versions and (versions.exists() or not _restore_from_trash(versions)):
+            log.warning("Earlier Versions of %s couldn't be brought back from the Trash", path)
         if reopen:
             self.open_path(path)
         self._reload_sidebar()

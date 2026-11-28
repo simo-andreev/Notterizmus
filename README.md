@@ -150,7 +150,9 @@ then the dictionary; on a misspelled word it lists fixes.
 - Undo history lasts until the chapter is closed. For older states, **Earlier
   Versions** in the menu has copies kept when the chapter was opened and every
   10 minutes while it was edited: all from the last day, then one per hour for a
-  week, one per day for three months and one per week after that.
+  week, one per day for three months and one per week after that. **Delete
+  Versions…** there moves them all to the Trash; deleting a chapter moves its
+  copies to the Trash with it.
 
 ## Files
 
@@ -160,7 +162,7 @@ then the dictionary; on a misspelled word it lists fixes.
 | Formatting rules (optional) | `~/.config/notterizmus/rules.toml`, created from [`rules.example.toml`](notterizmus/rules.example.toml) by menu → **Edit Formatting Rules**; apply with **Reload Formatting Rules** |
 | Last open chapter, spelling choices | `~/.config/notterizmus/state.json` |
 | Getting Started practice copy, rewritten each time it's opened | `~/.local/share/notterizmus/Getting Started.notz` |
-| Earlier versions of each chapter (thinned with age, kept for good) | `~/.local/share/notterizmus/backups/<Book>/<NN> <Title>/` |
+| Earlier versions of each chapter (thinned with age; they go to the Trash with their chapter, or by **Delete Versions…** in Earlier Versions) | `~/.local/share/notterizmus/backups/<Book>/<NN> <Title>/` |
 | Warnings and errors (Earlier Versions or settings that couldn't be written, and the like) | The journal, as the app's standard error: `journalctl --user -g notterizmus`, or the terminal it was started from; `NOTTERIZMUS_DEBUG=1` logs more |
 | Edits that couldn't be saved (a read-only folder, a full disk), written here when the window closes or another chapter opens | `~/.local/share/notterizmus/unsaved/<Book>/<NN> <Title> <UTC time>Z.notz` |
 | Imported assessment reports and your practice on them: each report's `.txt` as downloaded, what was read from it and its chapter (`report.json`), the attempt in progress (`draft.json`) and finished attempts (`attempts/<UTC time>Z.json`) | `<Documents>/Notterizmus/.assessments/<title>_<completed>/` (hidden, so it isn't listed as a book; the trash button in the Assessments window moves one to the Trash) |
