@@ -271,6 +271,7 @@ class WindowSaving:
     def _on_close(self, *_):
         """Save before the window closes. If that fails, the window stays open: the edits
         are written to the unsaved folder and you're asked what to do (RV1 in PLAN.md)."""
+        self._remember_size()
         if self._closing:
             self._close_assessments()
             return False
@@ -289,6 +290,7 @@ class WindowSaving:
         """The session is ending or a signal asks the app to quit (RV3): save the chapter
         and the assessment's draft now. Nothing is asked, since no one may be there to
         answer: a chapter that can't be saved is written to the unsaved folder."""
+        self._remember_size()
         if self.doc is not None and not self._flush_save():
             try:
                 self._write_aside()

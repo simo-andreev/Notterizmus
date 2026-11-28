@@ -34,9 +34,10 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
     __gtype_name__ = "NtzWindow"
 
     def __init__(self, app):
-        super().__init__(application=app, default_width=1100, default_height=800, title=APP_NAME)
+        super().__init__(application=app, title=APP_NAME)
         self.rules = Rules.load()
         self.state = load_state()
+        self._restore_size(self.state)
         self.doc = None
         self._save_src = None
         self._save_since = 0.0  # when the first change the waiting autosave is for came (RV3)

@@ -12,7 +12,10 @@ from .files import atomic_write
 from .paths import config_dir
 
 KINDS = {"last_file": str, "last_book": str, "spell_lang": str, "spell": bool, "sidebar": bool,
-         "sidebar_width": int, "zoom": int}
+         "sidebar_width": int, "zoom": int, "window_width": int, "window_height": int, "maximized": bool}
+
+DEFAULT_WIDTH, DEFAULT_HEIGHT = 1100, 800  # the window's size until one is remembered
+MIN_SIZE = 360  # px: a remembered width or height below this isn't used (RV9)
 
 
 def path():
@@ -36,6 +39,16 @@ def load(file=None):
     if not isinstance(data, dict):
         return {}
     return {k: v for k, v in data.items() if _fits(k, v)}
+
+
+def window_size(settings):
+    """(width, height, maximized) to open the window with: as it was when it was closed
+    (RV9 in PLAN.md), each side at its default if none was remembered or it's too small."""
+    def side(key, default):
+        value = settings.get(key)
+        return value if isinstance(value, int) and not isinstance(value, bool) and value >= MIN_SIZE else default
+    return (side("window_width", DEFAULT_WIDTH), side("window_height", DEFAULT_HEIGHT),
+            settings.get("maximized") is True)
 
 
 def save(settings, file=None):

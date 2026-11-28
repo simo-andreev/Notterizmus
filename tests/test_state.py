@@ -49,3 +49,28 @@ class StateTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WindowSizeTest(unittest.TestCase):
+    """The window opens at the size it had when it was closed, maximized if it was (RV9)."""
+
+    def test_the_default_size_without_a_remembered_one(self):
+        self.assertEqual(state.window_size({}), (state.DEFAULT_WIDTH, state.DEFAULT_HEIGHT, False))
+
+    def test_the_remembered_size_and_maximized_state(self):
+        self.assertEqual(state.window_size({"window_width": 900, "window_height": 640, "maximized": True}),
+                         (900, 640, True))
+
+    def test_a_size_too_small_to_use_gives_the_default(self):
+        """A window remembered at 1×1 (a broken session, a hand-edited file) would open as
+        a speck."""
+        self.assertEqual(state.window_size({"window_width": 10, "window_height": 640}),
+                         (state.DEFAULT_WIDTH, 640, False))
+        self.assertEqual(state.window_size({"window_width": 900, "window_height": 0}),
+                         (900, state.DEFAULT_HEIGHT, False))
+
+    def test_values_of_the_wrong_kind_are_left_out_on_reading(self):
+        path = Path(tempfile.mkdtemp()) / "state.json"
+        self.addCleanup(lambda: path.unlink(missing_ok=True) or path.parent.rmdir())
+        path.write_text('{"window_width": "wide", "window_height": true, "maximized": 1}', encoding="utf-8")
+        self.assertEqual(state.load(path), {})

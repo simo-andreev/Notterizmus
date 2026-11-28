@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The window opens at the size it had when you closed it, and maximized if it was. It always opened at 1100 × 800.
 - A chapter moved to the Trash takes its earlier versions with it, and **Undo** brings both back. They used to stay in `~/.local/share/notterizmus/backups/` for good, out of sight, even after the Trash was emptied. **Delete Versions…** in Earlier Versions moves all of the open chapter's copies to the Trash, after asking.
 
 ## 1.9.0 — 2026-11-28

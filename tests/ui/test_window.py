@@ -1,6 +1,7 @@
 """The window's own actions: saving, new chapters, plain text, rules, spelling, dialogs."""
 import json
 from pathlib import Path
+from unittest import mock
 
 from notterizmus import APP_NAME, VERSION
 from notterizmus.export import to_plain
@@ -236,6 +237,36 @@ class WindowTest(ui.UITestCase):
         self.assertEqual(buf.get_text(*buf.get_bounds(), True), to_plain(layout(doc.root, self.win.rules)))
         self.assertFalse(view.get_editable())
         self.close(dlg)
+
+    def test_closing_remembers_the_window_size_and_whether_it_is_maximized(self):
+        """RV9: the window always opened at 1100×800, not maximized."""
+        before = self.win.get_default_size()
+        self.addCleanup(lambda: self.win.set_default_size(*before))
+        self.win.set_default_size(900, 640)
+        self.win._unsaved_dialog = object()  # so the close request is refused, as when it asks
+        try:
+            self.assertTrue(self.win._on_close())
+        finally:
+            self.win._unsaved_dialog = None
+        self.assertEqual((state()["window_width"], state()["window_height"], state()["maximized"]),
+                         (900, 640, False))
+        with mock.patch.object(self.win, "is_maximized", return_value=True):
+            self.win._remember_size()
+        self.assertEqual((state()["window_width"], state()["window_height"], state()["maximized"]),
+                         (900, 640, True), "the size to go back to when it is unmaximized is kept")
+
+    def test_the_window_opens_at_the_remembered_size(self):
+        before = self.win.get_default_size()
+        self.addCleanup(lambda: self.win.set_default_size(*before))
+        maximized = []
+        with mock.patch.object(self.win, "maximize", lambda: maximized.append(True)):
+            self.win._restore_size({"window_width": 950, "window_height": 700, "maximized": True})
+        self.assertEqual(self.win.get_default_size(), (950, 700))
+        self.assertEqual(maximized, [True])
+        with mock.patch.object(self.win, "maximize", lambda: maximized.append(True)):
+            self.win._restore_size({})
+        self.assertEqual(self.win.get_default_size(), (1100, 800))
+        self.assertEqual(maximized, [True], "not maximized without being remembered so")
 
     def test_about_shows_this_version_and_its_release_notes(self):
         self.activate("about")

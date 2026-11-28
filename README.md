@@ -160,7 +160,7 @@ then the dictionary; on a misspelled word it lists fixes.
 |---|---|
 | Chapter notes, one autosaved JSON file per book + chapter | `<Documents>/Notterizmus/<Book>/<NN> <Title>.notz` — `<Documents>` is the localized XDG folder, e.g. `~/Документи` |
 | Formatting rules (optional) | `~/.config/notterizmus/rules.toml`, created from [`rules.example.toml`](notterizmus/rules.example.toml) by menu → **Edit Formatting Rules**; apply with **Reload Formatting Rules** |
-| Last open chapter, spelling choices | `~/.config/notterizmus/state.json` |
+| Last open chapter, spelling choices, window size | `~/.config/notterizmus/state.json` |
 | Getting Started practice copy, rewritten each time it's opened | `~/.local/share/notterizmus/Getting Started.notz` |
 | Earlier versions of each chapter (thinned with age; they go to the Trash with their chapter, or by **Delete Versions…** in Earlier Versions) | `~/.local/share/notterizmus/backups/<Book>/<NN> <Title>/` |
 | Warnings and errors (Earlier Versions or settings that couldn't be written, and the like) | The journal, as the app's standard error: `journalctl --user -g notterizmus`, or the terminal it was started from; `NOTTERIZMUS_DEBUG=1` logs more |

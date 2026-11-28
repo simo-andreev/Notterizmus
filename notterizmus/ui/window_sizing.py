@@ -1,5 +1,6 @@
-"""The chapter list's width (CR38 in CODE_REVIEW.md): the drag handle over its edge, and
-the breakpoint that turns it into an overlay when the text no longer fits beside it.
+"""The window's size, remembered between runs (RV9 in PLAN.md), and the chapter list's
+width (CR38 in CODE_REVIEW.md): the drag handle over its edge, and the breakpoint that
+turns it into an overlay when the text no longer fits beside it.
 
 Uses the window's split, handle, _overlay, _collapse and state; keeps _sidebar_w and
 _drag_from."""
@@ -7,6 +8,7 @@ from __future__ import annotations
 
 from gi.repository import Adw, GLib, Gtk
 
+from .. import state as saved_state
 from .helpers import save_state
 
 SIDEBAR_DEFAULT, SIDEBAR_MIN, SIDEBAR_MAX = 260, 180, 520  # chapter list width, px
@@ -14,6 +16,23 @@ TEXT_ROOM = 20  # spare px beside the text column's minimum width
 
 
 class WindowSizing:
+    def _restore_size(self, settings):
+        """Open at the size the window had when it was closed, maximized if it was."""
+        width, height, maximized = saved_state.window_size(settings)
+        self.set_default_size(width, height)
+        if maximized:
+            self.maximize()
+
+    def _remember_size(self):
+        """Keep the window's size for the next run: when closing, at logout or on a signal.
+        GTK keeps the default size at the size it had before it was maximized or tiled,
+        so that is what comes back when it's unmaximized."""
+        width, height = self.get_default_size()
+        if width > 0 and height > 0:
+            self.state["window_width"], self.state["window_height"] = width, height
+        self.state["maximized"] = self.is_maximized()
+        save_state(self.state)
+
     def _text_min_width(self):
         return self.split.get_content().measure(Gtk.Orientation.HORIZONTAL, -1)[0]
 
