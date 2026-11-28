@@ -203,7 +203,8 @@ What you asked for on 2026-11-26 first.
   Trash too, rather than deleting them for good, after an alert that defaults to Cancel.
 - [x] **RV9** Remember the window's size and maximized state in `state.json`. Done
   2026-11-28: kept on close, at logout and on a signal; a side under 360 px isn't used.
-- [ ] **RV10** F10 opens the main menu (`primary=True` on the menu button).
+- [x] **RV10** F10 opens the main menu (`primary=True` on the menu button). Done
+  2026-11-28: from the text and the chapter list, tested with real key presses.
 - [ ] **RV11** Ctrl+W: as decided in phase 0.
 - [ ] **RV12** `state.json` in `$XDG_STATE_HOME/notterizmus` through a new
   `paths.state_dir()`, read from the old place once if the new one has none.

@@ -226,6 +226,7 @@ SHORTCUTS = (
         ("All chapter actions", ("Menu",)),
     ]),
     ("Help", [
+        ("Main menu", ("F10",)),
         ("Search commands (find any command and its key)", ("win.commands",)),
         ("Getting Started (a practice chapter)", ("win.guide",)),
         ("Keyboard shortcuts", ("win.shortcuts",)),

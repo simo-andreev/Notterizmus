@@ -128,7 +128,10 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
         sz.append_item(zoom_item)
         for s in (sz, s0, sa, s1, s2, s3):
             menu.append_section(None, s)
-        menu_btn = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Menu")
+        # primary: F10 opens it, as in other GNOME apps (RV10)
+        menu_btn = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Main Menu (F10)",
+                                  primary=True)
+        self.menu_btn = menu_btn
         # "−  100%  +" row at the top of the menu, as in other GNOME apps
         zoom_row = Gtk.Box(spacing=0, homogeneous=True, margin_start=12, margin_end=12)
         zoom_row.add_css_class("linked")

@@ -42,6 +42,24 @@ class RealKeysTest(ui.UITestCase):
 
     # -- Escape and the find bar ----------------------------------------------------------------
 
+    def test_f10_opens_the_main_menu_from_the_text_and_the_chapter_list(self):
+        """RV10: F10 opens the main menu, as in other GNOME apps (the menu button is the
+        window's primary menu)."""
+        self.assertTrue(self.win.menu_btn.get_primary())
+        popover = self.win.menu_btn.get_popover()
+        self.chapter(h("Intro", b("text")))
+        ui.focus(self.win.doc.root.children[0].children[0])
+        ui.real_key("F10")
+        ui.wait_for(popover.get_visible, "the main menu from the text")
+        ui.real_key("Escape")
+        ui.wait_for(lambda: not popover.get_visible(), "the menu to close")
+        self.win.sidebar.list.grab_focus()
+        ui.wait_for(lambda: self.focused_in(self.win.sidebar.list), "focus in the chapter list")
+        ui.real_key("F10")
+        ui.wait_for(popover.get_visible, "the main menu from the chapter list")
+        ui.real_key("Escape")
+        ui.wait_for(lambda: not popover.get_visible(), "the menu to close")
+
     def test_escape_closes_the_find_bar_from_the_search_field(self):
         self.chapter(h("Intro", b("find me")))
         ui.focus(self.win.doc.root.children[0].children[0])

@@ -200,7 +200,8 @@ def build(rules=None):
              "it to another book; on a book in the list, it renames the book. In the list, drag a chapter or "
              "press ", key("Alt+↑"), " or ", key("Alt+↓"), " to reorder, and ", key("Delete"),
              " moves it to the Trash (Undo brings it back). Right-click shows all of these.")),
-          b((key("Ctrl+?"), " lists every keyboard shortcut, and ", key("F1"), " opens this guide again.")),
+          b((key("Ctrl+?"), " lists every keyboard shortcut, ", key("F10"), " opens the main menu, and ",
+             key("F1"), " opens this guide again.")),
           b("Edit Formatting Rules in the menu changes the numbering, connectors, spacing and bullet markers."),
           b("Open Notes Folder in the menu shows your chapter files."),
           b("Earlier Versions in the menu lists copies of the chapter kept when you opened it and every 10 "

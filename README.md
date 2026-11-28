@@ -82,6 +82,7 @@ walks through the controls; each time you open it, it starts fresh.
 | Getting Started: a practice chapter that shows the controls | F1 |
 | Practice a TopCoding assessment: import its report, answer from memory, then reveal | menu → **Assessments…** or Ctrl+Shift+T (see below) |
 | In the Assessments window: previous / next question; show or hide the question list | Ctrl+PgUp / Ctrl+PgDn; F9 |
+| Open the main menu | F10 |
 | Search every command by name (each shows its key) | Ctrl+Shift+P |
 | All shortcuts | Ctrl+? |
 
