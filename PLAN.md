@@ -213,8 +213,11 @@ What you asked for on 2026-11-26 first.
   `paths.state_dir()`, read from the old place once if the new one has none. Done
   2026-11-28: the old file is read until a save writes the new one, and left in place
   for an older version; the UI runner gives the tests a scratch `XDG_STATE_HOME`.
-- [ ] **RV13** `GLib.set_prgname("notterizmus")` and an application name, so the desktop
-  and screen readers name the app.
+- [x] **RV13** `GLib.set_prgname("notterizmus")` and an application name, so the desktop
+  and screen readers name the app. **Done 2026-11-28:** the application name was already
+  set (`ui/app.py`); the program name now is, before GTK opens a display. AT-SPI named a
+  real start `'__main__.py'` before and `'notterizmus'` after (checked with `Atspi` on the
+  desktop, scratch folders); on Wayland the window was already matched by its app ID.
 - [ ] **RV14** Errors in words: a file that isn't a chapter says so with its name,
   instead of the JSON parser's or the codec's message (full text to the log, RV7).
 - [ ] **RV15** The dark-mode find highlight reaches 4.5:1 contrast with its text.

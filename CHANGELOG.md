@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Screen readers such as Orca call the app “notterizmus”. They used to call it “__main__.py”, the name of the script that starts it.
 - What the window remembers (the last chapter, spelling choices, text size, the chapter list, the window's size) is kept in `~/.local/state/notterizmus/state.json`, where GNOME expects state, instead of with the settings in `~/.config/notterizmus/`. The old file is read the first time, so nothing is forgotten, and left in place.
 - Ctrl+W closes the window, as in other GNOME apps; in the Assessments window it closes that window, and your answer is saved first. Selecting a little more each time (the word, the item's text, the item, the section) moves to **Alt+W**, and going back a step to **Alt+Shift+W**.
 - F10 opens the main menu, as in other GNOME apps. It is in the Keyboard Shortcuts window too.

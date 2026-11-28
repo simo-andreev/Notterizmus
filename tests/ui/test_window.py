@@ -132,6 +132,12 @@ class WindowTest(ui.UITestCase):
             old.unlink()
             new.write_text(saved)
 
+    def test_the_app_tells_the_desktop_and_screen_readers_its_name(self):
+        """RV13: GTK gives AT-SPI and the X11 window class the program name; unset, it was
+        "Unnamed" here and the launcher script's name in a real start."""
+        self.assertEqual(ui.GLib.get_prgname(), "notterizmus")
+        self.assertEqual(ui.GLib.get_application_name(), APP_NAME)
+
     def test_closing_a_chapter_leaves_the_empty_page_and_turns_chapter_actions_off(self):
         ui.open_chapter([h("Intro")])
         self.win._close_doc()

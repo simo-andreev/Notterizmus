@@ -12,6 +12,10 @@ gpu.prefer_gpu()  # before GTK loads: GTK and WebKit read what it sets once, at 
 from gi.repository import Adw, Gdk, Gio, GLib, GLibUnix, Graphene, Gtk  # noqa: E402  (their versions: __init__.py)
 
 from .. import APP_ID, APP_NAME, logs  # noqa: E402
+
+# RV13: GTK hands the program name to AT-SPI (screen readers) and to X11 as the window
+# class. Unset, it was the script's name, "__main__.py". Set before any display opens.
+GLib.set_prgname("notterizmus")
 from ..commands import accelerators  # noqa: E402
 from . import drawing_web  # noqa: E402
 from .window import Window  # noqa: E402
