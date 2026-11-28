@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from .. import APP_ID, APP_NAME, assessments, guide, library, paths
 from ..layout import layout
-from ..model import Document
+from ..model import Document, why_unreadable
 from ..rules import Rules
 from ..spell import Speller, pick_language
 from .findbar import FindBar
@@ -20,6 +21,8 @@ from .window_dialogs import WindowDialogs
 from .window_saving import WindowSaving
 from .window_sizing import SIDEBAR_DEFAULT, WindowSizing
 from .window_zoom import ZOOM_STEP, WindowZoom, _zoom_provider
+
+log = logging.getLogger(__name__)
 
 DOC_ACTIONS = ("copy", "insert-table", "insert-drawing", "show-plain", "save", "find", "replace", "find-next", "find-prev")
 
@@ -411,7 +414,8 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
         try:
             self.set_doc(Document.load(path))
         except (OSError, ValueError) as e:
-            self.toast(f"Could not open {Path(path).name}: {e}")
+            log.warning("couldn't open %s: %s", path, e.__cause__ or e)
+            self.toast(f"Could not open {Path(path).name}: {why_unreadable(e)}")
 
     def _reload_sidebar(self):
         if self.split.get_show_sidebar():

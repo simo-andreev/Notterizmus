@@ -218,8 +218,13 @@ What you asked for on 2026-11-26 first.
   set (`ui/app.py`); the program name now is, before GTK opens a display. AT-SPI named a
   real start `'__main__.py'` before and `'notterizmus'` after (checked with `Atspi` on the
   desktop, scratch folders); on Wayland the window was already matched by its app ID.
-- [ ] **RV14** Errors in words: a file that isn't a chapter says so with its name,
+- [x] **RV14** Errors in words: a file that isn't a chapter says so with its name,
   instead of the JSON parser's or the codec's message (full text to the log, RV7).
+  **Done 2026-11-28:** `Document.load` turns a parser or codec error into "this isn't a
+  Notterizmus chapter file", keeping it as the cause; `model.why_unreadable` words a
+  missing file, a folder, no permission or another OS error without the path or errno.
+  Opening a file, Chapter Properties and restoring an earlier version use it and log the
+  original. Tests: `test_model` (2) and `test_window` (one extended).
 - [ ] **RV15** The dark-mode find highlight reaches 4.5:1 contrast with its text.
 
 ## Phase 4: Speed of large chapters and the chapter list (M)

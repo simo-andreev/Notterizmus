@@ -398,13 +398,33 @@ class DocumentTest(unittest.TestCase):
                 self.assertEqual(path.read_text(encoding="utf-8"), text, "and the file is left as it is")
 
     def test_a_file_that_is_not_json_or_not_there(self):
+        """RV14: the parser's and the codec's messages ("Expecting ',' delimiter: line 1
+        column 81 (char 80)") were shown as they were; they stay on as the cause, for the log."""
         path = self.dir / "c.notz"
-        for data in (b"", b"{not json", b"\xff\xfe not utf-8"):
-            path.write_bytes(data)
-            with self.assertRaises(ValueError):
-                Document.load(path)
+        for data in (b"", b"{not json", b"\xff\xfe not utf-8", b'{"content": [1, 2'):
+            with self.subTest(data=data):
+                path.write_bytes(data)
+                with self.assertRaises(ValueError) as caught:
+                    Document.load(path)
+                self.assertEqual(str(caught.exception), "this isn't a Notterizmus chapter file")
+                self.assertIsInstance(caught.exception.__cause__, ValueError)
         with self.assertRaises(OSError):
             Document.load(self.dir / "missing.notz")
+
+    def test_why_a_file_could_not_be_read_in_words(self):
+        """RV14: what follows "Could not open <name>:" in a toast."""
+        from notterizmus.model import why_unreadable
+        path = self.dir / "c.notz"
+        for error, words in (
+                (FileNotFoundError(2, "No such file or directory", str(path)), "it isn't there any more"),
+                (IsADirectoryError(21, "Is a directory", str(path)), "it's a folder, not a file"),
+                (PermissionError(13, "Permission denied", str(path)), "you don't have permission to read it"),
+                (OSError(5, "Input/output error", str(path)), "the system couldn't read it (Input/output error)"),
+                (OSError("odd"), "the system couldn't read it"),
+                (ValueError("this isn't a Notterizmus chapter file"), "this isn't a Notterizmus chapter file")):
+            with self.subTest(error=error):
+                self.assertEqual(why_unreadable(error), words)
+                self.assertNotIn(str(path), why_unreadable(error), "the name is in the toast already")
 
     def test_missing_fields_and_a_whole_number_written_as_a_fraction_are_accepted(self):
         doc = Document.from_json({"chapter": {"number": 3.0}, "content": [{"kind": "table", "data": []}]})

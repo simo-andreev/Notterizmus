@@ -451,7 +451,9 @@ class Document:
         with open(path, encoding="utf-8") as f:
             try:
                 data = json.load(f)
-            except RecursionError as e:  # nested too deep to read
+            # not JSON, not UTF-8 (both ValueErrors), or nested too deep to read: the
+            # parser's or the codec's message stays on as the cause, for the log (RV14)
+            except (ValueError, RecursionError) as e:
                 raise ValueError("this isn't a Notterizmus chapter file") from e
         doc = cls.from_json(data, path)
         doc._disk = disk
@@ -513,3 +515,18 @@ def chapter_filename(chapter_no, title):
     if not safe:
         return f"{number}.notz"
     return f"{number} {fit_name(safe, NAME_MAX - len(number) - len(' .notz'))}.notz"
+
+
+def why_unreadable(error):
+    """Why Document.load raised `error`, in words to follow "Could not open <name>:" (RV14).
+    Python's own text names the full path and an errno ("[Errno 2] No such file or
+    directory: '/home/…'"); that goes to the log instead."""
+    if isinstance(error, FileNotFoundError):
+        return "it isn't there any more"
+    if isinstance(error, IsADirectoryError):
+        return "it's a folder, not a file"
+    if isinstance(error, PermissionError):
+        return "you don't have permission to read it"
+    if isinstance(error, OSError):
+        return f"the system couldn't read it ({error.strerror})" if error.strerror else "the system couldn't read it"
+    return str(error)  # Document.load's ValueError is in words already

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A file that can't be opened says why in words: “Could not open 98 Notes.notz: this isn't a Notterizmus chapter file”, “…: it isn't there any more”, “…: it's a folder, not a file”. It used to show Python's own message, such as “Expecting ',' delimiter: line 1 column 81 (char 80)” or “'utf-8' codec can't decode byte 0x80 in position 128”. That message now goes to the log (`journalctl`).
 - Screen readers such as Orca call the app “notterizmus”. They used to call it “__main__.py”, the name of the script that starts it.
 - What the window remembers (the last chapter, spelling choices, text size, the chapter list, the window's size) is kept in `~/.local/state/notterizmus/state.json`, where GNOME expects state, instead of with the settings in `~/.config/notterizmus/`. The old file is read the first time, so nothing is forgotten, and left in place.
 - Ctrl+W closes the window, as in other GNOME apps; in the Assessments window it closes that window, and your answer is saved first. Selecting a little more each time (the word, the item's text, the item, the section) moves to **Alt+W**, and going back a step to **Alt+Shift+W**.

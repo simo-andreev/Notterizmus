@@ -14,7 +14,7 @@ from .. import APP_ID, APP_NAME, VERSION, backups, library, paths
 from ..commands import SHORTCUTS, shortcut_keys
 from ..export import to_plain
 from ..layout import layout
-from ..model import Document
+from ..model import Document, why_unreadable
 from ..rules import Rules, user_rules_path
 from . import command_search
 from .helpers import notes_root, run_once
@@ -95,7 +95,8 @@ class WindowDialogs:
         try:
             earlier = Document.load(path)
         except (OSError, ValueError) as e:
-            self.toast(f"Could not read that version: {e}")
+            log.warning("couldn't read the earlier version %s: %s", path, e.__cause__ or e)
+            self.toast(f"Could not read that version: {why_unreadable(e)}")
             return
         self._flush_save()
         self._backup(force=True)  # what you had a moment ago is kept too

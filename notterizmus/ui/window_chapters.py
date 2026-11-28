@@ -12,7 +12,7 @@ from pathlib import Path
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from .. import assessments, backups, guide, library, paths
-from ..model import Document, chapter_filename
+from ..model import Document, chapter_filename, why_unreadable
 from .helpers import WORKER, assessments_root, notes_root, run_once, save_state
 from .helpers import restore_from_trash as _restore_from_trash, trash_path as _trash_file
 
@@ -165,7 +165,8 @@ class WindowChapters:
         try:
             doc = Document.load(path)
         except (OSError, ValueError) as e:
-            self.toast(f"Could not read {path.name}: {e}")
+            log.warning("couldn't read %s: %s", path, e.__cause__ or e)
+            self.toast(f"Could not read {path.name}: {why_unreadable(e)}")
             return
         books = [b.path for b in library.scan(notes_root())]
         if not any(library.same_file(b, path.parent) for b in books):

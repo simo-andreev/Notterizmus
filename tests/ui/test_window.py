@@ -67,12 +67,21 @@ class WindowTest(ui.UITestCase):
         doc = ui.open_chapter([h("Still here")])
         broken = doc.path.parent / "98 Broken.notz"
         broken.write_text("{not json", encoding="utf-8")
-        self.win.open_path(broken)
+        with self.assertLogs("notterizmus.ui", "WARNING") as logged:
+            self.win.open_path(broken)
         self.assertIs(self.win.doc, doc)
-        self.assertEqual(len(self.toasts), 1)
-        self.assertTrue(self.toasts[0].startswith("Could not open 98 Broken.notz"), self.toasts)
+        # RV14: in words; the parser's own message goes to the log
+        self.assertEqual(self.toasts, ["Could not open 98 Broken.notz: this isn't a Notterizmus chapter file"])
+        self.assertIn("98 Broken.notz", logged.output[0])
+        self.assertIn("Expecting property name enclosed in double quotes", logged.output[0])
+        broken.write_bytes(b"\x80 not utf-8")
+        self.win.open_path(broken)
+        self.assertEqual(self.toasts[1], "Could not open 98 Broken.notz: this isn't a Notterizmus chapter file")
         self.win.open_path(doc.path.parent / "99 Missing.notz")
-        self.assertTrue(self.toasts[1].startswith("Could not open 99 Missing.notz"))
+        self.assertEqual(self.toasts[2], "Could not open 99 Missing.notz: it isn't there any more")
+        self.win.open_path(doc.path.parent)
+        self.assertEqual(self.toasts[3], f"Could not open {doc.path.parent.name}: it's a folder, not a file")
+        self.assertIs(self.win.doc, doc)
         broken.unlink()
 
     def test_a_file_that_is_json_but_not_a_chapter_is_reported_the_same_way(self):
