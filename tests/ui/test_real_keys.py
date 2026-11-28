@@ -2,6 +2,7 @@
 has keyboard focus, as when you type. These catch what emitting signals can't, such as
 Escape going to the wrong widget (the find bar once stayed open)."""
 from pathlib import Path
+from unittest import mock
 
 from notterizmus.guide import b, h
 
@@ -41,6 +42,42 @@ class RealKeysTest(ui.UITestCase):
         return self.win.findbar.get_search_mode()
 
     # -- Escape and the find bar ----------------------------------------------------------------
+
+    def test_alt_w_selects_more_and_alt_shift_w_less(self):
+        """RV11: Alt+W widens the selection (it was Ctrl+W, which GNOME keeps for Close)."""
+        self.chapter(h("Intro", b("one two")))
+        bullet = self.win.doc.root.children[0].children[0]
+        ui.focus(bullet, 1)
+        view = ui.row(bullet).view
+        buf = view.get_buffer()
+
+        def selected():
+            got = buf.get_selection_bounds()
+            return buf.get_text(*got, True) if got else ""
+        ui.real_key("w", alt=True)
+        ui.wait_for(lambda: selected() == "one", "the word")
+        ui.real_key("w", alt=True)
+        ui.wait_for(lambda: selected() == "one two", "the item's text")
+        ui.real_key("w", alt=True, shift=True)
+        ui.wait_for(lambda: selected() == "one", "back to the word")
+
+    def test_ctrl_w_closes_the_window_and_selects_nothing(self):
+        """RV11: Ctrl+W is Close, as in other GNOME apps. The close request is refused here
+        (as while the app asks about an unsaved chapter), so the tests' window stays."""
+        self.assertEqual(self.app.get_accels_for_action("window.close"), ["<Control>w"])
+        self.chapter(h("Intro", b("one two")))
+        bullet = self.win.doc.root.children[0].children[0]
+        ui.focus(bullet, 1)
+        asked = []
+        self.win._unsaved_dialog = object()
+        try:
+            with mock.patch.object(self.win, "_remember_size", lambda: asked.append(True)):
+                ui.real_key("w", ctrl=True)
+                ui.wait_for(lambda: asked, "the window to be asked to close")
+        finally:
+            self.win._unsaved_dialog = None
+        self.assertFalse(ui.row(bullet).view.get_buffer().get_has_selection())
+        self.assertEqual(self.win.editor.sel, [])
 
     def test_f10_opens_the_main_menu_from_the_text_and_the_chapter_list(self):
         """RV10: F10 opens the main menu, as in other GNOME apps (the menu button is the

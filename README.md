@@ -57,7 +57,7 @@ walks through the controls; each time you open it, it starts fresh.
 | Bold / italic | Ctrl+B / Ctrl+I |
 | Larger / smaller / normal text (chapter text only; also Ctrl + scroll wheel) | Ctrl+= / Ctrl+- / Ctrl+0 |
 | Undo / redo (one word, deletion run, or structural change per step) | Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) |
-| Expand / shrink selection: word → item text → item → section → all | Ctrl+W / Ctrl+Shift+W |
+| Expand / shrink selection: word → item text → item → section → all | Alt+W / Alt+Shift+W |
 | Select all items | Ctrl+A |
 | Find in the chapter, tables included (Enter / Shift+Enter or Ctrl+G / Ctrl+Shift+G: next / previous match) | Ctrl+F |
 | Find and replace (Replace, or Replace All as one undo step) | Ctrl+H or Ctrl+R |
@@ -73,7 +73,7 @@ walks through the controls; each time you open it, it starts fresh.
 | Delete an empty item / join with the line above | Backspace at the start |
 | New chapter / open a chapter | Ctrl+N / Ctrl+O |
 | Save now (chapters also save by themselves as you type) | Ctrl+S |
-| Quit | Ctrl+Q |
+| Close the window / quit | Ctrl+W / Ctrl+Q |
 | Previous / next chapter of the book | Ctrl+PgUp / Ctrl+PgDn |
 | Show or hide the chapter list (books and their chapters, on the left) | F9 |
 | Chapter properties: rename, change the number, move to another book (on a book in the list: rename the book) | F2 |

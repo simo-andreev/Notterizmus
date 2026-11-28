@@ -317,6 +317,18 @@ class AssessmentsTest(ui.UITestCase):
         self.aw.language_chosen(self.chapter.with_name("other.notz"), "bg_BG")
         self.assertEqual(self.aw.speller.lang, "en_US", "another chapter's choice isn't this one's")
 
+    def test_ctrl_w_closes_the_assessments_window_and_saves_the_answer(self):
+        """RV11: Ctrl+W closes a window, as in GNOME; the answer typed is saved first."""
+        page = self.imported()
+        page.view.grab_focus()
+        ui.wait_for(page.view.has_focus, "the answer's editor")
+        page.view.get_buffer().set_text("Token bucket")
+        draft = page.a.folder / "draft.json"
+        ui.real_key("w", ctrl=True)
+        ui.wait_for(lambda: self.win._assessments is None, "the Assessments window to close")
+        self.assertIn("Token bucket", draft.read_text(encoding="utf-8"))
+        self.assertTrue(self.win.get_visible(), "only that window closes")
+
     def test_ctrl_page_down_and_up_go_between_questions_and_f9_hides_the_list(self):
         page = self.imported()
         # Just opened, on the first question: no Previous. (The buttons follow their actions,

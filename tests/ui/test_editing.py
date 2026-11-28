@@ -297,7 +297,7 @@ class EditingTest(ui.UITestCase):
 
     def test_after_an_undo_the_editor_still_knows_where_the_cursor_is(self):
         # Undo keeps the row and the focus in it, so no focus event followed and the editor
-        # forgot its text view: Ctrl+W then selected the whole item instead of the word.
+        # forgot its text view: Alt+W (then Ctrl+W) then selected the whole item instead of the word.
         doc = ui.open_chapter([h("Intro", b("alpha beta"))])
         item = doc.root.children[0].children[0]
         r = ui.focus(item)
@@ -306,7 +306,7 @@ class EditingTest(ui.UITestCase):
         ui.press(r.view, "z", ctrl=True)
         self.assertEqual(self.win.doc.root.children[0].children[0].text, "alpha beta gamma")
         self.assertIs(self.ed.cur_view, r.view)
-        ui.press(r.view, "w", ctrl=True)
+        ui.press(r.view, "w", alt=True)
         self.assertEqual((r.view.selection_offsets(), self.ed.sel), ((11, 16), []), "the word, not the item")
 
     def test_arrow_keys_cross_from_item_to_item(self):

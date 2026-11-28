@@ -30,7 +30,7 @@ TopCoding (`app.topcoding.bg/assignments`).
 - Right-click menu: spelling suggestions, formatting, item type, add, selection, plain paste, undo/redo.
 - Find (Ctrl+F) and replace (Ctrl+H or Ctrl+R) across the chapter, table cells included: every match highlighted, “3 of 12”, Enter / Shift+Enter (or Ctrl+G / Ctrl+Shift+G) for the next and previous match, Match Case and Whole Words (Cyrillic too). Replacing keeps the bold or italic of the replaced text; Replace All is one undo step. Esc closes the bar from anywhere in it (leaving the cursor on the match) or from the text (leaving the cursor where it is).
 - Undo/redo across the whole chapter, covering text and structure. Each step is one word, one run of deletions, or one structural change.
-- Ctrl+W / Ctrl+Shift+W expands and shrinks the selection: word → item text → item → section → everything.
+- Alt+W / Alt+Shift+W expands and shrinks the selection: word → item text → item → section → everything.
 - Ctrl+A selects all items. Shift+↑/↓ at the first or last line, or Shift+click, extends an item selection.
 - Dragging the mouse from one item to another selects whole items (within one item it selects text). Past the top or bottom of the window the outline scrolls and the selection keeps growing.
 - Selected items can be copied, cut, deleted, indented or formatted together. Only the selected items are affected: delete or cut a numbered item without the items under it, and they move up into its place.

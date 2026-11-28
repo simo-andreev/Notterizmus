@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Ctrl+W closes the window, as in other GNOME apps; in the Assessments window it closes that window, and your answer is saved first. Selecting a little more each time (the word, the item's text, the item, the section) moves to **Alt+W**, and going back a step to **Alt+Shift+W**.
 - F10 opens the main menu, as in other GNOME apps. It is in the Keyboard Shortcuts window too.
 - The window opens at the size it had when you closed it, and maximized if it was. It always opened at 1100 × 800.
 - A chapter moved to the Trash takes its earlier versions with it, and **Undo** brings both back. They used to stay in `~/.local/share/notterizmus/backups/` for good, out of sight, even after the Trash was emptied. **Delete Versions…** in Earlier Versions moves all of the open chapter's copies to the Trash, after asking.

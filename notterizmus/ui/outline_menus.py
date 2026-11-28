@@ -312,7 +312,7 @@ class MenusMixin:
             s.append_submenu("Add", self.add_menu_model(row.node))
             menu.append_section(None, s)
             s = Gio.Menu()
-            s.append_item(_mi("Expand Selection", "ed.select-scope", accel="<Control>w"))
+            s.append_item(_mi("Expand Selection", "ed.select-scope", accel="<Alt>w"))
             s.append_item(_mi("Select All Items", "ed.select-all", accel="<Control>a"))
             s.append_item(_mi("Paste as Plain Text", "ed.paste-plain", accel="<Control><Shift>v"))
             s.append_item(_mi("Delete Item", "ed.delete-item"))

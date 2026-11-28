@@ -1,4 +1,4 @@
-"""Selecting whole items with the keyboard (Ctrl+A, Ctrl+W, Shift+arrows) and acting on them."""
+"""Selecting whole items with the keyboard (Ctrl+A, Alt+W, Shift+arrows) and acting on them."""
 from notterizmus.guide import b, h, table
 
 from . import support as ui
@@ -23,12 +23,12 @@ class SelectionTest(ui.UITestCase):
         self.ed.on_click(r, r.view, _ShiftClick(), 5, 5)
 
     def test_shift_click_extends_a_selection_however_it_was_made(self):
-        """Ctrl+W up to whole items, a click on a drawing, or deleting the item a selection
+        """Alt+W up to whole items, a click on a drawing, or deleting the item a selection
         began at, left it without an anchor, and Shift+click raised ValueError (CR2)."""
         self.chapter()
         r = ui.focus(self.a, 2)
         for _ in range(3):
-            ui.press(r.view, "w", ctrl=True)
+            ui.press(r.view, "w", alt=True)
         self.assertEqual(self.selected(), ["alpha beta"])
         self.shift_click(self.d)
         self.assertEqual(self.selected(), ["alpha beta", "gamma", "delta"])
@@ -85,43 +85,43 @@ class SelectionTest(ui.UITestCase):
         self.assertEqual(self.selected(), ["Intro", "alpha beta", "gamma", "delta", "Other", "omega"])
         self.assertIsNone(r.view.selection_offsets(), "not just the item's text")
 
-    def test_ctrl_w_selects_a_little_more_each_time_and_ctrl_shift_w_goes_back(self):
+    def test_alt_w_selects_a_little_more_each_time_and_alt_shift_w_goes_back(self):
         self.chapter()
         r = ui.focus(self.a, 2)
         steps = []
         for _ in range(5):
-            ui.press(r.view, "w", ctrl=True)
+            ui.press(r.view, "w", alt=True)
             steps.append((r.view.selection_offsets(), self.selected()))
         self.assertEqual(steps, [((0, 5), []),                      # the word
                                  ((0, 10), []),                     # the item's text
                                  (None, ["alpha beta"]),            # the item
                                  (None, ["Intro", "alpha beta", "gamma", "delta"]),  # its section
                                  (None, ["Intro", "alpha beta", "gamma", "delta", "Other", "omega"])])  # everything
-        ui.press(r.view, "w", ctrl=True)
+        ui.press(r.view, "w", alt=True)
         self.assertEqual(self.selected(), ["Intro", "alpha beta", "gamma", "delta", "Other", "omega"], "nothing larger to select")
         back = []
         for _ in range(5):
-            ui.press(r.view, "w", ctrl=True, shift=True)
+            ui.press(r.view, "W", alt=True, shift=True)
             back.append((r.view.selection_offsets(), self.selected()))
         self.assertEqual(back, [(None, ["Intro", "alpha beta", "gamma", "delta"]), (None, ["alpha beta"]), ((0, 10), []), ((0, 5), []),
                                 (None, [])])
         self.assertEqual(r.view.cursor_offset(), 2, "the cursor is back where it was")
 
-    def test_ctrl_w_selects_an_item_then_it_with_its_sub_items(self):
+    def test_alt_w_selects_an_item_then_it_with_its_sub_items(self):
         self.chapter()
         r = ui.focus(self.intro, 1)
-        ui.press(r.view, "w", ctrl=True)  # its text: the one word
-        ui.press(r.view, "w", ctrl=True)
+        ui.press(r.view, "w", alt=True)  # its text: the one word
+        ui.press(r.view, "w", alt=True)
         self.assertEqual(self.marked(), ["Intro"], "the item alone")
-        ui.press(r.view, "w", ctrl=True)
+        ui.press(r.view, "w", alt=True)
         self.assertEqual(self.marked(), ["Intro", "alpha beta", "gamma", "delta"], "then its section")
 
-    def test_ctrl_w_on_a_one_word_item_goes_straight_to_its_text(self):
+    def test_alt_w_on_a_one_word_item_goes_straight_to_its_text(self):
         self.chapter()
         r = ui.focus(self.g, 1)
-        ui.press(r.view, "w", ctrl=True)
+        ui.press(r.view, "w", alt=True)
         self.assertEqual(r.view.selection_offsets(), (0, 5))
-        ui.press(r.view, "w", ctrl=True)
+        ui.press(r.view, "w", alt=True)
         self.assertEqual(self.selected(), ["gamma"])
 
     def test_shift_arrows_extend_the_selection_item_by_item(self):

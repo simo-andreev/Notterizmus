@@ -12,7 +12,7 @@ CODE_REVIEW.md). Read freely; change it only through the module named first:
   (outline: refresh and focus; undo when it restores a snapshot).
 - sel, sel_anchor, sel_head: the item selection (selection: set_selection; items, keys
   and menus clear it or set its ends).
-- _wstack: the scopes Ctrl+W went through (selection; keys clears it).
+- _wstack: the scopes Alt+W went through (selection; keys clears it).
 - _menu_node: the item a menu acts on while it runs (menus; items reads it).
 - _ctx: (view, start, end) of the word the spelling menu or Ctrl+Space replaces
   (assist and menus).

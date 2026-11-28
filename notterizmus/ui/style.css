@@ -42,7 +42,7 @@ textview.cell:focus-within {
   font-size: 9pt;
 }
 
-/* item selection (Ctrl+A, Ctrl+W, Shift+arrows) */
+/* item selection (Ctrl+A, Alt+W, Shift+arrows) */
 .row.node-selected {
   background: alpha(@accent_bg_color, 0.22);
   border-radius: 4px;

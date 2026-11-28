@@ -59,7 +59,8 @@ then what the review found broken. Phase 8's order is fixed by its own dependenc
 - [ ] Decisions the later phases wait on; each has a default that is used if you'd
   rather not choose:
   - **Ctrl+W** (RV11): GNOME keeps it for Close; here it widens the selection. Default:
-    keep it as it is.
+    keep it as it is. **Decided 2026-11-28:** Ctrl+W closes, as in GNOME; the selection
+    moves to Alt+W.
   - **R30 polish**: paste a selection copied in Excalidraw as a new drawing, and/or copy
     a drawing as a PNG too. Default: neither, and R30 closes.
   - **R31**: provider and model (a cloud API or a local model), whether a paid key is
@@ -205,7 +206,9 @@ What you asked for on 2026-11-26 first.
   2026-11-28: kept on close, at logout and on a signal; a side under 360 px isn't used.
 - [x] **RV10** F10 opens the main menu (`primary=True` on the menu button). Done
   2026-11-28: from the text and the chapter list, tested with real key presses.
-- [ ] **RV11** Ctrl+W: as decided in phase 0.
+- [x] **RV11** Ctrl+W: as decided in phase 0. Done 2026-11-28, as decided that day: Ctrl+W
+  is GNOME's Close (GTK's `window.close`, on every window), and Expand / Shrink Selection
+  moved to Alt+W / Alt+Shift+W.
 - [ ] **RV12** `state.json` in `$XDG_STATE_HOME/notterizmus` through a new
   `paths.state_dir()`, read from the old place once if the new one has none.
 - [ ] **RV13** `GLib.set_prgname("notterizmus")` and an application name, so the desktop

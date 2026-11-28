@@ -128,8 +128,8 @@ COMMANDS = (
     _replay("Move Item Up", "<Alt>Up", "Item", "reorder"),
     _replay("Move Item Down", "<Alt>Down", "Item", "reorder"),
     Spec("Delete Item", "ed.delete-item", "Item", "remove", needs="doc"),
-    Spec("Expand Selection", "ed.select-scope", "Selection", shown="<Ctrl>w", needs="doc"),
-    _replay("Shrink Selection", "<Ctrl><Shift>w", "Selection"),
+    Spec("Expand Selection", "ed.select-scope", "Selection", shown="<Alt>w", needs="doc"),
+    _replay("Shrink Selection", "<Alt><Shift>w", "Selection"),
     Spec("Select All Items", "ed.select-all", "Selection", shown="<Ctrl>a", needs="doc"),
     Spec("Check Spelling", "win.spell", "Spelling", "spell checker on off"),
     Spec("Spelling Language: {label}", "win.spell-lang", "Spelling", "dictionary", each="language"),
@@ -141,6 +141,8 @@ COMMANDS = (
     Spec("About Notterizmus", "win.about", "Help", "version"),
     Spec("Search Commands", "win.commands", "Help", accels=("<Ctrl><Shift>p",), listed=False),
     Spec("Quit", "app.quit", accels=("<Ctrl>q",), listed=False),
+    # GTK's own action on every window: Ctrl+W closes it, as GNOME keeps it (RV11)
+    Spec("Close Window", "window.close", accels=("<Ctrl>w",), listed=False),
 )
 
 
@@ -152,7 +154,7 @@ def command(action, target=None):
 def accelerators():
     """[(action, [accelerators])] the app installs: its window's and its own actions."""
     return [(c.action, list(c.accels)) for c in COMMANDS
-            if c.accels and c.action.split(".", 1)[0] in ("win", "app")]
+            if c.accels and c.action.split(".", 1)[0] in ("win", "app", "window")]
 
 
 # -- the Shortcuts dialog (Ctrl+?) -----------------------------------------------------------
@@ -174,7 +176,7 @@ SHORTCUTS = (
         ("Bullet under Ⅰ.1.a) becomes Ⅰ.1.b)", ("Return",)),
     ]),
     ("Selection", [
-        ("Expand / shrink selection (word, item, section…)", ("ed.select-scope", "<Ctrl><Shift>w")),
+        ("Expand / shrink selection (word, item, section…)", ("ed.select-scope", "<Alt><Shift>w")),
         ("Select all items", ("ed.select-all",)),
         ("Extend item selection", ("<Shift>Up", "<Shift>Down")),
     ]),
@@ -213,6 +215,7 @@ SHORTCUTS = (
         ("Previous / next chapter of the book", ("win.prev-chapter", "win.next-chapter")),
         ("Chapter properties: rename, number, book (on a book: rename it)", ("win.rename",)),
         ("Copy for TopCoding", ("win.copy",)),
+        ("Close the window", ("window.close",)),
     ]),
     ("Assessments window", [
         ("Open it (the open chapter's assessment, if it has one)", ("win.assessments",)),

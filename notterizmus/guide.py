@@ -96,8 +96,8 @@ def build(rules=None):
           b(_try("press ", key("Alt+Insert"), " here and pick a choice by its number."))),
 
         h("Selecting and moving",
-          b((key("Ctrl+W"), " selects a little more each time: the word, the item's text, the item, the "
-             "section, everything. ", key("Ctrl+Shift+W"), " goes back a step.")),
+          b((key("Alt+W"), " selects a little more each time: the word, the item's text, the item, the "
+             "section, everything. ", key("Alt+Shift+W"), " goes back a step.")),
           b((key("Ctrl+A"), " selects all items. ", key("Shift+↑"), " or ", key("Shift+↓"),
              " on the first or last line of an item, or ", key("Shift+click"), ", extends a selection of items.")),
           b("Dragging the mouse from one item to another selects the items in between; within one "
@@ -109,7 +109,7 @@ def build(rules=None):
           b((key("Ctrl+F"), " finds text anywhere in the chapter, tables included. ", key("Enter"), " and ",
              key("Shift+Enter"), " go to the next and previous match, ", key("Esc"), " leaves the cursor on it, "
              "and ", key("Ctrl+H"), " (or ", key("Ctrl+R"), ") also replaces.")),
-          b(_try("press ", key("Ctrl+W"), " four times in this line, then ", key("Ctrl+Shift+W"),
+          b(_try("press ", key("Alt+W"), " four times in this line, then ", key("Alt+Shift+W"),
                  ". Then press ", key("Alt+↑"), " to move this line up."))),
 
         h("Formatting and undo",
@@ -135,7 +135,7 @@ def build(rules=None):
                 [key("Ctrl+Space"), "Complete a word or fix its spelling"],
                 [key("Alt+Insert"), "Add an item or a table"],
                 [key("Ctrl+Enter"), "Next numbered item"],
-                [key("Ctrl+W"), "Select more"],
+                [key("Alt+W"), "Select more"],
                 [key("Ctrl+Shift+C"), "Copy for TopCoding"],
                 [key("Ctrl+?"), "All keyboard shortcuts"],
             ]))),

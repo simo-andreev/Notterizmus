@@ -1,4 +1,4 @@
-"""OutlineEditor, part: item selection (Ctrl+A, Ctrl+W / Ctrl+Shift+W, Shift+arrows,
+"""OutlineEditor, part: item selection (Ctrl+A, Alt+W / Alt+Shift+W, Shift+arrows,
 dragging across items) and formatting several items at once."""
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ class _Drag:
 class SelectionMixin:
     """Mixed into OutlineEditor (outline.py); uses its state."""
 
-    # -- item selection (Ctrl+A, Ctrl+W, Shift+Up/Down) -------------------------------------
+    # -- item selection (Ctrl+A, Alt+W, Shift+Up/Down) -------------------------------------
 
     # self.sel holds exactly the items selected, in outline order. An item doesn't stand for
     # the items under it: they are selected (and drawn as such) only when they are covered too.
@@ -63,7 +63,7 @@ class SelectionMixin:
     def set_selection(self, nodes):
         self.sel = list(dict.fromkeys(nodes))
         if self.sel and not (any(n is self.sel_anchor for n in self.sel) and any(n is self.sel_head for n in self.sel)):
-            # Selected other than from one end (Ctrl+W, a click on a drawing, undo): Shift+click
+            # Selected other than from one end (Alt+W, a click on a drawing, undo): Shift+click
             # and Shift+arrows go on from its first item and its last (CR2 in CODE_REVIEW.md).
             pos = {id(n): i for i, n in enumerate(self._order())}
             ends = sorted(self.sel, key=lambda n: pos.get(id(n), -1))
@@ -304,10 +304,10 @@ class SelectionMixin:
                     (indent if name == "Tab" else outdent)(n)
                 self.refresh()
             return True
-        if ctrl and name == "w":
+        if alt and not ctrl and name == "w":
             self.expand_selection()
             return True
-        if ctrl and name == "W":
+        if alt and not ctrl and name == "W":
             self.shrink_selection()
             return True
         if ctrl and name in ("a", "A"):

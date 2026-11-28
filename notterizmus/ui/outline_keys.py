@@ -62,17 +62,17 @@ class KeysMixin:
                 return handled
         if name == "Escape" and self.on_escape is not None and self.on_escape():
             return True  # nothing of the editor's to cancel: e.g. close the find bar
-        if not (ctrl and name in ("w", "W")):
+        if not (alt and not ctrl and name in ("w", "W")):
             self._wstack = []
 
         v, node = view, row.node
-        if ctrl and not alt:
+        if alt and not ctrl and name in ("w", "W"):  # Alt+W, not Ctrl+W: that is Close (RV11)
             if name == "w":
                 self.expand_selection()
-                return True
-            if name == "W":
+            else:
                 self.shrink_selection()
-                return True
+            return True
+        if ctrl and not alt:
             if name in ("a", "A"):
                 self.select_all()
                 return True
