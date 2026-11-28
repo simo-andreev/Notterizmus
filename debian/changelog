@@ -1,3 +1,17 @@
+notterizmus (1.10.0) resolute; urgency=medium
+
+  * Remember the window's size and maximized state.
+  * Close the window with Ctrl+W; expand the selection with Alt+W.
+  * Open the main menu with F10.
+  * Move a trashed chapter's earlier versions to the Trash with it; add
+    Delete Versions.
+  * Say in words why a file couldn't be opened.
+  * Set the program name for screen readers.
+  * Make the current Find match readable in dark mode.
+  * Keep state.json in $XDG_STATE_HOME.
+
+ -- Simo Andreev <simeon.zlatanov.andreev@pm.me>  Sat, 28 Nov 2026 23:35:57 +0200
+
 notterizmus (1.9.0) resolute; urgency=medium
 
   * Spell-check assessment answers.

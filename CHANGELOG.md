@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.0 — 2026-11-28
 
 - The match Find is on is easier to read in dark mode: it's solid orange with black text, as in web browsers. The white text on see-through orange was hard to read (3.8:1, under the 4.5:1 that text needs).
 - A file that can't be opened says why in words: “Could not open 98 Notes.notz: this isn't a Notterizmus chapter file”, “…: it isn't there any more”, “…: it's a folder, not a file”. It used to show Python's own message, such as “Expecting ',' delimiter: line 1 column 81 (char 80)” or “'utf-8' codec can't decode byte 0x80 in position 128”. That message now goes to the log (`journalctl`).

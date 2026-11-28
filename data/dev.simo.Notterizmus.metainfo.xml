@@ -36,6 +36,20 @@
   <url type="homepage">https://launchpad.net/~simeonandreev/+archive/ubuntu/ppa-library</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.10.0" date="2026-11-28">
+      <description>
+        <p>Desktop basics: the window keeps its size, Ctrl+W and F10 work as in other GNOME apps, and errors are in words.</p>
+        <ul>
+          <li>The window opens at the size it had when you closed it, and maximized if it was.</li>
+          <li>Ctrl+W closes the window; selecting a little more each time moves to Alt+W, and back a step to Alt+Shift+W.</li>
+          <li>F10 opens the main menu.</li>
+          <li>A chapter moved to the Trash takes its earlier versions with it, and Undo brings both back. Delete Versions in Earlier Versions moves a chapter's copies to the Trash, after asking.</li>
+          <li>A file that can't be opened says why in words, instead of Python's own message.</li>
+          <li>Screen readers call the app by its name, and the current Find match is easier to read in dark mode.</li>
+          <li>What the window remembers is kept in ~/.local/state/notterizmus; the old file in ~/.config is read once.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.9.0" date="2026-11-28">
       <description>
         <p>Assessment practice: spell checking, your last attempt in the question list, a key of its own, and drafts merged across computers.</p>
