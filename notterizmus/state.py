@@ -1,4 +1,8 @@
-"""What the window remembers between runs: state.json in the config folder (no GTK).
+"""What the window remembers between runs: state.json in the state folder (no GTK).
+
+It was in the config folder until RV12 (PLAN.md): that file is read while the state
+folder has none, so nothing is forgotten on the move, and left as it is for an older
+version. Once a save has written the new file, only that is read.
 
 A file that can't be read, or isn't a JSON object, counts as empty, and a setting of the
 wrong kind is left out, so that the window's default applies: a broken file used to stop
@@ -9,7 +13,7 @@ import json
 from pathlib import Path
 
 from .files import atomic_write
-from .paths import config_dir
+from .paths import config_dir, state_dir
 
 KINDS = {"last_file": str, "last_book": str, "spell_lang": str, "spell": bool, "sidebar": bool,
          "sidebar_width": int, "zoom": int, "window_width": int, "window_height": int, "maximized": bool}
@@ -19,6 +23,11 @@ MIN_SIZE = 360  # px: a remembered width or height below this isn't used (RV9)
 
 
 def path():
+    return state_dir() / "state.json"
+
+
+def old_path():
+    """Where state.json was before RV12."""
     return config_dir() / "state.json"
 
 
@@ -32,8 +41,12 @@ def _fits(key, value):
 
 
 def load(file=None):
+    if file is None:
+        file = path()
+        if not file.exists() and old_path().exists():
+            file = old_path()  # not saved since the move (RV12)
     try:
-        data = json.loads(Path(file or path()).read_text(encoding="utf-8"))
+        data = json.loads(Path(file).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
     if not isinstance(data, dict):

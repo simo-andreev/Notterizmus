@@ -77,7 +77,7 @@ def _check_scratch():
     scratch = os.environ.get("NOTTERIZMUS_UI_SCRATCH")
     if not scratch:
         raise RuntimeError("UI tests must run through scripts/ui-tests.sh (no scratch folder set)")
-    for var in ("XDG_CONFIG_HOME", "XDG_DATA_HOME"):
+    for var in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"):
         if not os.environ.get(var, "").startswith(scratch):
             raise RuntimeError(f"{var} must point inside {scratch}, so your own settings stay untouched")
 

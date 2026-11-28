@@ -1,8 +1,8 @@
 """Getting Started (F1): a fresh practice copy outside the notes folder."""
 import json
 
+from notterizmus.state import path as state_path
 from notterizmus import guide, paths
-from notterizmus.paths import config_dir
 
 from . import support as ui
 
@@ -24,7 +24,7 @@ class GuideTest(ui.UITestCase):
         self.assertFalse(str(path).startswith(str(ui.scratch() / "Documents")), "kept out of the notes")
         self.assertEqual((self.win.wtitle.get_title(), self.win.wtitle.get_subtitle()),
                          (guide.TITLE, "Practice copy"))
-        state = json.loads((config_dir() / "state.json").read_text())
+        state = json.loads(state_path().read_text())
         self.assertEqual(state["last_book"], "Book")
         self.assertEqual(state["last_file"], str(path))
 

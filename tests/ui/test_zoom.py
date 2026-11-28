@@ -1,8 +1,8 @@
 """Text size (R5): Ctrl+= / Ctrl+- / Ctrl+0 and Ctrl + scroll wheel, remembered."""
 import json
 
+from notterizmus.state import path as state_path
 from notterizmus.guide import b, h, table
-from notterizmus.paths import config_dir
 
 from . import support as ui
 
@@ -28,7 +28,7 @@ class ZoomTest(ui.UITestCase):
         return widget.get_pango_context().get_font_description().get_size() / ui.Pango.SCALE
 
     def saved(self):
-        return json.loads((config_dir() / "state.json").read_text()).get("zoom")
+        return json.loads(state_path().read_text()).get("zoom")
 
     def test_keys(self):
         parse = ui.Gtk.accelerator_parse

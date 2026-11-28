@@ -82,11 +82,11 @@ else
     exit 2
 fi
 
-mkdir -p "$tmp/config" "$tmp/data" "$tmp/cache" "$tmp/Documents"
+mkdir -p "$tmp/config" "$tmp/data" "$tmp/cache" "$tmp/state" "$tmp/Documents"
 printf 'XDG_DOCUMENTS_DIR="%s/Documents"\n' "$tmp" >"$tmp/config/user-dirs.dirs"
 
 status=0
-GSETTINGS_BACKEND=memory XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data" XDG_CACHE_HOME="$tmp/cache" \
+GSETTINGS_BACKEND=memory XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data" XDG_CACHE_HOME="$tmp/cache" XDG_STATE_HOME="$tmp/state" \
     NOTTERIZMUS_UI_TESTS=1 NOTTERIZMUS_UI_FRAMES=1 NOTTERIZMUS_UI_SCRATCH="$tmp" \
     timeout "${NOTTERIZMUS_UI_TIMEOUT:-900}" python3 -W default -W ignore::DeprecationWarning:gi.events \
     -W 'ignore:GLib.unix_signal_add_full:DeprecationWarning' \

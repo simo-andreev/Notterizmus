@@ -2,8 +2,8 @@
 import json
 from pathlib import Path
 
+from notterizmus.state import path as state_path
 from notterizmus.guide import b, h
-from notterizmus.paths import config_dir
 
 from . import support as ui
 
@@ -65,10 +65,10 @@ class SidebarTest(ui.UITestCase):
         self.assertEqual(self.app.get_accels_for_action("win.sidebar"), ["F9"])
         self.win.lookup_action("sidebar").activate(None)
         ui.wait_for(lambda: not self.win.split.get_show_sidebar(), "the list to hide")
-        self.assertFalse(json.loads((config_dir() / "state.json").read_text())["sidebar"])
+        self.assertFalse(json.loads(state_path().read_text())["sidebar"])
         self.win.lookup_action("sidebar").activate(None)
         ui.wait_for(self.win.split.get_show_sidebar, "the list to show")
-        self.assertTrue(json.loads((config_dir() / "state.json").read_text())["sidebar"])
+        self.assertTrue(json.loads(state_path().read_text())["sidebar"])
 
     def test_a_narrow_window_turns_it_into_an_overlay(self):
         if not ui.FRAMES:
@@ -78,7 +78,7 @@ class SidebarTest(ui.UITestCase):
             self.win.set_default_size(700, 600)
             self.assertTrue(ui.pump_until(lambda: self.win.split.get_collapsed()))
             ui.wait_for(lambda: not self.win.split.get_show_sidebar(), "the list hidden at first in a narrow window")
-            self.assertTrue(json.loads((config_dir() / "state.json").read_text()).get("sidebar", True),
+            self.assertTrue(json.loads(state_path().read_text()).get("sidebar", True),
                             "collapsing isn't saved as a choice to hide it")
             self.win.lookup_action("sidebar").activate(None)
             ui.wait_for(self.win.split.get_show_sidebar, "the list over the text")
@@ -144,7 +144,7 @@ class SidebarWidthTest(ui.UITestCase):
         return [lst.get_item(i) for i in range(lst.get_n_items())]
 
     def saved(self):
-        return json.loads((config_dir() / "state.json").read_text()).get("sidebar_width")
+        return json.loads(state_path().read_text()).get("sidebar_width")
 
     def test_the_handle_sits_on_the_edge(self):
         self.assertEqual(self.win.sidebar.get_width(), 260)

@@ -3,10 +3,10 @@ import json
 import shutil
 from pathlib import Path
 
+from notterizmus.state import path as state_path
 from notterizmus.guide import b, h
 from notterizmus.library import parse_name
 from notterizmus.model import Document
-from notterizmus.paths import config_dir
 
 from . import support as ui
 
@@ -87,7 +87,7 @@ class ChaptersTest(ui.UITestCase):
         # autosave goes to the new file, and the old one doesn't come back
         ui.wait_for(lambda: " more" in Document.load(self.win.doc.path).root.children[0].text, "the autosave")
         self.assertFalse(old.exists())
-        self.assertEqual(json.loads((config_dir() / "state.json").read_text())["last_file"], str(self.win.doc.path))
+        self.assertEqual(json.loads(state_path().read_text())["last_file"], str(self.win.doc.path))
 
     def test_a_taken_number_is_swapped_and_the_dialog_says_so(self):
         first, second = self.book("Swap", ["One", "Two"])

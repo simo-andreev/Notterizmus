@@ -59,7 +59,7 @@ def _xdg_home(var, default, env=None):
 
 
 def config_dir(env=None):
-    """The app's settings folder: rules.toml and state.json."""
+    """The app's settings folder: rules.toml (and, before RV12, state.json)."""
     return _xdg_home("XDG_CONFIG_HOME", ".config", env) / "notterizmus"
 
 
@@ -71,6 +71,12 @@ def data_dir(env=None):
 def cache_dir(env=None):
     """The app's cache folder; nothing in it is needed (drawing previews)."""
     return _xdg_home("XDG_CACHE_HOME", ".cache", env) / "notterizmus"
+
+
+def state_dir(env=None):
+    """What the window remembers between runs, state.json (RV12 in PLAN.md): state, not
+    settings, so not in the config folder."""
+    return _xdg_home("XDG_STATE_HOME", os.path.join(".local", "state"), env) / "notterizmus"
 
 
 def data_dirs(env=None):

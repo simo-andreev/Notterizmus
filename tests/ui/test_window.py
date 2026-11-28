@@ -3,19 +3,19 @@ import json
 from pathlib import Path
 from unittest import mock
 
+from notterizmus.state import path as state_path
 from notterizmus import APP_NAME, VERSION
 from notterizmus.export import to_plain
 from notterizmus.guide import b, h, table
 from notterizmus.layout import layout
 from notterizmus.model import Document
-from notterizmus.paths import config_dir
 from notterizmus.rules import user_rules_path
 
 from . import support as ui
 
 
 def state():
-    return json.loads((config_dir() / "state.json").read_text())
+    return json.loads(state_path().read_text())
 
 
 class WindowTest(ui.UITestCase):
@@ -98,7 +98,7 @@ class WindowTest(ui.UITestCase):
         doc = ui.open_chapter([h("Before")])
         broken = doc.path.parent / "96 Was a chapter.notz"
         broken.write_text("[]", encoding="utf-8")
-        state_file = config_dir() / "state.json"
+        state_file = state_path()
         saved = state_file.read_text()
         state_file.write_text(json.dumps({**json.loads(saved), "last_file": str(broken)}))
         try:
@@ -112,6 +112,25 @@ class WindowTest(ui.UITestCase):
         finally:
             state_file.write_text(saved)
             broken.unlink()
+
+    def test_the_window_starts_from_the_state_file_in_the_old_folder_once(self):
+        """RV12: state.json moved from the config folder to the state folder. The first
+        start after the move reads the old one, so the window keeps what it remembered."""
+        from notterizmus.state import old_path
+        new, old = state_path(), old_path()
+        saved = new.read_text()
+        old.parent.mkdir(parents=True, exist_ok=True)
+        old.write_text(json.dumps({**json.loads(saved), "zoom": 130, "sidebar_width": 300}))
+        new.unlink()
+        try:
+            again = type(self.win)(self.app)
+            try:
+                self.assertEqual((again._zoom, again._sidebar_w), (130, 300))
+            finally:
+                again.destroy()
+        finally:
+            old.unlink()
+            new.write_text(saved)
 
     def test_closing_a_chapter_leaves_the_empty_page_and_turns_chapter_actions_off(self):
         ui.open_chapter([h("Intro")])

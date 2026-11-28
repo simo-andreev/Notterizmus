@@ -209,8 +209,10 @@ What you asked for on 2026-11-26 first.
 - [x] **RV11** Ctrl+W: as decided in phase 0. Done 2026-11-28, as decided that day: Ctrl+W
   is GNOME's Close (GTK's `window.close`, on every window), and Expand / Shrink Selection
   moved to Alt+W / Alt+Shift+W.
-- [ ] **RV12** `state.json` in `$XDG_STATE_HOME/notterizmus` through a new
-  `paths.state_dir()`, read from the old place once if the new one has none.
+- [x] **RV12** `state.json` in `$XDG_STATE_HOME/notterizmus` through a new
+  `paths.state_dir()`, read from the old place once if the new one has none. Done
+  2026-11-28: the old file is read until a save writes the new one, and left in place
+  for an older version; the UI runner gives the tests a scratch `XDG_STATE_HOME`.
 - [ ] **RV13** `GLib.set_prgname("notterizmus")` and an application name, so the desktop
   and screen readers name the app.
 - [ ] **RV14** Errors in words: a file that isn't a chapter says so with its name,

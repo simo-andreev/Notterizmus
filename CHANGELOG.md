@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- What the window remembers (the last chapter, spelling choices, text size, the chapter list, the window's size) is kept in `~/.local/state/notterizmus/state.json`, where GNOME expects state, instead of with the settings in `~/.config/notterizmus/`. The old file is read the first time, so nothing is forgotten, and left in place.
 - Ctrl+W closes the window, as in other GNOME apps; in the Assessments window it closes that window, and your answer is saved first. Selecting a little more each time (the word, the item's text, the item, the section) moves to **Alt+W**, and going back a step to **Alt+Shift+W**.
 - F10 opens the main menu, as in other GNOME apps. It is in the Keyboard Shortcuts window too.
 - The window opens at the size it had when you closed it, and maximized if it was. It always opened at 1100 × 800.

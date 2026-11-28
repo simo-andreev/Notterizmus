@@ -57,7 +57,7 @@ class LoggedFailuresTest(ui.UITestCase):
 
     def test_settings_that_cannot_be_saved_are_logged(self):
         from notterizmus.ui.helpers import save_state
-        self.read_only(paths.config_dir())
+        self.read_only(paths.state_dir())
         with self.assertLogs("notterizmus.ui.helpers", "WARNING"):
             save_state(self.win.state)
 

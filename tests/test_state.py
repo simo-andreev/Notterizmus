@@ -74,3 +74,42 @@ class WindowSizeTest(unittest.TestCase):
         self.addCleanup(lambda: path.unlink(missing_ok=True) or path.parent.rmdir())
         path.write_text('{"window_width": "wide", "window_height": true, "maximized": 1}', encoding="utf-8")
         self.assertEqual(state.load(path), {})
+
+
+class StateFolderTest(unittest.TestCase):
+    """state.json moved from the config folder to $XDG_STATE_HOME/notterizmus (RV12): it is
+    the window's state, not a setting. The old file is read once, until the new one exists."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        base = Path(tmp.name)
+        patch = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(base / "config"),
+                                             "XDG_STATE_HOME": str(base / "state")})
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.old, self.new = state.old_path(), state.path()
+        self.old.parent.mkdir(parents=True)
+
+    def test_the_old_file_is_read_while_there_is_no_new_one(self):
+        self.old.write_text('{"zoom": 120, "last_book": "B"}', encoding="utf-8")
+        self.assertEqual(state.load(), {"zoom": 120, "last_book": "B"})
+
+    def test_saving_writes_the_new_file_and_from_then_on_only_it_is_read(self):
+        self.old.write_text('{"zoom": 120}', encoding="utf-8")
+        settings = state.load()
+        settings["zoom"] = 140
+        state.save(settings)
+        self.assertEqual(json.loads(self.new.read_text(encoding="utf-8")), {"zoom": 140})
+        self.assertEqual(json.loads(self.old.read_text(encoding="utf-8")), {"zoom": 120},
+                         "left as it was, for an older version")
+        self.assertEqual(state.load(), {"zoom": 140})
+
+    def test_a_broken_new_file_does_not_bring_back_the_old_one(self):
+        self.old.write_text('{"zoom": 120}', encoding="utf-8")
+        self.new.parent.mkdir(parents=True)
+        self.new.write_text("{", encoding="utf-8")
+        self.assertEqual(state.load(), {})
+
+    def test_neither_file_gives_the_defaults(self):
+        self.assertEqual(state.load(), {})

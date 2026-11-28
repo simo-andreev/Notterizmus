@@ -60,11 +60,12 @@ class DataFoldersTest(unittest.TestCase):
         self.assertEqual(guide_path({"XDG_DATA_HOME": "/d"}).parent, data_dir({"XDG_DATA_HOME": "/d"}))
 
     def test_config_data_and_cache_follow_one_rule(self):
-        """Set, empty and unset variables, the same way for all three folders (CR40)."""
-        from notterizmus.paths import cache_dir, config_dir, data_dir
+        """Set, empty and unset variables, the same way for all four folders (CR40, RV12)."""
+        from notterizmus.paths import cache_dir, config_dir, data_dir, state_dir
         for fn, var, under_home in ((config_dir, "XDG_CONFIG_HOME", ".config"),
                                     (data_dir, "XDG_DATA_HOME", ".local/share"),
-                                    (cache_dir, "XDG_CACHE_HOME", ".cache")):
+                                    (cache_dir, "XDG_CACHE_HOME", ".cache"),
+                                    (state_dir, "XDG_STATE_HOME", ".local/state")):
             with self.subTest(var):
                 self.assertEqual(fn({var: "/x", "HOME": "/h"}), Path("/x/notterizmus"))
                 self.assertEqual(fn({var: "", "HOME": "/h"}), Path("/h") / under_home / "notterizmus")
@@ -74,10 +75,11 @@ class DataFoldersTest(unittest.TestCase):
     def test_the_app_uses_these_folders(self):
         from notterizmus import drawing, rules, state
         from notterizmus.paths import cache_dir, config_dir
-        env = {"XDG_CONFIG_HOME": "/c", "XDG_CACHE_HOME": "/k"}
+        env = {"XDG_CONFIG_HOME": "/c", "XDG_CACHE_HOME": "/k", "XDG_STATE_HOME": "/s"}
         with unittest.mock.patch.dict(os.environ, env):
             self.assertEqual(rules.user_rules_path(), config_dir() / "rules.toml")
-            self.assertEqual(state.path(), Path("/c/notterizmus/state.json"))
+            self.assertEqual(state.path(), Path("/s/notterizmus/state.json"), "what the window remembers is state (RV12)")
+            self.assertEqual(state.old_path(), Path("/c/notterizmus/state.json"))
             self.assertEqual(drawing.cache_dir(), cache_dir() / "drawings")
             self.assertEqual(cache_dir(), Path("/k/notterizmus"))
 
