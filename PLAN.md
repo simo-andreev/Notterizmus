@@ -225,7 +225,11 @@ What you asked for on 2026-11-26 first.
   missing file, a folder, no permission or another OS error without the path or errno.
   Opening a file, Chapter Properties and restoring an earlier version use it and log the
   original. Tests: `test_model` (2) and `test_window` (one extended).
-- [ ] **RV15** The dark-mode find highlight reaches 4.5:1 contrast with its text.
+- [x] **RV15** The dark-mode find highlight reaches 4.5:1 contrast with its text.
+  **Done 2026-11-28:** the current match is opaque `rgb(255,120,0)` with black text, 7.9:1
+  in light and dark (it was 3.8:1 in dark, measured with the theme's text colour); the
+  other matches already passed. Test: `test_find.FindHighlightContrastTest`
+  computes both highlights on libadwaita's window and view backgrounds in both schemes.
 
 ## Phase 4: Speed of large chapters and the chapter list (M)
 

@@ -89,12 +89,15 @@ class RichText(Gtk.TextView):
         self.tag_bold = buf.create_tag("bold", weight=Pango.Weight.BOLD)
         self.tag_italic = buf.create_tag("italic", style=Pango.Style.ITALIC)
         self.tag_spell = add_spell_tag(buf)
-        # find bar highlights: every match, and the current one
-        found, current = Gdk.RGBA(), Gdk.RGBA()
+        # find bar highlights: every match, and the current one. The current one is opaque
+        # orange with black text, as in browsers: with the theme's white text in dark mode
+        # it was 3.8:1, under WCAG AA's 4.5:1; black on it is 7.9:1 in both (RV15)
+        found, current, ink = Gdk.RGBA(), Gdk.RGBA(), Gdk.RGBA()
         found.parse("rgba(245, 194, 17, 0.35)")
-        current.parse("rgba(255, 120, 0, 0.75)")
+        current.parse("rgb(255, 120, 0)")
+        ink.parse("black")
         self.tag_found = buf.create_tag("found", background_rgba=found)
-        self.tag_found_current = buf.create_tag("found-current", background_rgba=current)
+        self.tag_found_current = buf.create_tag("found-current", background_rgba=current, foreground_rgba=ink)
         self._pending = None  # {"bold":..,"italic":..} after Ctrl+B/I with no selection
         self._pending_at = None  # ... at this offset: moving the cursor elsewhere drops it
         # Why the buffer is changing other than by the user, innermost last: "load"

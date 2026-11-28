@@ -130,3 +130,57 @@ class FindTest(ui.UITestCase):
         self.assertFalse(self.bar.get_search_mode())
         self.assertEqual(tagged(view, view.tag_found), [])
         self.assertEqual(view.selection_offsets(), (s, e))
+
+
+def _luminance(rgb):
+    def lin(c):
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (lin(c) for c in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(fg, bg):
+    """WCAG 2 contrast ratio of two opaque colours, (r, g, b) in 0…1."""
+    hi, lo = sorted((_luminance(fg), _luminance(bg)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def over(color, under):
+    """`color` (a Gdk.RGBA) painted over the opaque `under`."""
+    a = color.alpha
+    return tuple(a * c + (1 - a) * u for c, u in zip((color.red, color.green, color.blue), under))
+
+
+def hex_rgb(text):
+    return tuple(int(text[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+
+class FindHighlightContrastTest(ui.UITestCase):
+    """RV15: in dark mode the current match, rgba(255,120,0,0.75) behind white text, was
+    about 4.0:1 (REVIEW.md, UX polish); WCAG AA asks 4.5:1 for text. The text sits on the
+    window or a view, so both of libadwaita's backgrounds are checked."""
+
+    def setUp(self):
+        super().setUp()
+        self.doc = ui.open_chapter([h("Contrast", b("find me"))])
+        self.view = ui.row(self.doc.root.children[0].children[0]).view
+        styles = ui.Adw.StyleManager.get_default()
+        saved = styles.get_color_scheme()
+        self.addCleanup(lambda: (styles.set_color_scheme(saved), ui.settle()))
+
+    def test_both_highlights_keep_the_text_readable_in_light_and_dark(self):
+        styles = ui.Adw.StyleManager.get_default()
+        schemes = ui.Adw.ColorScheme
+        for scheme, dark, pages in ((schemes.FORCE_LIGHT, False, ("#fafafb", "#ffffff")),
+                                    (schemes.FORCE_DARK, True, ("#222226", "#1d1d20"))):
+            styles.set_color_scheme(scheme)
+            ui.wait_for(lambda: styles.get_dark() == dark, "the colour scheme")
+            ui.settle()
+            text = self.view.get_color()
+            for tag in (self.view.tag_found, self.view.tag_found_current):
+                fg = tag.props.foreground_rgba if tag.props.foreground_set else text
+                for page in pages:
+                    behind = over(tag.props.background_rgba, hex_rgb(page))
+                    ratio = contrast(over(fg, behind), behind)
+                    with self.subTest(dark=styles.get_dark(), tag=tag.props.name, page=page):
+                        self.assertGreaterEqual(ratio, 4.5, f"{ratio:.2f}:1")

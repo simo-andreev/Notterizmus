@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The match Find is on is easier to read in dark mode: it's solid orange with black text, as in web browsers. The white text on see-through orange was hard to read (3.8:1, under the 4.5:1 that text needs).
 - A file that can't be opened says why in words: “Could not open 98 Notes.notz: this isn't a Notterizmus chapter file”, “…: it isn't there any more”, “…: it's a folder, not a file”. It used to show Python's own message, such as “Expecting ',' delimiter: line 1 column 81 (char 80)” or “'utf-8' codec can't decode byte 0x80 in position 128”. That message now goes to the log (`journalctl`).
 - Screen readers such as Orca call the app “notterizmus”. They used to call it “__main__.py”, the name of the script that starts it.
 - What the window remembers (the last chapter, spelling choices, text size, the chapter list, the window's size) is kept in `~/.local/state/notterizmus/state.json`, where GNOME expects state, instead of with the settings in `~/.config/notterizmus/`. The old file is read the first time, so nothing is forgotten, and left in place.
