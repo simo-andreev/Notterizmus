@@ -14,9 +14,10 @@ text winning. Finish Attempt keeps it among the attempts and starts a blank one;
 Attempts (attempts.py) shows them.
 
 The window's actions drive the page: win.prev-question and win.next-question (Ctrl+PgUp,
-Ctrl+PgDn), win.sidebar (F9: the question list), win.finish, win.attach, win.attempts and
+Ctrl+PgDn), win.sidebar (F9: the question list), win.finish, win.attach, win.attempts,
 win.highlights (the original scores in TopCoding's colors: assessments.result_category and
-final_category)."""
+final_category) and win.scores (every question's original score in the list, without
+revealing the rest; each row's own button shows one)."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -194,8 +195,9 @@ class AnswerView(Gtk.TextView):
 
 class QuestionRow(Gtk.ListBoxRow):
     """A question in the list: its number, its prompt, icons for what you did with it in
-    this attempt (answered it, revealed it), once revealed its original score, and under
-    the prompt what you did with it in your last finished attempt (set_last)."""
+    this attempt (answered it, revealed it), its original score once revealed or shown with
+    the row's score button (graded reports only), and under the prompt what you did with it
+    in your last finished attempt (set_last)."""
 
     def __init__(self, question, **props):
         super().__init__(**props)
@@ -210,8 +212,13 @@ class QuestionRow(Gtk.ListBoxRow):
         text.append(self.last)
         self.drafted = Gtk.Image(icon_name="document-edit-symbolic", visible=False)
         self.revealed = Gtk.Image(icon_name="view-reveal-symbolic", visible=False)
-        self.score = Gtk.Label(visible=False, css_classes=["numeric"])
-        for w in (num, text, self.drafted, self.revealed, self.score):
+        self.score = Gtk.Label(visible=False, valign=Gtk.Align.CENTER, css_classes=["numeric"])
+        # Shows or hides the original score on its own, without revealing the answers or
+        # the feedback; a click on it doesn't choose the question.
+        self.peek = Gtk.ToggleButton(icon_name="view-reveal-symbolic", visible=False, valign=Gtk.Align.CENTER,
+                                     css_classes=["flat", "circular", "score-peek"])
+        self.peek.connect("toggled", _peek_toggled)
+        for w in (num, text, self.drafted, self.revealed, self.score, self.peek):
             box.append(w)
         self.set_child(box)
         self.set_state(False, False)
@@ -222,13 +229,21 @@ class QuestionRow(Gtk.ListBoxRow):
         self.last.set_label(text or "")
         self.last.set_visible(text is not None)
 
-    def set_state(self, drafted, revealed, score=None, highlight=True):
+    def set_state(self, drafted, revealed, score=None, highlight=True, peeked=False):
         """score: the original score (None if ungraded), shown once the question is
-        revealed, as "0.75" when it is out of 1 (TopCoding's are); in TopCoding's color for
-        it if highlight (the page's toggle)."""
+        revealed or peeked (its score button, or win.scores), as "0.75" when it is out of 1
+        (TopCoding's are); in TopCoding's color for it if highlight (the page's toggle)."""
         self.drafted.set_visible(drafted)
         self.revealed.set_visible(revealed)
-        shown = revealed and score is not None
+        shown = (revealed or peeked) and score is not None
+        # Revealed, the score shows anyway: the button would do nothing.
+        self.peek.set_visible(score is not None and not revealed)
+        if self.peek.get_active() != peeked:
+            self.peek.set_active(peeked)  # (_peek_toggled sees the page has it already)
+        tip = f"{'Hide' if peeked else 'Show'} question {self.number}'s original score"
+        self.peek.set_icon_name("view-conceal-symbolic" if peeked else "view-reveal-symbolic")
+        self.peek.set_tooltip_text(tip)
+        self.peek.update_property([Gtk.AccessibleProperty.LABEL], [tip])
         self.score.set_visible(shown)
         self.score.set_label((score.got if score.maximum == 1 else str(score)) if shown else "")
         _show_result(self.score, store.result_category(score) if shown and highlight else None)
@@ -258,6 +273,7 @@ class PracticePage(Adw.NavigationPage):
         self.buffers = {}     # {question number: DraftBuffer}, made as each question is shown
         self.current = None   # the question shown
         self.shown = set()    # questions whose details are shown now (they are revealed for good)
+        self.peeks = set()    # questions whose original score the list shows unrevealed (not saved)
         self.released = False
         self._save_src = None
         self._dirty = False   # changed since the last copy went to be written
@@ -306,6 +322,8 @@ class PracticePage(Adw.NavigationPage):
                                            action_name="win.sidebar"))
         header.pack_start(Gtk.ToggleButton(icon_name="preferences-color-symbolic", action_name="win.highlights",
                                            tooltip_text="Color the original scores as TopCoding does"))
+        header.pack_start(Gtk.ToggleButton(icon_name="view-reveal-symbolic", action_name="win.scores",
+                                           tooltip_text="Show every question's original score in the list"))
         menu = Gio.Menu()
         menu.append("Earlier Attempts…", "win.attempts")
         menu.append("Attach to Chapter…", "win.attach")
@@ -426,6 +444,8 @@ class PracticePage(Adw.NavigationPage):
         for n in self.rows:  # the scores a Replace brought
             self._update_row(n)
         self._update_progress()
+        if self.win is not None and self.attempt is not None:
+            self.win.update_actions()  # win.scores: only for a graded report
 
     def show_highlights(self):
         """The scores' colors were turned on or off (win.highlights)."""
@@ -434,6 +454,30 @@ class PracticePage(Adw.NavigationPage):
             self._update_row(n)
         if self.current is not None:
             self._fill_details(self.questions[self.current])
+
+    # -- the scores in the list -------------------------------------------------------
+
+    def graded_numbers(self):
+        """The questions with an original score."""
+        return {n for n, q in self.questions.items() if q.score is not None}
+
+    def all_scores_shown(self):
+        """win.scores' state: every score is peeked at (revealing one doesn't count, so
+        that turning it off always does something)."""
+        graded = self.graded_numbers()
+        return bool(graded) and graded <= self.peeks
+
+    def show_scores(self, numbers, on):
+        """Show or hide these questions' original scores in the list, without revealing
+        their answers or feedback: a row's score button, or all of them (win.scores)."""
+        numbers = set(numbers) & self.graded_numbers()
+        if on:
+            self.peeks |= numbers
+        else:
+            self.peeks -= numbers
+        for n in numbers:
+            self._update_row(n)
+        self.win.update_actions()
 
     def _show_final_score(self):
         _show_result(self.final_score, store.final_category(self.a.report) if self.win.highlights else None)
@@ -844,7 +888,7 @@ class PracticePage(Adw.NavigationPage):
         q = self.questions.get(number)
         self.rows[number].set_last(_last_label(self.last, number))
         self.rows[number].set_state(drafted, self.attempt.answer(number).revealed, q.score if q else None,
-                                    self.win.highlights)
+                                    self.win.highlights, number in self.peeks)
 
     def _update_progress(self):
         if self.attempt is None:
@@ -957,6 +1001,15 @@ def _row_activated(listbox, _row):
         if not page.question_pane.get_visible():  # a narrow window shows the list in its place
             page.show_list(False)
         page.view.grab_focus()
+
+
+def _peek_toggled(button):
+    row = button.get_parent()
+    while row is not None and not isinstance(row, QuestionRow):
+        row = row.get_parent()
+    page = _page(button)
+    if page is not None and row is not None and button.get_active() != (row.number in page.peeks):
+        page.show_scores({row.number}, button.get_active())
 
 
 def _load_clicked(button):

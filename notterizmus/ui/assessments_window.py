@@ -22,7 +22,8 @@ from ..spell import Speller
 from .assessment_page import PracticePage
 from .helpers import WORKER, assessments_root, notes_root, restore_from_trash, trash_path
 
-PRACTICE_ACTIONS = ("prev-question", "next-question", "sidebar", "finish", "attach", "attempts", "highlights")
+PRACTICE_ACTIONS = ("prev-question", "next-question", "sidebar", "finish", "attach", "attempts", "highlights",
+                   "scores")
 
 
 class AssessmentRow(Adw.ActionRow):
@@ -130,6 +131,11 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         a = Gio.SimpleAction.new_stateful("highlights", None, GLib.Variant.new_boolean(True))
         a.connect("activate", lambda act, _p: self.set_highlights(not act.get_state().get_boolean()))
         self.add_action(a)
+        # Every question's original score in the list (each row's button shows one): off each
+        # time a page opens, the scores being what you practice without
+        a = Gio.SimpleAction.new_stateful("scores", None, GLib.Variant.new_boolean(False))
+        a.connect("activate", lambda act, _p: self.page.show_scores(self.page.questions, not act.get_state().get_boolean()))
+        self.add_action(a)
         # A row's trash button: its folder to the Trash
         a = Gio.SimpleAction.new("remove", GLib.VariantType.new("s"))
         a.connect("activate", lambda _a, folder: self.remove(Path(folder.get_string())))
@@ -175,6 +181,8 @@ class AssessmentsWindow(Adw.ApplicationWindow):
             self.lookup_action("prev-question").set_enabled(i > 0)
             self.lookup_action("next-question").set_enabled(i + 1 < len(page.numbers))
         self.lookup_action("finish").set_enabled(ready and page.can_finish())
+        self.lookup_action("scores").set_enabled(ready and bool(page.graded_numbers()))
+        self.lookup_action("scores").set_state(GLib.Variant.new_boolean(ready and page.all_scores_shown()))
         if page is not None:
             self.lookup_action("sidebar").set_state(GLib.Variant.new_boolean(page.list_pane.get_visible()))
 

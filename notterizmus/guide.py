@@ -181,6 +181,9 @@ def build(rules=None):
             "from 0.5 and red below, which includes a question left unanswered. The original score at the top "
             "is colored by its percentage: green from 80%, amber from 65% and red below. The color button in "
             "the header bar turns the colors off; the scores stay."),
+          b("To see a score without revealing the rest, click the eye button on its question in the list; the eye "
+            "button in the header bar shows every question's score, and clicking either again hides them. This "
+            "doesn't count as revealing the question."),
           b((key("Ctrl+PgUp"), " or ", key("Ctrl+PgDn"), " goes to the previous or next question, and ",
              key("F9"), " shows or hides the question list. Drag the edge of the list to make it wider.")),
           b("Finish Attempt keeps your answers in Earlier Attempts, where you can compare them with the sample "

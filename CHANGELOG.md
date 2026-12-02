@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- In a graded assessment, the eye button on a question in the list shows its original score there without revealing your answer, the sample answer or the feedback, and the same button hides it again. The eye button in the header bar shows every question's score at once, and turns them all off again. The scores are in TopCoding's colors, and the color button turns those off as for revealed scores. Showing a score doesn't count as revealing the question, and it isn't saved: each time you open an assessment, the scores start hidden.
+
 ## 1.10.0 — 2026-11-28
 
 - The match Find is on is easier to read in dark mode: it's solid orange with black text, as in web browsers. The white text on see-through orange was hard to read (3.8:1, under the 4.5:1 that text needs).

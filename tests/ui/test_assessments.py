@@ -494,6 +494,63 @@ class AssessmentsTest(ui.UITestCase):
         self.aw = self.win.assessments_window()
         self.assertTrue(self.aw.highlights)
 
+    def test_a_rows_button_or_the_header_toggle_shows_scores_without_revealing(self):
+        page = self.imported()
+        colors = ("result-good", "result-partial", "result-poor")
+
+        def score(n):
+            label = page.rows[n].score
+            return (label.get_label(), [c for c in colors if label.has_css_class(c)]) if label.get_visible() else None
+
+        scores = self.aw.lookup_action("scores")
+        self.assertTrue(scores.get_enabled(), "a graded report")
+        self.assertFalse(scores.get_state().get_boolean(), "off when a page opens")
+        self.assertTrue(all(r.peek.get_visible() and score(n) is None for n, r in page.rows.items()))
+
+        # A row's own button, clicked for real: that score only, in its color; nothing revealed
+        self.real_clicks_here()
+        peek = page.rows[2].peek
+        ui.real_click(peek, peek.get_width() / 2, peek.get_height() / 2)
+        ui.wait_for(lambda: score(2) is not None, "question 2's score")
+        self.assertEqual(score(2), ("0.75", ["result-partial"]))
+        self.assertEqual(peek.get_icon_name(), "view-conceal-symbolic")
+        self.assertIn("original score 0.75 / 1", page.rows[2].get_tooltip_text())
+        self.assertIsNone(score(1))
+        self.assertEqual(page.current, 1, "the click doesn't choose the question")
+        self.assertFalse(page.attempt.answer(2).revealed, "nor reveal it")
+        self.assertIn("0 revealed", page.progress_label.get_label())
+        self.assertFalse(scores.get_state().get_boolean(), "not all of them")
+
+        # The header's toggle: all of them, then none
+        toggle = next(w for w in ui.walk(page) if isinstance(w, ui.Gtk.ToggleButton)
+                      and w.get_action_name() == "win.scores")
+        ui.real_click(toggle, toggle.get_width() / 2, toggle.get_height() / 2)
+        ui.wait_for(lambda: toggle.get_active(), "the toggle on")
+        self.assertEqual([score(n) for n in (1, 2, 8)],
+                         [("1", ["result-good"]), ("0.75", ["result-partial"]), ("0", ["result-poor"])])
+        self.assertTrue(all(r.peek.get_active() for r in page.rows.values()))
+        self.aw.lookup_action("highlights").activate(None)
+        self.assertEqual(score(8), ("0", []), "the color toggle turns their colors off too")
+        self.aw.lookup_action("highlights").activate(None)
+        page.rows[8].peek.set_active(False)  # one hidden again: not all shown
+        self.assertIsNone(score(8))
+        self.assertFalse(toggle.get_active())
+        scores.activate(None)
+        self.assertEqual(score(8), ("0", ["result-poor"]))
+        scores.activate(None)
+        self.assertTrue(all(score(n) is None for n in page.rows), "all hidden again")
+
+        # A revealed question shows its score anyway: no button
+        page.show_question(3)
+        page.reveal_btn.set_active(True)
+        self.assertFalse(page.rows[3].peek.get_visible())
+        self.assertIsNotNone(score(3))
+
+    def test_an_ungraded_report_has_no_scores_to_show(self):
+        page = self.imported(UNGRADED)
+        self.assertFalse(self.aw.lookup_action("scores").get_enabled())
+        self.assertFalse(any(r.peek.get_visible() for r in page.rows.values()))
+
     def test_finishing_an_attempt_keeps_it_and_starts_a_blank_one(self):
         page = self.imported()
         page.view.get_buffer().set_text("first try")
