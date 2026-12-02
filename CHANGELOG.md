@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.11.0 — 2026-12-02
 
 - In a graded assessment, the eye button on a question in the list shows its original score there without revealing your answer, the sample answer or the feedback, and the same button hides it again. The eye button in the header bar shows every question's score at once, and turns them all off again. The scores are in TopCoding's colors, and the color button turns those off as for revealed scores. Showing a score doesn't count as revealing the question, and it isn't saved: each time you open an assessment, the scores start hidden.
 

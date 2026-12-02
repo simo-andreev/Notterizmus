@@ -36,6 +36,15 @@
   <url type="homepage">https://launchpad.net/~simeonandreev/+archive/ubuntu/ppa-library</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.11.0" date="2026-12-02">
+      <description>
+        <p>Assessment practice: see a question's original score without revealing the rest.</p>
+        <ul>
+          <li>In a graded assessment, the eye button on a question in the list shows or hides its original score there, in TopCoding's colors; your answer, the sample answer and the feedback stay hidden.</li>
+          <li>The eye button in the header bar shows or hides every question's score at once.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.10.0" date="2026-11-28">
       <description>
         <p>Desktop basics: the window keeps its size, Ctrl+W and F10 work as in other GNOME apps, and errors are in words.</p>
