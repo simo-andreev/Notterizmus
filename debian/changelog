@@ -1,3 +1,10 @@
+notterizmus (1.12.0) resolute; urgency=medium
+
+  * Show line numbers that count printed lines, with Go to Line.
+  * Show where A4 pages would break and the page count.
+
+ -- Simo Andreev <simeon.zlatanov.andreev@pm.me>  Mon, 07 Dec 2026 23:53:24 +0200
+
 notterizmus (1.11.0) resolute; urgency=medium
 
   * Show assessment scores in the question list without revealing,

@@ -1,7 +1,7 @@
 # R36 — Line numbers and page indicators
 
 Requirements, written 2026-12-07. Status: **agreed** 2026-12-07 (see
-[Agreed answers](#agreed-answers)); **built** 2026-12-07, not released. N1's check
+[Agreed answers](#agreed-answers)); **built** 2026-12-07, released in 1.12.0. N1's check
 against a real print is still to do. Roadmap entry:
 [ROADMAP.md → R36](../../ROADMAP.md#richer-notes--not-started).
 
