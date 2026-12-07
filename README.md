@@ -56,6 +56,8 @@ walks through the controls; each time you open it, it starts fresh.
 | Pick a choice in the Alt+Insert, item or Ctrl+Space popup | its number, 1–9 then 0 (keypad too) |
 | Bold / italic | Ctrl+B / Ctrl+I |
 | Larger / smaller / normal text (chapter text only; also Ctrl + scroll wheel) | Ctrl+= / Ctrl+- / Ctrl+0 |
+| Show or hide the line numbers (menu → **Show Page Breaks** for the page marks) | Ctrl+Shift+L |
+| Go to a line (the cursor goes to that printed line) | Ctrl+L, or click its number |
 | Undo / redo (one word, deletion run, or structural change per step) | Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) |
 | Expand / shrink selection: word → item text → item → section → all | Alt+W / Alt+Shift+W |
 | Select all items | Ctrl+A |
@@ -206,6 +208,7 @@ changes are verified are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 | `notterizmus/model.py` | Node tree, tree operations, `.notz` load/save (no GTK) |
 | `notterizmus/rules.py` | Formatting defaults, user overrides, numbering formats |
 | `notterizmus/layout.py` | Tree → lines with labels and connectors |
+| `notterizmus/pages.py`, `notterizmus/ui/gutter.py`, `notterizmus/ui/outline_lines.py` | Line numbers and pages: how the lines would print on A4 (no GTK); the gutter and page marks that show it; the editor's part (counting, going to a line) |
 | `notterizmus/export.py`, `notterizmus/lexical.py` | Lines → HTML for TopCoding, and plain text; lines → the editor's own clipboard nodes (used when there is a drawing), and those nodes back into pasted items |
 | `notterizmus/importer.py` | Pasted HTML/text → outline nodes |
 | `notterizmus/spell.py` | Enchant spell checker (ctypes) |
@@ -226,13 +229,13 @@ changes are verified are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 | `tests/`, `tests/ui/`, `scripts/ui-tests.sh` | Unit tests (no GTK); UI tests and their runner |
 | `scripts/measure-drawing-stroke.py` | Times a pen stroke in the drawing window on your own display |
 | `notterizmus/ui/outline.py` | Editor widget: building and refreshing rows, focus, scrolling |
-| `notterizmus/ui/outline_*.py` | The editor's mixins, one theme each: `undo`, `keys`, `items`, `selection`, `clipboard`, `menus`, `assist` (spelling, Ctrl+Space), `carets` (multi-cursor) |
+| `notterizmus/ui/outline_*.py` | The editor's mixins, one theme each: `undo`, `keys`, `items`, `selection`, `clipboard`, `menus`, `assist` (spelling, Ctrl+Space), `carets` (multi-cursor), `lines` (line numbers and pages) |
 | `notterizmus/ui/rows.py`, `richtext.py` | Row widgets (text, table, drawing) and the rich-text view |
 | `notterizmus/drawing.py`, `notterizmus/ui/drawing_web.py` | Drawing blocks: the scene, its export and the preview cache (no GTK); the Excalidraw window and preview renderer (WebKitGTK) |
 | `web/drawing/`, `scripts/build-drawing-editor.sh`, `notterizmus/drawing_web/` | Source of the embedded Excalidraw page, its build script (Node.js), and the built page that ships with the app |
 | `notterizmus/ui/window.py`, `app.py` | Window: building it, the open chapter, spelling, copy and find, opening the Assessments window; the app and its accelerators |
 | `notterizmus/ui/helpers.py` | Small shared UI helpers, and `WORKER`: the thread that reads and writes assessments' files |
-| `notterizmus/ui/window_*.py` | The window's mixins: `saving` (autosave, changes on disk), `chapters` (new, open, rename, reorder, Trash), `dialogs`, `zoom`, `sizing` (the chapter list's width) |
+| `notterizmus/ui/window_*.py` | The window's mixins: `saving` (autosave, changes on disk), `chapters` (new, open, rename, reorder, Trash), `dialogs`, `zoom` (text size, line numbers and page breaks shown or not), `sizing` (the chapter list's width) |
 | `data/` | Icons, desktop entry, AppStream metadata, `.notz` MIME type |
 | `debian/`, `scripts/release.sh` | Ubuntu packaging and the PPA release script |
 

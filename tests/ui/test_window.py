@@ -58,7 +58,8 @@ class WindowTest(ui.UITestCase):
         ui.open_chapter([h("x")], title="Named", book="Title book")
         number = self.win.doc.chapter_no
         self.assertEqual((self.win.wtitle.get_title(), self.win.wtitle.get_subtitle()),
-                         (f"Chapter {number} — Named", "Title book"))
+                         (f"Chapter {number} — Named", "Title book · page 1 of ≈ 0.0"),
+                         "the book, then the pages (R36)")
         self.assertEqual(self.win.get_title(), f"Chapter {number} — Named · {APP_NAME}")
         ui.open_chapter([h("x")], title="", book="Title book")
         self.assertEqual(self.win.wtitle.get_title(), f"Chapter {self.win.doc.chapter_no}")

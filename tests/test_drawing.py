@@ -77,6 +77,22 @@ class DrawingFileTest(unittest.TestCase):
         self.assertFalse(drawing.is_empty(SCENE))
 
 
+class DrawingSizeTest(unittest.TestCase):
+    """drawing.size: how large a drawing prints (R36's page model)."""
+
+    def test_boxes_and_points(self):
+        data = {"elements": [
+            {"type": "rectangle", "x": 10, "y": 20, "width": 100, "height": 50},
+            {"type": "arrow", "x": 200, "y": 30, "points": [[0, 0], [40, -50], [80, 10]]},
+            {"type": "rectangle", "x": -500, "y": -500, "width": 10, "height": 10, "isDeleted": True},
+        ]}
+        self.assertEqual(drawing.size(data), (270, 90))
+
+    def test_nothing_shown_is_no_size(self):
+        self.assertEqual(drawing.size(drawing.new_data()), (0, 0))
+        self.assertEqual(drawing.size({"elements": [{"type": "text", "x": "?", "width": None}]}), (0, 0))
+
+
 class DrawingExportTest(unittest.TestCase):
     def lines(self, *content):
         return layout(Document.from_json(chapter(*content)).root, Rules())

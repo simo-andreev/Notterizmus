@@ -167,6 +167,19 @@ def build(rules=None):
              key("Ctrl+Shift+V"), " always pastes as plain text.")),
           b("Show Plain Text in the menu shows the chapter as plain text.")),
 
+        h("Line numbers and pages",
+          b(("The numbers on the left count the lines this chapter would take printed on paper, as Copy for "
+             "TopCoding pastes it. Spacer and blank lines have numbers too, and an item long enough to wrap "
+             "on paper takes one number per printed line, so the next number skips. ", key("Ctrl+Shift+L"),
+             " hides or shows them.")),
+          b(("Click a number to put the cursor on that line, or drag down the numbers to select items. ",
+             key("Ctrl+L"), " goes to a line by its number.")),
+          b("A dashed line marks where each page would begin, and the subtitle at the top shows the page the "
+            "cursor is on and about how many pages the chapter has. They are estimates, hence the “≈”: the "
+            "app doesn't print. Show Page Breaks in the menu hides or shows them, and Edit Formatting Rules "
+            "changes the page size, the margins and the font size."),
+          b(_try("press ", key("Ctrl+L"), ", type 1 and press ", key("Enter"), "."))),
+
         h("Practicing assessments",
           b("On a TopCoding assessment report, choose Download .txt. Import Assessment Report in the menu brings "
             "the file in and asks which chapter it goes with; you can also drop the file on the Assessments "

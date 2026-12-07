@@ -164,6 +164,22 @@ class LoadTest(unittest.TestCase):
                 self.assertEqual(r.data, DEFAULTS, "and nothing of the file is used")
                 self.assertEqual(r.label([1, 2]), "Ⅰ.2)")
 
+    def test_page_sizes_are_numbers_and_leave_room_for_text(self):
+        """The [pages] section (R36): whole numbers do for sizes; nothing may be 0 or
+        less, and the margins must leave some of the page."""
+        r = self.load("[pages]\nwidth_mm = 148\nheight_mm = 210\nfont_pt = 10\n")
+        self.assertIsNone(r.error)
+        self.assertEqual((r["pages"]["width_mm"], r["pages"]["font_pt"]), (148, 10))
+        for text, named in {"[pages]\nfont_pt = true\n": "a number",
+                            '[pages]\nmargin_mm = "2cm"\n': "a number",
+                            "[pages]\nline_height = 0\n": "more than 0",
+                            "[pages]\nheight_mm = -297\n": "more than 0",
+                            "[pages]\nmargin_mm = 105\n": "no room"}.items():
+            with self.subTest(text=text):
+                r = self.load(text)
+                self.assertIn(named, r.error or "")
+                self.assertEqual(r.data, DEFAULTS)
+
     def test_settings_this_version_does_not_know_are_kept(self):
         r = self.load('[numbering]\nfuture = "x"\n[drawings]\nscale = 2\n')
         self.assertIsNone(r.error)

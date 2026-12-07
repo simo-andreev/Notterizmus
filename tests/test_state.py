@@ -37,6 +37,16 @@ class StateTest(unittest.TestCase):
         self.assertEqual(self.load('{"zoom": "big", "last_file": 5, "sidebar": "yes", "spell": 1, '
                                    '"sidebar_width": true, "last_book": "kept"}'), {"last_book": "kept"})
 
+    def test_line_numbers_and_page_breaks_are_shown_unless_turned_off(self):
+        """R36: both on by default; a value of the wrong kind counts as missing."""
+        for text, shown in (("{}", True), ('{"line_numbers": false, "page_breaks": false}', False),
+                            ('{"line_numbers": true, "page_breaks": true}', True),
+                            ('{"line_numbers": 0, "page_breaks": "no"}', True)):
+            with self.subTest(text=text):
+                settings = self.load(text)
+                self.assertEqual(state.shown(settings, "line_numbers"), shown)
+                self.assertEqual(state.shown(settings, "page_breaks"), shown)
+
     def test_saving_replaces_the_file_in_one_step(self):
         state.save({"zoom": 110}, self.path)
         self.assertEqual(json.loads(self.path.read_text(encoding="utf-8")), {"zoom": 110})

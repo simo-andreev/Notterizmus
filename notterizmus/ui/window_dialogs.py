@@ -1,5 +1,6 @@
 """The window's other dialogs (CR38 in CODE_REVIEW.md): Search Commands, Earlier
-Versions, Plain Text, the formatting rules and notes folder, About and Keyboard Shortcuts.
+Versions, Plain Text, the formatting rules and notes folder, About, Keyboard Shortcuts
+and Go to Line.
 
 Uses the window's doc, editor, rules, toast() and _is_guide(), and WindowSaving's
 _flush_save(), _backup() and _backup_folder()."""
@@ -27,6 +28,49 @@ RULES_TEMPLATE = Path(__file__).resolve().parent.parent / "rules.example.toml"
 
 
 class WindowDialogs:
+    def on_go_to_line(self, *_):
+        """Ctrl+L (R36): a line number, and the cursor goes to that printed line."""
+        ed = self.editor
+        ed.update_pages()
+        last = ed.pages.lines if ed.pages is not None else 0
+        if not last:
+            return
+        dlg = Adw.AlertDialog(heading="Go to Line")
+        entry = Adw.EntryRow(title=f"Line, 1–{last}", input_purpose=Gtk.InputPurpose.DIGITS)
+        here = ed.cursor_line()
+        if here:
+            entry.set_text(str(here))
+        lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        lb.append(entry)
+        dlg.set_extra_child(lb)
+        dlg.add_response("cancel", "Cancel")
+        dlg.add_response("go", "Go")
+        dlg.set_response_appearance("go", Adw.ResponseAppearance.SUGGESTED)
+        dlg.set_default_response("go")
+        dlg.set_close_response("cancel")
+
+        def valid(*_):
+            text = entry.get_text().strip()
+            dlg.set_response_enabled("go", text.isdigit())
+
+        def answered(_dlg, response):
+            text = entry.get_text().strip()
+            if response == "go" and text.isdigit():
+                # after the dialog has given the focus back, or it would take it again
+                dlg.connect("closed", lambda *_: ed.go_to_line(int(text)))
+
+        def enter(*_):  # Enter in the entry: Go (the dialog's default is the window's to take)
+            if dlg.get_response_enabled("go"):
+                dlg.emit("response", "go")
+                dlg.close()
+
+        entry.connect("changed", valid)
+        entry.connect("entry-activated", enter)
+        dlg.connect("response", answered)
+        valid()
+        dlg.set_focus(entry)
+        dlg.present(self)
+
     def on_commands(self, *_):
         """Search Commands (Ctrl+Shift+P)."""
         # The search field takes the primary selection, which collapses the chapter's

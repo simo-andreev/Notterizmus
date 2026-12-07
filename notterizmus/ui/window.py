@@ -8,6 +8,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 from .. import APP_ID, APP_NAME, assessments, guide, library, paths
 from ..layout import layout
 from ..model import Document, why_unreadable
+from ..pages import format_count
 from ..rules import Rules
 from ..spell import Speller, pick_language
 from .findbar import FindBar
@@ -24,7 +25,8 @@ from .window_zoom import ZOOM_STEP, WindowZoom, _zoom_provider
 
 log = logging.getLogger(__name__)
 
-DOC_ACTIONS = ("copy", "insert-table", "insert-drawing", "show-plain", "save", "find", "replace", "find-next", "find-prev")
+DOC_ACTIONS = ("copy", "insert-table", "insert-drawing", "show-plain", "save", "find", "replace", "find-next", "find-prev",
+               "go-to-line")
 
 
 class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizing, Adw.ApplicationWindow):
@@ -55,6 +57,7 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
         self._closing = False  # set once the window may close without saving again (RV1)
         self._versions_warned = False  # Earlier Versions failed and a toast said so (RV7)
         self._assessments = None  # the Assessments window, while it is open
+        self._subtitle = ""  # the subtitle before the pages are added to it (_update_subtitle)
         self._linked = {}  # {chapter file, resolved: the folder of its newest assessment}
         self.speller = Speller()
         self.languages = self.speller.languages()
@@ -69,6 +72,7 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
         self._add_actions()
         self._add_sidebar_action()
         self._add_spelling_actions()
+        self._add_view_actions()
 
         self.set_zoom(self.state.get("zoom", 100), save=False, announce=False)
         self.connect("close-request", self._on_close)
@@ -104,6 +108,10 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
         s2.append("Edit Formatting Rules", "win.edit-rules")
         s2.append("Reload Formatting Rules", "win.reload-rules")
         s2.append("Open Notes Folder", "win.open-folder")
+        sv = Gio.Menu()
+        sv.append("Show Line Numbers", "win.line-numbers")
+        sv.append("Show Page Breaks", "win.page-breaks")
+        sv.append("Go to Line…", "win.go-to-line")
         s0 = Gio.Menu()
         s0.append("Chapter Properties…", "win.rename")
         s0.append("Earlier Versions…", "win.versions")
@@ -129,7 +137,7 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
         zoom_item.set_attribute_value("custom", GLib.Variant.new_string("zoom"))
         sz = Gio.Menu()
         sz.append_item(zoom_item)
-        for s in (sz, s0, sa, s1, s2, s3):
+        for s in (sz, sv, s0, sa, s1, s2, s3):
             menu.append_section(None, s)
         # primary: F10 opens it, as in other GNOME apps (RV10)
         menu_btn = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Main Menu (F10)",
@@ -164,6 +172,7 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
         self.editor.spell_menu = self.spell_menu
         self.editor.connect("changed", lambda *_: (self._schedule_save(), self.findbar.schedule_refresh()))
         self.editor.connect("message", lambda _e, msg: self.toast(msg))
+        self.editor.connect("pages-changed", lambda *_: self._update_subtitle())
         self.editor.connect("toast", lambda _e, msg, button, cb: self._editor_toast(msg, button, cb))
         self.findbar = FindBar(self.editor, self.toast)
         tv.add_top_bar(self.findbar)
@@ -253,6 +262,7 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
                          ("zoom-in", lambda *_: self.set_zoom(self._zoom + ZOOM_STEP)),
                          ("zoom-out", lambda *_: self.set_zoom(self._zoom - ZOOM_STEP)),
                          ("zoom-reset", lambda *_: self.set_zoom(100)),
+                         ("go-to-line", self.on_go_to_line),
                          ("find-next", lambda *_: self.findbar.step(1)),
                          ("find-prev", lambda *_: self.findbar.step(-1))):
             a = Gio.SimpleAction.new(name, None)
@@ -376,8 +386,24 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
         if self._save_error is not None:  # not saved (RV2)
             title = f"• {title}"
         self.wtitle.set_title(title)
-        self.wtitle.set_subtitle(subtitle)
+        self._subtitle = subtitle
+        self._update_subtitle()
         self.set_title(f"{title} · {APP_NAME}")
+
+    def _update_subtitle(self):
+        """The book, then the chapter's pages: "≈ 6.4 pages", or "page 3 of ≈ 6.4" (the
+        cursor's) while the page breaks are shown (R36)."""
+        if self.doc is None:
+            return
+        text, pages = self._subtitle, self.editor.pages
+        if pages is not None:
+            if self.editor.page_breaks_shown():
+                count = f"page {self.editor.cursor_page()} of ≈ {pages.count:.1f}"
+            else:
+                count = format_count(pages.count)
+            text = f"{text} · {count}" if text else count
+        if self.wtitle.get_subtitle() != text:
+            self.wtitle.set_subtitle(text)
 
     def set_doc(self, doc):
         if not self._save_pending():  # the chapter being replaced (e.g. by New Chapter)

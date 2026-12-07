@@ -368,7 +368,7 @@ class ChaptersTest(ui.UITestCase):
         new = a.parent.parent / "New title"
         self.assertFalse(a.parent.exists())
         self.assertEqual({Document.load(f).book for f in new.glob("*.notz")}, {"New title"})
-        self.assertEqual(self.win.wtitle.get_subtitle(), "New title")
+        self.assertEqual(self.win.wtitle.get_subtitle().split(" · ")[0], "New title")
         self.assertEqual(Path(self.win.doc.path).parent.name, "New title")
         self.assertIn("New title", [r.book for r in self.win.sidebar.rows() if r.book])
         self.assertGreaterEqual(len(ui.chapter_rows()), 2)

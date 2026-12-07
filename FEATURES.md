@@ -88,6 +88,8 @@ TopCoding (`app.topcoding.bg/assignments`).
 - The last chapter you had open reopens on start.
 - Chapters saved by a newer version open safely: block types this version doesn't know are shown as a read-only note, kept unchanged in the file, and left out of Copy for TopCoding.
 - Text size: Ctrl+= / Ctrl+- / Ctrl+0, Ctrl + scroll wheel, or the “− 100% +” row at the top of the menu (60–250%, remembered). Only the chapter's text changes size; the rest of the window doesn't.
+- Line numbers on the left (Ctrl+Shift+L shows or hides them). They count the lines the chapter would take printed on A4: spacer and blank lines have numbers, and an item long enough to wrap on paper takes one per printed line, so the next item's number skips. The window's width and the text size don't change them. The cursor's line stands out; click a number to go there, drag down the numbers to select items, or press Ctrl+L and type a number.
+- Page breaks (menu → **Show Page Breaks**): a dashed line where each A4 page would begin, “page 2 · inside the item” when it begins inside one, and the page count in the window's subtitle (“Book · page 3 of ≈ 6.4”, or “≈ 6.4 pages” with the breaks hidden). It's an estimate of Copy for TopCoding's text printed from the browser (Roboto 11 pt, 2 cm margins); `[pages]` in the formatting rules changes the page, the margins and the font size. Both are shown until you turn them off, and remembered.
 - Native GTK 4 / libadwaita app: dark and light themes, keyboard shortcuts dialog (Ctrl+?), the main menu on F10, About dialog in the menu.
 - `install.sh` adds the app and its icon to the GNOME app grid. No root needed.
 

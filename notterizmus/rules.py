@@ -40,6 +40,15 @@ DEFAULTS = {
         # but with an inline-code background. font-family styles are stripped on paste.
         "code_prefix": False,
     },
+    # The printed page that line numbers and page breaks are estimated for (R36): Copy
+    # for TopCoding's text printed from the browser. Sizes in mm, the font in points.
+    "pages": {
+        "width_mm": 210.0,
+        "height_mm": 297.0,
+        "margin_mm": 20.0,
+        "font_pt": 11.0,
+        "line_height": 1.5,
+    },
     # name -> symbol shown, trigger typed at line start (followed by a space)
     "markers": {
         "dot": {"symbol": "•", "trigger": "*", "label": "Bullet"},
@@ -110,7 +119,14 @@ def _merge(base, over):
     return base
 
 
-_KINDS = {str: "text in quotes", bool: "true or false", int: "a whole number", list: "a list"}
+_KINDS = {str: "text in quotes", bool: "true or false", int: "a whole number", list: "a list",
+          float: "a number"}
+
+
+def _fits(value, default):
+    if isinstance(default, float):  # 11 is as good as 11.0
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return type(value) is type(default)
 
 
 def _toml(value):
@@ -134,7 +150,7 @@ def _problem(data):
                         return f"markers.{name}.{key} must be {_KINDS[str]}"
             continue
         for key, default in defaults.items():
-            if type(got.get(key)) is not type(default):
+            if not _fits(got.get(key), default):
                 return f"{section}.{key} must be {_KINDS[type(default)]}, such as {_toml(default)}"
     levels = data["numbering"]["levels"]
     if not levels or not all(isinstance(name, str) for name in levels):
@@ -142,6 +158,12 @@ def _problem(data):
     unknown = [name for name in levels if name not in FORMATS]
     if unknown:  # (it used to become Arabic numbers silently: CR23)
         return f'numbering.levels: "{unknown[0]}" isn\'t a format; the formats are {", ".join(FORMATS)}'
+    p = data["pages"]
+    for key in DEFAULTS["pages"]:
+        if p[key] <= 0:
+            return f"pages.{key} must be more than 0"
+    if 2 * p["margin_mm"] >= min(p["width_mm"], p["height_mm"]):
+        return "pages.margin_mm leaves no room for text on the page"
     numbered, seen = data["heading"]["trigger"], {}
     for name, spec in data["markers"].items():
         trigger = spec.get("trigger", "")

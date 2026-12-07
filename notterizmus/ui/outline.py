@@ -3,8 +3,8 @@ selection, clipboard, menus and multi-cursor editing.
 
 This module keeps the widget itself: building and refreshing rows, focus and scrolling.
 The rest lives in mixins next to it, one theme each: outline_undo, outline_keys,
-outline_items, outline_selection, outline_clipboard, outline_menus, outline_assist and
-outline_carets. They share this object's state, all of it set in __init__ (CR39 in
+outline_items, outline_selection, outline_clipboard, outline_menus, outline_assist,
+outline_carets and outline_lines. They share this object's state, all of it set in __init__ (CR39 in
 CODE_REVIEW.md). Read freely; change it only through the module named first:
 
 - doc, rules: the chapter and the formatting rules (outline; the window sets them).
@@ -23,11 +23,14 @@ CODE_REVIEW.md). Read freely; change it only through the module named first:
 - _focus_hint: the item and offset a refresh is about to focus (outline), which a
   snapshot taken before it lands records (undo).
 - spelling: the views' spell checking (assist: set_spelling, which the window calls).
+- lines, line_widgets, line_index: the layout's lines, the widget of each, and the line
+  of each node id (outline: refresh); pages: their printed lines and pages (lines:
+  update_pages); gutter, marks: the line numbers and page rules (gutter.py).
 - spell_menu, on_escape: set by the window, read by menus and keys.
 - Kept to one module: history (_undo, _redo, _cur, _last_group, _last_time, _tg, _tg_n)
   in undo; _assist_pop, _assist_counts and _book_words in assist;
   _ctrl_time and _ctrl_armed in keys; _drawing_win in items; _drag and _drag_tick in
-  selection.
+  selection; _pager, _pager_rules, _pages_src and _cursor_src in lines.
 
 Every change to the document goes through `with self._op():` (or editor.change() from
 outside the editor, e.g. a table row), so it is one undo step and is saved."""
@@ -41,6 +44,7 @@ from gi.repository import Adw, Gio, GLib, GObject, Graphene, Gtk
 from ..completion import BookWords
 from ..layout import layout
 from ..model import Node, editable_order, is_text, set_kind
+from .gutter import Gutter, Lines, PageMarks
 from .helpers import set_class
 from .richtext import Spelling
 from .rows import PrefixLabel, TextRow, _prefix_markup, row_type
@@ -52,14 +56,17 @@ from .outline_clipboard import ClipboardMixin
 from .outline_menus import MenusMixin
 from .outline_assist import AssistMixin
 from .outline_carets import CaretsMixin
+from .outline_lines import LinesMixin
 
 
 class OutlineEditor(UndoMixin, KeysMixin, ItemsMixin, SelectionMixin, ClipboardMixin, MenusMixin,
-                    AssistMixin, CaretsMixin, Gtk.ScrolledWindow):
+                    AssistMixin, CaretsMixin, LinesMixin, Gtk.ScrolledWindow):
     __gtype_name__ = "NtzOutlineEditor"
     __gsignals__ = {
         "changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
         "message": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
+        # the printed lines and pages were counted again, or the cursor moved (R36)
+        "pages-changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
         # message, button label, callback
         "toast": (GObject.SignalFlags.RUN_FIRST, None, (str, str, object)),
     }
@@ -70,7 +77,12 @@ class OutlineEditor(UndoMixin, KeysMixin, ItemsMixin, SelectionMixin, ClipboardM
         self.spelling = Spelling()  # set_spelling(); given to every text view the rows make
         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         self.box.add_css_class("outline")
-        self.set_child(Adw.Clamp(maximum_size=1200, tightening_threshold=900, child=self.box))
+        # line numbers on its left, page rules over both (R36)
+        self.gutter = Gutter(self)
+        self.marks = PageMarks(self)
+        lines = Gtk.Overlay(child=Lines(self.gutter, self.box, self.marks))
+        lines.add_overlay(self.marks)
+        self.set_child(Adw.Clamp(maximum_size=1200, tightening_threshold=900, child=lines))
         # GTK only scrolls to a newly focused widget as a whole (and not at all for rows
         # that have no position yet); ensure_visible() follows the cursor instead.
         self.get_child().set_scroll_to_focus(False)
@@ -113,7 +125,13 @@ class OutlineEditor(UndoMixin, KeysMixin, ItemsMixin, SelectionMixin, ClipboardM
         self.spell_menu = None  # set by the window (language list)
         self._book_words = BookWords()
         self._assist_counts = None  # the open popup's word counts (outline_assist)
+        # line numbers and pages (outline_lines)
+        self.lines, self.line_widgets, self.line_index = [], [], {}
+        self.pages = None
+        self._pager = self._pager_rules = None
+        self._pages_src = self._cursor_src = None
         self._setup_actions()
+        self._setup_lines()
 
     # -- actions --------------------------------------------------------------------
 
@@ -159,6 +177,7 @@ class OutlineEditor(UndoMixin, KeysMixin, ItemsMixin, SelectionMixin, ClipboardM
         self.doc = doc
         self.current = self.cur_view = None
         self.sel, self.mc_views = [], []
+        self.pages = None  # the last chapter's, until this one is counted
         self._ensure_nonempty()
         first = next((n for n in editable_order(doc.root) if is_text(n)), None)
         self.refresh(focus=first, offset=-1)
@@ -210,6 +229,7 @@ class OutlineEditor(UndoMixin, KeysMixin, ItemsMixin, SelectionMixin, ClipboardM
         for v in self.all_views():
             v.set_size_request(v.get_size_request()[0], -1)
         self._requeue_views()
+        self.gutter.font_changed()
 
     def refresh(self, focus=None, offset=None):
         if focus is None and self.current is not None and self.current.id in self.rows:
@@ -223,8 +243,11 @@ class OutlineEditor(UndoMixin, KeysMixin, ItemsMixin, SelectionMixin, ClipboardM
         live = set()
         wanted = []
         nlabels = 0
-        for ln in layout(self.doc.root, self.rules):
+        lines = layout(self.doc.root, self.rules)
+        index = {}
+        for ln in lines:
             if ln.kind in ("item", "table", "drawing", "unknown"):
+                index[ln.node.id] = len(wanted)
                 row = self._row(ln.node)
                 if row.set_prefix(ln.prefix):
                     self._remeasure.append(row)
@@ -264,6 +287,8 @@ class OutlineEditor(UndoMixin, KeysMixin, ItemsMixin, SelectionMixin, ClipboardM
             prev = w
         for k in [k for k in self.rows if k not in live]:
             del self.rows[k]
+        self.lines, self.line_widgets, self.line_index = lines, wanted, index
+        self._lines_changed()
         self.sel = [n for n in self.sel if n.id in live]
         self._apply_sel_css()
         # New text views measure their height before they know their width (so a long
@@ -329,6 +354,7 @@ class OutlineEditor(UndoMixin, KeysMixin, ItemsMixin, SelectionMixin, ClipboardM
     def set_current(self, node, view=None):
         self.current = node
         self.cur_view = view
+        self._cursor_moved()
         if view is not None:
             self.ensure_visible(view)
 
@@ -343,6 +369,7 @@ class OutlineEditor(UndoMixin, KeysMixin, ItemsMixin, SelectionMixin, ClipboardM
             v = ref()
             if v is not None and v.has_focus() and (mark is None or mark == buf.get_insert()):
                 self.ensure_visible(v)
+                self._cursor_moved()
 
         buf.connect_after("mark-set", lambda b, _it, m: scroll(b, m))
         buf.connect_after("changed", lambda b: scroll(b))

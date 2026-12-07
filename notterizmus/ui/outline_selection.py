@@ -59,6 +59,7 @@ class SelectionMixin:
         ids = self._sel_ids()
         for nid, row in self.rows.items():
             set_class(row, "node-selected", nid in ids)
+        self.gutter.queue_draw()  # the selected rows' numbers stand out
 
     def set_selection(self, nodes):
         self.sel = list(dict.fromkeys(nodes))

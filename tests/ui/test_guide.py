@@ -22,7 +22,7 @@ class GuideTest(ui.UITestCase):
         path = paths.guide_path()
         self.assertTrue(path.exists())
         self.assertFalse(str(path).startswith(str(ui.scratch() / "Documents")), "kept out of the notes")
-        self.assertEqual((self.win.wtitle.get_title(), self.win.wtitle.get_subtitle()),
+        self.assertEqual((self.win.wtitle.get_title(), self.win.wtitle.get_subtitle().split(" · ")[0]),
                          (guide.TITLE, "Practice copy"))
         state = json.loads(state_path().read_text())
         self.assertEqual(state["last_book"], "Book")

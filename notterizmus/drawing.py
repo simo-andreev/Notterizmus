@@ -80,6 +80,33 @@ def is_empty(data):
     return not any(not e.get("isDeleted") for e in data.get("elements") or [])
 
 
+def _number(value):
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
+
+
+def size(data):
+    """(width, height) of what the drawing shows, in its own units (CSS pixels at 100%),
+    from its elements' boxes and points; (0, 0) when it shows nothing. Rotation is left out."""
+    xs, ys = [], []
+    for e in data.get("elements") or []:
+        if e.get("isDeleted"):
+            continue
+        x, y = _number(e.get("x")), _number(e.get("y"))
+        points = e.get("points")
+        if isinstance(points, list) and points:
+            for p in points:
+                if isinstance(p, (list, tuple)) and len(p) >= 2:
+                    xs.append(x + _number(p[0]))
+                    ys.append(y + _number(p[1]))
+        else:
+            w, h = _number(e.get("width")), _number(e.get("height"))
+            xs += [x, x + w]
+            ys += [y, y + h]
+    if not xs:
+        return 0, 0
+    return max(xs) - min(xs), max(ys) - min(ys)
+
+
 def scene_json(data):
     return json.dumps(scene(data), ensure_ascii=False, separators=(",", ":"))
 

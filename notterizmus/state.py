@@ -16,7 +16,9 @@ from .files import atomic_write
 from .paths import config_dir, state_dir
 
 KINDS = {"last_file": str, "last_book": str, "spell_lang": str, "spell": bool, "sidebar": bool,
-         "sidebar_width": int, "zoom": int, "window_width": int, "window_height": int, "maximized": bool}
+         "sidebar_width": int, "zoom": int, "window_width": int, "window_height": int, "maximized": bool,
+         "line_numbers": bool, "page_breaks": bool}
+SHOWN_BY_DEFAULT = ("line_numbers", "page_breaks")  # R36: both on until turned off
 
 DEFAULT_WIDTH, DEFAULT_HEIGHT = 1100, 800  # the window's size until one is remembered
 MIN_SIZE = 360  # px: a remembered width or height below this isn't used (RV9)
@@ -52,6 +54,11 @@ def load(file=None):
     if not isinstance(data, dict):
         return {}
     return {k: v for k, v in data.items() if _fits(k, v)}
+
+
+def shown(settings, key):
+    """Whether the line numbers or the page breaks (key) are shown: on unless turned off."""
+    return settings.get(key, key in SHOWN_BY_DEFAULT) is True
 
 
 def window_size(settings):

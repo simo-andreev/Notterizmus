@@ -35,6 +35,15 @@ trigger = "#"       # type "# " at the start of an item to make it numbered
 # but TopCoding draws a code background behind them.
 code_prefix = false
 
+[pages]
+# The printed page that line numbers and page breaks are estimated for: Copy for
+# TopCoding's text printed from the browser. A4 with 2 cm margins, Roboto 11 pt.
+width_mm = 210.0
+height_mm = 297.0
+margin_mm = 20.0
+font_pt = 11.0
+line_height = 1.5   # times the font size
+
 # Bullet markers. Add your own: a table name, the symbol shown,
 # the trigger typed at line start (followed by a space), and a menu label.
 [markers.dot]

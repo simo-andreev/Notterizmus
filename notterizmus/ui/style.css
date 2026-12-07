@@ -21,6 +21,19 @@ label.blank {
   min-height: 1.3em;
 }
 
+/* line numbers and page breaks (R36) */
+.outline-gutter {
+  font-size: 11pt;
+}
+label.page-mark {
+  font-size: 8.5pt;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: @window_bg_color;
+  color: alpha(currentColor, 0.6);
+  border: 1px dashed alpha(currentColor, 0.35);
+}
+
 /* tables */
 .ntz-table {
   border: 1px solid alpha(currentColor, 0.25);

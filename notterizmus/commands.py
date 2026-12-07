@@ -103,6 +103,9 @@ COMMANDS = (
     Spec("Larger Text", "win.zoom-in", "Text size", "zoom in bigger font", ("<Ctrl>equal", "<Ctrl>plus", "<Ctrl>KP_Add")),
     Spec("Smaller Text", "win.zoom-out", "Text size", "zoom out font", ("<Ctrl>minus", "<Ctrl>KP_Subtract")),
     Spec("Normal Text Size", "win.zoom-reset", "Text size", "zoom reset 100 font", ("<Ctrl>0", "<Ctrl>KP_0")),
+    Spec("Show Line Numbers", "win.line-numbers", "View", "gutter rows count hide", ("<Ctrl><Shift>l",)),
+    Spec("Show Page Breaks", "win.page-breaks", "View", "pages a4 print count length hide"),
+    Spec("Go to Line…", "win.go-to-line", "View", "jump number goto", ("<Ctrl>l",), needs="doc"),
     Spec("Undo", "ed.undo", "Text", shown="<Ctrl>z", needs="doc"),
     Spec("Redo", "ed.redo", "Text", shown="<Ctrl><Shift>z", needs="doc"),
     Spec("Bold", "ed.bold", "Text", "format strong", shown="<Ctrl>b", needs="doc"),
@@ -187,6 +190,10 @@ SHORTCUTS = (
     ("Text size", [
         ("Larger / smaller text (also Ctrl + scroll wheel)", ("win.zoom-in", "win.zoom-out")),
         ("Normal text size", ("win.zoom-reset",)),
+    ]),
+    ("Lines and pages", [
+        ("Show or hide line numbers", ("win.line-numbers",)),
+        ("Go to a line", ("win.go-to-line",)),
     ]),
     ("Find", [
         ("Find in the chapter", ("win.find",)),

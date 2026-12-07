@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Line numbers on the left of the chapter, and where its A4 pages would break. The numbers count the lines the chapter would take printed: spacer and blank lines have numbers, and an item long enough to wrap on paper takes one per printed line, so the window's width and the text size never change them. **Ctrl+Shift+L** shows or hides them, **Ctrl+L** goes to a line, a click on a number puts the cursor there, and a drag down the numbers selects items.
+- A dashed line marks where each page would begin (“page 2”, or “page 2 · inside the item”), and the window's subtitle gives the page count: “Book · page 3 of ≈ 6.4” for the page the cursor is on, or “≈ 6.4 pages” with the page breaks hidden (menu → **Show Page Breaks**). It's an estimate for Copy for TopCoding's text printed from the browser in Roboto 11 pt on A4 with 2 cm margins; the new `[pages]` section of the formatting rules changes the page, margins, font size and line height.
+
 ## 1.11.0 — 2026-12-02
 
 - In a graded assessment, the eye button on a question in the list shows its original score there without revealing your answer, the sample answer or the feedback, and the same button hides it again. The eye button in the header bar shows every question's score at once, and turns them all off again. The scores are in TopCoding's colors, and the color button turns those off as for revealed scores. Showing a score doesn't count as revealing the question, and it isn't saved: each time you open an assessment, the scores start hidden.

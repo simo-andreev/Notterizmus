@@ -36,7 +36,7 @@ TopCoding is tried in assignment 2522, chapter 999 only.
 | 3 | Desktop basics and readable errors | RV6, RV9–RV15 | M | 1.9.0 |
 | 4 | Speed of large chapters and the chapter list | RV16–RV20, R15 | M | 1.10.0 |
 | 5 | Accessibility | RV21–RV24 | M | 1.10.0 |
-| 6 | Richer notes | R7, R8, R9, R10, R11 | L | one release per item or two |
+| 6 | Richer notes | R7, R8, R9, R10, R11, R36 | L | one release per item or two |
 | 7 | Drawing polish | R30 | S–M | with phase 6 |
 | 8 | Distribution and reach | R25, R26, R22, R19, R17, R18, R21, R20 | L | |
 | 9 | Code health, no change in behaviour | RV25–RV33 | L | when convenient |
@@ -279,6 +279,11 @@ its own release or pair of releases.
 - [ ] **R10** Drag an item by its prefix to move it or change its level.
 - [ ] **R11** Spike, then build: Unicode spaces sized to Roboto's widths so `│` columns
   line up in TopCoding. Try it in assignment 2522, chapter 999.
+- [x] **R36** Line numbers (printed lines) in a gutter that can be hidden, and an A4 page
+  count with page marks, both on by default (added and agreed 2026-12-07). Requirements:
+  [docs/requirements/R36-line-numbers-and-pages.md](docs/requirements/R36-line-numbers-and-pages.md).
+  No file-format change, so it doesn't wait for R7–R10. Built 2026-12-07; the check against
+  a real print (N1) is still to do.
 
 ## Phase 7: Drawing polish (S–M)
 

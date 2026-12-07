@@ -197,6 +197,9 @@ def reset_window():
         win.split.set_show_sidebar(True)
     if win._sidebar_w != 260:
         win.set_sidebar_width(260, save=True)
+    for name in ("line-numbers", "page-breaks"):  # both shown, as by default (R36)
+        if not win.lookup_action(name).get_state().get_boolean():
+            win.lookup_action(name).activate(None)
 
 
 # -- main loop --------------------------------------------------------------------------
@@ -262,9 +265,11 @@ def web_processes():
 
 
 def _editor_busy():
-    """True while the editor still has the cursor to place or to scroll to."""
+    """True while the editor still has the cursor to place or to scroll to, or the lines
+    and pages to count (R36)."""
     ed = app().win.editor
-    return ed._focus_hint is not None or ed._focus_wait is not None or ed._ensure_tick is not None
+    return (ed._focus_hint is not None or ed._focus_wait is not None or ed._ensure_tick is not None
+            or ed._pages_src is not None)
 
 
 def wait_editor(pause=0.03):
