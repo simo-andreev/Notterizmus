@@ -30,13 +30,14 @@ import re
 import shutil
 import uuid
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 
 from . import assessment_txt, assessments, custom_test_txt as ct, library
 from .assessments import Link
+from .exam_clock import time_spent
 from .files import atomic_write, sync_folder
 
 log = logging.getLogger(__name__)
@@ -149,6 +150,7 @@ class CustomTest:
     extra: dict = field(default_factory=dict)
     attempts: int = 0          # finished attempts (counted when read, not stored)
     has_draft: bool = False    # an attempt is in progress (the same)
+    draft_started: datetime | None = None  # when it started, if its draft can be read (the same)
 
     @property
     def id(self):
@@ -282,6 +284,12 @@ def load(folder):
                     log.warning("can't update %s: %s", folder / TEST_JSON, e)
     t.attempts = len(assessments._attempt_names(folder))
     t.has_draft = (folder / DRAFT).is_file()
+    t.draft_started = None
+    if t.has_draft:
+        try:
+            t.draft_started = _when(assessments._read_json(folder / DRAFT).get("started"))
+        except (OSError, ValueError, AttributeError):
+            pass
     return t
 
 
@@ -364,6 +372,297 @@ def set_link(t, link):
     new = replace(load(t.folder), link=link)
     _write_json(new.folder / TEST_JSON, new.to_json())
     return new
+
+
+# -- attempts ------------------------------------------------------------------------------
+
+ATTEMPT_FORMAT = "notterizmus-test-attempt/1"
+_ATTEMPT_FIELDS = ("format", "started", "finished", "scoring", "test_sha256", "answers", "times", "scores",
+                   "choice_score", "lost")
+_ANSWER_FIELDS = ("chosen", "text", "edited")
+
+
+@dataclass
+class TestAnswer:
+    """The answer to one question in an attempt: the letters chosen (a choice question;
+    None for an open one) or the text written."""
+    chosen: tuple | None = None
+    text: str = ""
+    extra: dict = field(default_factory=dict)
+    # when it last changed (write_draft sets it), to merge drafts by (R35e)
+    edited: datetime | None = field(default=None, compare=False)
+
+    def answered(self):
+        return bool(self.chosen) or bool(self.text.strip())
+
+    def is_blank(self):
+        return not self.answered() and not self.extra and self.edited is None
+
+    def same_as(self, other):
+        def content(answer):
+            return tuple(sorted(answer.chosen or ())), answer.text if answer.text.strip() else ""
+        return content(self) == content(other)
+
+    def copy(self):
+        return TestAnswer(self.chosen, self.text, dict(self.extra), self.edited)
+
+    def to_json(self):
+        d = dict(self.extra)
+        if self.chosen is not None:
+            d["chosen"] = sorted(self.chosen)
+        if self.text:
+            d["text"] = self.text
+        if self.edited is not None:
+            d["edited"] = _iso(self.edited)
+        return d
+
+    @classmethod
+    def from_json(cls, d):
+        chosen = d.get("chosen")
+        if chosen is not None and (not isinstance(chosen, list) or not all(isinstance(c, str) for c in chosen)):
+            raise TypeError("an answer's letters aren't a list of letters")
+        return cls(None if chosen is None else tuple(sorted(chosen)), _str(d.get("text")),
+                   {k: v for k, v in d.items() if k not in _ANSWER_FIELDS}, _when(d.get("edited")))
+
+
+@dataclass
+class TestAttempt:
+    """An attempt at a test: the one in progress (draft.json), or a finished one."""
+    started: datetime
+    scoring: str                  # the choice scoring rule it is scored by, as text (F7)
+    test_sha256: str = ""         # of the test.txt it was taken on (versions/ keeps older ones)
+    finished: datetime | None = None
+    answers: dict = field(default_factory=dict)  # {question number: TestAnswer}
+    times: dict = field(default_factory=dict)    # {question number: seconds on screen} (C6)
+    scores: dict = field(default_factory=dict)   # {question number: its score, as text}: once finished
+    choice_score: str | None = None              # "1.5 / 4": once finished
+    lost: list = field(default_factory=list)     # answers that lost a merge (R35e), as stored
+    format: str = ATTEMPT_FORMAT
+    extra: dict = field(default_factory=dict)
+    # Not stored: draft.json as last read or written, and its answers then (the merge's
+    # base); the answers the last write took from another computer; a finished attempt's
+    # file and its number among the attempts, in start order.
+    disk: tuple | None = field(default=None, compare=False, repr=False)
+    base: dict | None = field(default=None, compare=False, repr=False)
+    merged_in: dict = field(default_factory=dict, compare=False, repr=False)
+    path: Path | None = field(default=None, compare=False, repr=False)
+    number: int | None = field(default=None, compare=False, repr=False)
+
+    @property
+    def attempt_id(self):
+        return ct.attempt_id(self.started)
+
+    def answer(self, number):
+        return self.answers.get(number) or TestAnswer()
+
+    def answered(self):
+        return {n for n, a in self.answers.items() if a.answered()}
+
+    def rule(self):
+        return ct.parse_choice_scoring(self.scoring)
+
+    def time_spent(self):
+        return None if self.finished is None else time_spent(self.started, self.finished)
+
+    def time_on_questions(self):
+        return sum(self.times.values())
+
+    def snapshot(self):
+        return {n: a.copy() for n, a in self.answers.items()}
+
+    def to_json(self):
+        d = {"format": self.format, "started": _iso(self.started), "finished": _iso(self.finished),
+             "scoring": self.scoring, "test_sha256": self.test_sha256,
+             "answers": {str(n): a.to_json() for n, a in sorted(self.answers.items()) if not a.is_blank()},
+             "times": {str(n): s for n, s in sorted(self.times.items())}}
+        if self.finished is not None:
+            d["scores"] = {str(n): s for n, s in sorted(self.scores.items())}
+            d["choice_score"] = self.choice_score
+        if self.lost:
+            d["lost"] = self.lost
+        for k, v in self.extra.items():
+            d.setdefault(k, v)
+        return d
+
+    @classmethod
+    def from_json(cls, d):
+        """Raises ValueError for data that isn't an attempt at a test."""
+        try:
+            started = _when(d["started"])
+            if started is None:
+                raise ValueError("no start")
+            times = {int(n): s for n, s in (d.get("times") or {}).items()}
+            if any(type(s) is not int or s < 0 for s in times.values()):
+                raise TypeError("a question's time isn't whole seconds")
+            lost = d.get("lost") or []
+            if not isinstance(lost, list):
+                raise TypeError("lost isn't a list")
+            ct.parse_choice_scoring(_str(d["scoring"]))
+            return cls(started=started, scoring=_str(d["scoring"]), test_sha256=_str(d.get("test_sha256")),
+                       finished=_when(d.get("finished")),
+                       answers={int(n): TestAnswer.from_json(a) for n, a in (d.get("answers") or {}).items()},
+                       times=times, scores={int(n): _str(s) for n, s in (d.get("scores") or {}).items()},
+                       choice_score=_opt(d.get("choice_score")), lost=lost, format=_str(d.get("format")) or ATTEMPT_FORMAT,
+                       extra={k: v for k, v in d.items() if k not in _ATTEMPT_FIELDS})
+        except (AttributeError, KeyError, TypeError, ValueError) as e:
+            raise ValueError("this isn't an attempt at a test") from e
+
+
+def start_attempt(t, default_scoring, now=None):
+    """Start Attempt (A2): the draft, written with its start time and its scoring rule
+    (the test's own, else default_scoring, the app's as it is now) before anything else.
+    Raises InProgress if one is in progress already."""
+    folder = Path(t.folder)
+    if (folder / DRAFT).exists():
+        raise InProgress(f"“{t.title}” has an attempt in progress already")
+    raw = (folder / TEST_TXT).read_bytes()
+    test = ct.parse(raw)
+    rule = test.choice_scoring or default_scoring
+    started = assessments._now(now).astimezone(timezone.utc).replace(microsecond=0)
+    attempt = TestAttempt(started=started, scoring=str(rule), test_sha256=hashlib.sha256(raw).hexdigest())
+    write_draft(t, attempt, now)
+    return attempt
+
+
+def read_draft(t):
+    """The attempt in progress, or None. A draft marked finished was being finished when
+    the app stopped: it goes into the attempts now. An unreadable one is kept under
+    another name, so that nothing is written over it. Raises OSError."""
+    path = Path(t.folder) / DRAFT
+    disk = assessments._disk_state(path)
+    if disk is None:
+        return None
+    try:
+        attempt = TestAttempt.from_json(assessments._read_json(path))
+    except ValueError:
+        assessments._set_aside(path, None)
+        return None
+    if attempt.finished is not None:
+        _archive(path, attempt)
+        return None
+    attempt.disk = disk
+    attempt.base = attempt.snapshot()
+    return attempt
+
+
+def write_draft(t, attempt, now=None):
+    """Save attempt as the draft in progress, its changed answers dated now. If draft.json
+    changed since attempt was read or written (another computer, through a sync tool),
+    the two are merged question by question as R35e merges an assessment's: a question
+    only one side changed takes that side's answer, and one both changed the newer edit,
+    the other kept in the draft's "lost". The earlier start wins, and each question keeps
+    the longer time. The answers taken from the other draft are in attempt.merged_in."""
+    now = assessments._now(now)
+    path = Path(t.folder) / DRAFT
+    base = attempt.base or {}
+    for n, answer in attempt.answers.items():
+        old = base.get(n, TestAnswer())
+        answer.edited = old.edited if answer.same_as(old) else now
+    attempt.merged_in = {}
+    disk = assessments._disk_state(path)
+    if disk is not None and disk != attempt.disk:
+        _merge_theirs(path, attempt, base)
+    _write_json(path, attempt.to_json())
+    attempt.disk = assessments._disk_state(path)
+    attempt.base = attempt.snapshot()
+
+
+def _merge_theirs(path, attempt, base):
+    try:
+        theirs = TestAttempt.from_json(assessments._read_json(path))
+    except ValueError:
+        assessments._set_aside(path, None)
+        return
+    if theirs.started < attempt.started:
+        attempt.started, attempt.scoring, attempt.test_sha256 = theirs.started, theirs.scoring, theirs.test_sha256
+    for n, seconds in theirs.times.items():
+        attempt.times[n] = max(seconds, attempt.times.get(n, 0))
+    for n in sorted(set(attempt.answers) | set(theirs.answers)):
+        mine, other, old = attempt.answer(n), theirs.answer(n), base.get(n, TestAnswer())
+        if mine.same_as(other) or other.same_as(old):
+            continue
+        if not mine.same_as(old) and assessments._older(other, mine):
+            loser = other
+        else:
+            loser = mine
+            attempt.answers[n] = other.copy()
+            attempt.merged_in[n] = other.copy()
+        if loser.answered():
+            attempt.lost.append({"question": n, **loser.to_json()})
+
+
+def score_attempt(test, attempt):
+    """({question number: score text}, the choice score text "1.5 / 4") of attempt's choice
+    questions, by its own rule; a question left unanswered scores 0."""
+    rule = attempt.rule()
+    scores, got, out_of = {}, Decimal(0), Decimal(0)
+    for q in test.questions:
+        if not q.is_choice:
+            continue
+        chosen = attempt.answer(q.number).chosen or ()
+        score = rule.score(q.points, q.correct, chosen) if chosen else Decimal(0)
+        scores[q.number] = ct.format_number(score)
+        got += score
+        out_of += q.points
+    return scores, (str(ct.Score(got, out_of)) if out_of else None)
+
+
+def finish(t, attempt, test, now=None):
+    """Finish Attempt (A6): score its choice questions, and keep it among the attempts,
+    named by its Attempt ID. draft.json is marked finished first, then moved: read_draft()
+    completes a finish that stopped in between. Returns the attempt as kept."""
+    attempt.finished = assessments._now(now).astimezone(timezone.utc).replace(microsecond=0)
+    attempt.scores, attempt.choice_score = score_attempt(test, attempt)
+    try:
+        write_draft(t, attempt, now)
+    except BaseException:
+        attempt.finished = None
+        raise
+    attempt.path = _archive(Path(t.folder) / DRAFT, attempt)
+    attempt.disk = attempt.base = None
+    return attempt
+
+
+def _archive(draft, attempt):
+    target = assessments._attempt_path(draft.parent, attempt.started)
+    draft.rename(target)
+    sync_folder(target.parent)
+    sync_folder(draft.parent)
+    return target
+
+
+def list_attempts(t):
+    """The finished attempts, newest first, each with its path and its number (in start
+    order). Those that can't be read are left out."""
+    out = []
+    for name in assessments._attempt_names(t.folder):
+        path = Path(t.folder) / ATTEMPTS / name
+        try:
+            attempt = TestAttempt.from_json(assessments._read_json(path))
+        except (OSError, ValueError) as e:
+            log.warning("can't read %s: %s", path, e)
+            continue
+        attempt.path = path
+        out.append(attempt)
+    out.sort(key=lambda a: a.started)
+    for i, attempt in enumerate(out, 1):
+        attempt.number = i
+    return out[::-1]
+
+
+def test_version(t, sha256):
+    """The test as it was when an attempt was taken: test.txt, or the version kept in
+    versions/ by a Replace. Raises OSError or ValueError."""
+    folder = Path(t.folder)
+    for path in (folder / TEST_TXT, folder / VERSIONS / f"{sha256}.txt"):
+        try:
+            raw = path.read_bytes()
+        except FileNotFoundError:
+            continue
+        if path.name == TEST_TXT and hashlib.sha256(raw).hexdigest() != sha256:
+            continue
+        return ct.parse(raw)
+    return read_test(t)  # (an attempt from before its version was kept: the test as it is)
 
 
 # -- links ---------------------------------------------------------------------------------
@@ -514,6 +813,22 @@ def describe_scoring(rule):
     low = {Fraction(1): "a", Fraction(1, 2): "half a"}.get(Fraction(-rule.floor),
                                                          f"{ct.format_number(-rule.floor)} times a")
     return words + f", down to minus {low} question's points."
+
+
+def describe_wrong(rule, kind):
+    """The line under a choice question when wrong choices cost points (A3), or None. An
+    a/b/c/d question has one right option, so a wrong pick costs a share of its points."""
+    if rule.wrong == 0:
+        return None
+    part = Fraction(-rule.wrong) / Fraction(rule.right)
+    if kind == "single":
+        share = {Fraction(1): "all", Fraction(1, 2): "half", Fraction(1, 3): "a third of",
+                 Fraction(1, 4): "a quarter of", Fraction(2): "twice"}.get(part)
+        if share is None:
+            share = f"{ct.format_number(Decimal(part.numerator) / Decimal(part.denominator))} times"
+        return f"A wrong pick costs {share} the question's points."
+    cost = _PARTS.get(part) or f"{ct.format_number(Decimal(part.numerator) / Decimal(part.denominator))} times what"
+    return f"A wrong tick costs {cost} a right one earns."
 
 
 def describe_chapters(chapters):

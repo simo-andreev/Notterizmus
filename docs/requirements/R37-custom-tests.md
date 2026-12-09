@@ -8,7 +8,8 @@ files in `tests/fixtures/custom_tests/`, and phase 1 (2026-12-09): the formats i
 (2026-12-09) and waits for you: installing it in both places, and your review of a test
 made from one of your chapters. Phase 3 (2026-12-09): tests import, link to a book and
 its chapters, are listed in the window now named Tests and Assessments, and keep their
-links through renames. Roadmap entry:
+links through renames. Phase 4 (2026-12-09): taking a test against the clock, the review,
+redo, discarding and resuming. Roadmap entry:
 [ROADMAP.md → R37](../../ROADMAP.md#practicing-assessments).
 
 ## Summary
@@ -586,18 +587,18 @@ Done when a generated test imports, links, is listed, and keeps its link through
 
 ### Phase 4: Taking a test (L)
 
-- [ ] Move `AnswerView` and `DraftBuffer` to a shared module, with no change in
+- [x] Move `AnswerView` and `DraftBuffer` to a shared module, with no change in
   behaviour; R35's UI tests pass unchanged.
-- [ ] `notterizmus/exam_clock.py` (free of GTK): elapsed and remaining time, the bracket,
+- [x] `notterizmus/exam_clock.py` (free of GTK): elapsed and remaining time, the bracket,
   when it next changes, and C2's display. Unit tests with made-up times: the default
   yellow, no target, a clock set back, a long overtime.
-- [ ] Drafts and attempts in `custom_tests.py`: the start time and the scoring rule (F7),
+- [x] Drafts and attempts in `custom_tests.py`: the start time and the scoring rule (F7),
   answers of each kind, time per question, the merge per question (R35e) keeping the
   earlier start, the two-step finish with choice scores, and discarding. Unit tests,
   including a default changed during an attempt.
-- [ ] The attempt page (A2–A5), the clock in the header bar (C2–C5, C8), Finish (A6),
+- [x] The attempt page (A2–A5), the clock in the header bar (C2–C5, C8), Finish (A6),
   the review (A7), redo (A8), discarding (A9), and the locks of D5.
-- [ ] UI tests, with a made-up clock:
+- [x] UI tests, with a made-up clock (`tests/ui/test_taking_tests.py`):
   - start, then answer each kind of question;
   - the brackets change at the right times, with one message each, which waits while the
     window isn't in front;
@@ -608,7 +609,7 @@ Done when a generated test imports, links, is listed, and keeps its link through
   - reopening into an attempt in progress;
   - drafts merged from two computers;
   - the pages are freed when they close.
-- [ ] The docs (U4) for what this phase adds.
+- [x] The docs (U4) for what this phase adds.
 
 Done when you've taken a generated test against the clock on the desktop.
 

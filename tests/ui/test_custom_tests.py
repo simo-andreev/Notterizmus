@@ -37,7 +37,9 @@ def labels(widget):
     return [w.get_label() for w in ui.walk(widget) if isinstance(w, ui.Gtk.Label) and w.get_label()]
 
 
-class CustomTestsTest(ui.UITestCase):
+class CustomTestsBase(ui.UITestCase):
+    """Each test starts with no tests or assessments imported, and the book with chapters 5 and 6."""
+
     def setUp(self):
         super().setUp()
         idle()
@@ -130,7 +132,8 @@ class CustomTestsTest(ui.UITestCase):
         ui.wait_for(lambda: self.aw.link_form is not None, "the link dialog's form")
         return self.aw.link_form
 
-    # -- tests ------------------------------------------------------------------------
+
+class CustomTestsTest(CustomTestsBase):
 
     def test_the_window_has_its_new_name_and_says_how_to_start(self):
         self.assertEqual(self.aw.get_title(), "Tests and Assessments")

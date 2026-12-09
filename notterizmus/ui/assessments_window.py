@@ -24,7 +24,9 @@ from ..rules import Rules
 from ..spell import Speller
 from .assessment_page import PracticePage
 from .helpers import WORKER, assessments_root, custom_tests_root, notes_root, restore_from_trash, trash_path
-from .test_page import TestPage, link_dialog
+from . import attempt_page
+from .attempt_page import AttemptPage, ReviewPage
+from .test_page import TestPage, in_progress, link_dialog
 
 PRACTICE_ACTIONS = ("prev-question", "next-question", "sidebar", "finish", "attach", "attempts", "highlights",
                    "scores")
@@ -94,6 +96,9 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         self.spell_on, self.spell_lang = spell_on and self.speller.available, spell_lang
         self.page = None        # the practice page, while one is open
         self.test_page = None   # a test's page, while one is open
+        self.attempt_page = None  # its attempt in progress, while it is shown
+        self.review_page = None   # the review of one of its attempts, while it is shown
+        self._waiting = []      # what the clock had to say while the window wasn't in front (C4)
         self.link_form = None   # the link dialog's book and chapters, while it is open
         self.rules = rules if rules is not None else Rules.load()
         self.released = False
@@ -156,9 +161,11 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         for name, cb in (("import", lambda *_: self.choose_file()),
                          ("paste", lambda *_: self.paste()),
                          ("link", lambda *_: self.ask_link()),
-                         ("prev-question", lambda *_: self.page.step(-1)),
-                         ("next-question", lambda *_: self.page.step(1)),
-                         ("finish", lambda *_: self.page.finish_attempt()),
+                         ("start", lambda *_: self.start_attempt()),
+                         ("discard", lambda *_: self.discard_attempt()),
+                         ("prev-question", lambda *_: self._questions_page().step(-1)),
+                         ("next-question", lambda *_: self._questions_page().step(1)),
+                         ("finish", lambda *_: self.finish_attempt()),
                          ("attach", lambda *_: self.ask_chapter()),
                          ("attempts", lambda *_: self.page.show_attempts())):
             a = Gio.SimpleAction.new(name, None)
@@ -166,7 +173,7 @@ class AssessmentsWindow(Adw.ApplicationWindow):
             self.add_action(a)
         # F9 (the app's key for win.sidebar): the question list
         a = Gio.SimpleAction.new_stateful("sidebar", None, GLib.Variant.new_boolean(True))
-        a.connect("activate", lambda act, _p: self.page.show_list(not act.get_state().get_boolean()))
+        a.connect("activate", lambda act, _p: self._questions_page().show_list(not act.get_state().get_boolean()))
         self.add_action(a)
         # The original scores in TopCoding's colors: on each time the window opens (not saved)
         a = Gio.SimpleAction.new_stateful("highlights", None, GLib.Variant.new_boolean(True))
@@ -180,6 +187,10 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         # A row's trash button: its folder to the Trash
         a = Gio.SimpleAction.new("remove", GLib.VariantType.new("s"))
         a.connect("activate", lambda _a, folder: self.remove(Path(folder.get_string())))
+        self.add_action(a)
+        # An attempt's trash button on a test's page: its file to the Trash
+        a = Gio.SimpleAction.new("remove-attempt", GLib.VariantType.new("s"))
+        a.connect("activate", lambda _a, path: self.remove_attempt(Path(path.get_string())))
         self.add_action(a)
 
     @property
@@ -201,6 +212,8 @@ class AssessmentsWindow(Adw.ApplicationWindow):
             self.spell_lang = lang
         if self.page is not None:
             self.page.spelling_changed()
+        if self.attempt_page is not None:
+            self.attempt_page.spelling_changed()
 
     def language_chosen(self, path, lang):
         """A spelling language was chosen in the main window for the chapter at path: the
@@ -210,24 +223,56 @@ class AssessmentsWindow(Adw.ApplicationWindow):
             self.page.set_language(lang)
 
     def update_actions(self):
-        """The practice page's actions work while it is shown and its draft was read."""
+        """The practice page's actions work while it is shown and its draft was read; the
+        question keys and Finish also on an attempt's page; Start, Link and Discard on a
+        test's page."""
         if self.released:
             return
-        page = self.page if self.page is not None and self.nav.get_visible_page() is self.page else None
+        visible = self.nav.get_visible_page()
+        page = self.page if self.page is not None and visible is self.page else None
+        attempt = self.attempt_page if self.attempt_page is not None and visible is self.attempt_page else None
         ready = page is not None and page.attempt is not None
         for name in PRACTICE_ACTIONS:
             self.lookup_action(name).set_enabled(ready)
-        if ready and page.current in page.numbers:  # no previous question before the first, nor next after the last
-            i = page.numbers.index(page.current)
+        shown = page if ready else attempt
+        if shown is not None and shown.current in shown.numbers:  # no previous before the first, nor next after the last
+            i = shown.numbers.index(shown.current)
             self.lookup_action("prev-question").set_enabled(i > 0)
-            self.lookup_action("next-question").set_enabled(i + 1 < len(page.numbers))
-        self.lookup_action("finish").set_enabled(ready and page.can_finish())
+            self.lookup_action("next-question").set_enabled(i + 1 < len(shown.numbers))
+        self.lookup_action("sidebar").set_enabled(shown is not None)
+        self.lookup_action("finish").set_enabled((ready and page.can_finish()) or attempt is not None)
         self.lookup_action("scores").set_enabled(ready and bool(page.graded_numbers()))
         self.lookup_action("scores").set_state(GLib.Variant.new_boolean(ready and page.all_scores_shown()))
-        if page is not None:
-            self.lookup_action("sidebar").set_state(GLib.Variant.new_boolean(page.list_pane.get_visible()))
-        self.lookup_action("link").set_enabled(self.test_page is not None
-                                               and self.nav.get_visible_page() is self.test_page)
+        if shown is not None:
+            self.lookup_action("sidebar").set_state(GLib.Variant.new_boolean(shown.list_pane.get_visible()))
+        on_test = self.test_page is not None and visible is self.test_page
+        self.lookup_action("link").set_enabled(on_test)
+        self.lookup_action("start").set_enabled(on_test)
+        self.lookup_action("discard").set_enabled((on_test or attempt is not None) and self.test_page is not None
+                                                  and self.test_page.t.has_draft)
+
+    def _questions_page(self):
+        """The practice page or the attempt page, whichever is shown."""
+        visible = self.nav.get_visible_page()
+        return self.attempt_page if self.attempt_page is not None and visible is self.attempt_page else self.page
+
+    def tell(self, message):
+        """A message from the clock (C4): shown now if the window is in front, else when it next is."""
+        if self._in_front():
+            self.toast(message)
+        else:
+            self._waiting.append(message)
+
+    def _in_front(self):
+        return self.is_active()
+
+    def front_changed(self):
+        """The window came to the front, or left it."""
+        if self.released or not self._in_front():
+            return
+        waiting, self._waiting = self._waiting, []
+        for message in waiting:
+            self.toast(message)
 
     def toast(self, msg, button=None, callback=None):
         if self.released:
@@ -364,12 +409,27 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         if isinstance(page, PracticePage) and not page.released:
             page.flush()
             page.release()
-        if isinstance(page, TestPage):
+        if isinstance(page, AttemptPage) and not page.released:
+            page.flush()
+            page.release()
+        if isinstance(page, (TestPage, ReviewPage)):
             page.release()
         if page is self.page:
             self.page = None
         if page is self.test_page:
             self.test_page = None
+            for other in (self.attempt_page, self.review_page):  # (popped with it)
+                if other is not None:
+                    if isinstance(other, AttemptPage):
+                        other.flush()
+                    other.release()
+            self.attempt_page = self.review_page = None
+        if page is self.attempt_page:
+            self.attempt_page = None
+        if page is self.review_page:
+            self.review_page = None
+        if isinstance(page, (AttemptPage, ReviewPage)):
+            self.refresh_test()
         self.update_actions()
         self.refresh()
 
@@ -386,6 +446,166 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         self.test_page = TestPage(test, book, chapters, self.rules.choice_scoring())
         self.nav.push(self.test_page)
         self.update_actions()
+        self.refresh_test()
+        if test.has_draft:  # straight back into the attempt in progress (C5)
+            self.start_attempt()
+
+    def refresh_test(self):
+        """Read the test page's test and its attempts again (in the background)."""
+        page = self.test_page
+        if page is None:
+            return
+        WORKER.run(lambda t=page.t: _attempts(t), done=lambda r: self._attempts_read(page, *r),
+                   failed=lambda e: self.toast(f"Couldn't list the attempts: {getattr(e, 'strerror', None) or e}"))
+
+    def _attempts_read(self, page, test, attempts):
+        if self.released or page is not self.test_page:
+            return
+        page.set_attempts(test, attempts)
+        self.update_actions()
+
+    def start_attempt(self):
+        """Start Attempt (A2), or Resume Attempt (C5): the attempt page, its clock running."""
+        page = self.test_page
+        if page is None or self.attempt_page is not None:
+            return
+        WORKER.run(lambda t=page.t, rule=self.rules.choice_scoring(): _start(t, rule),
+                   done=lambda r: self._open_attempt(page, r),
+                   failed=lambda e: self.toast(f"Couldn't start the attempt: {getattr(e, 'strerror', None) or e}"))
+
+    def _open_attempt(self, page, started):
+        if self.released or page is not self.test_page or self.attempt_page is not None:
+            return
+        test, version, attempt, number = started
+        page.t = test
+        page.show_state()
+        if attempt is None:
+            self.toast("The attempt in progress couldn't be read; it was kept as draft-unreadable in the test's folder")
+            self.refresh_test()
+            return
+        if self.review_page is not None:
+            self.nav.pop_to_page(page)
+        self.attempt_page = AttemptPage(self, test, version, attempt, number, page.chapters)
+        self.nav.push(self.attempt_page)
+        self.update_actions()
+
+    def finish_attempt(self):
+        """Finish Attempt: on the practice page, or on an attempt's (A6), asking first when
+        questions have no answer."""
+        ap = self._questions_page()
+        if ap is not self.attempt_page or ap is None:
+            if self.page is not None:
+                self.page.finish_attempt()
+            return
+        unanswered = ap.unanswered()
+        if not unanswered:
+            self._finish(ap)
+            return
+        n = len(unanswered)
+        dlg = Adw.AlertDialog(heading="Finish This Attempt?",
+                              body=f"{n} question{'s have' if n != 1 else ' has'} no answer. Finishing stops the "
+                                   "clock, scores the choice questions and shows the answers.")
+        dlg.add_response("cancel", "Keep Going")
+        dlg.add_response("finish", "Finish Attempt")
+        dlg.set_response_appearance("finish", Adw.ResponseAppearance.SUGGESTED)
+        dlg.set_default_response("cancel")
+        dlg.set_close_response("cancel")
+        dlg.connect("response", lambda _d, response: response == "finish" and self._finish(ap))
+        dlg.present(self)
+
+    def _finish(self, ap):
+        if ap.released or ap is not self.attempt_page:
+            return
+        snapshot = ap.snapshot()
+        ap.done = True  # (nothing more is written for it)
+        ap.set_sensitive(False)
+        WORKER.run(lambda f=ap.file, s=snapshot, test=ap.test: f.finish(s, test),
+                   done=lambda a: self._finished(ap, a), failed=lambda e: self._finish_failed(ap, e))
+
+    def _finished(self, ap, attempt):
+        if self.released:
+            return
+        attempt.number = ap.number
+        self.toast(f"Attempt {ap.number} finished")
+        if self.test_page is not None:
+            self.test_page.t.has_draft = False
+            self.nav.pop_to_page(self.test_page)
+            self.review_page = ReviewPage(ap.test, attempt)
+            self.nav.push(self.review_page)
+        self.update_actions()
+
+    def _finish_failed(self, ap, error):
+        if self.released or ap.released:
+            return
+        ap.done = False
+        ap.set_sensitive(True)
+        self.toast(f"Couldn't finish the attempt: {getattr(error, 'strerror', None) or error}")
+
+    def open_review(self, attempt):
+        """An attempt's row on the test page: its review (A7), unless one is in progress (D5)."""
+        page = self.test_page
+        if page is None or page.t.has_draft:
+            return
+        WORKER.run(lambda t=page.t: store_version(t, attempt), done=lambda test: self._show_review(page, test, attempt),
+                   failed=lambda e: self.toast(f"Couldn't open the attempt: {getattr(e, 'strerror', None) or e}"))
+
+    def _show_review(self, page, test, attempt):
+        if self.released or page is not self.test_page or self.attempt_page is not None:
+            return
+        if self.review_page is not None:
+            self.nav.pop_to_page(page)
+        self.review_page = ReviewPage(test, attempt)
+        self.nav.push(self.review_page)
+
+    def discard_attempt(self):
+        """Discard Attempt (A9): the attempt in progress to the Trash, with Undo."""
+        page = self.test_page
+        if page is None or not page.t.has_draft:
+            return
+        if self.attempt_page is not None:
+            self.attempt_page.flush()  # (its draft goes to the Trash as it is)
+            self.attempt_page.done = True
+            self.nav.pop_to_page(page)
+        draft = page.t.folder / custom_tests.DRAFT
+        WORKER.run(lambda: trash_path(draft), done=lambda _r: self._discarded(draft),
+                   failed=lambda e: self.released or self.toast(
+                       f"Couldn't discard the attempt: {getattr(e, 'message', None) or getattr(e, 'strerror', None) or e}"))
+
+    def _discarded(self, draft):
+        if self.released:
+            return
+        if self.test_page is not None:
+            self.test_page.t.has_draft = False
+            self.test_page.show_state()
+        self.toast("Attempt discarded", "Undo", lambda: self._restore_file(draft, "the attempt"))
+        self.refresh_test()
+        self.update_actions()
+
+    def remove_attempt(self, path):
+        """A finished attempt's trash button: its file to the Trash, with Undo."""
+        WORKER.run(lambda: trash_path(path), done=lambda _r: self._attempt_removed(path),
+                   failed=lambda e: self.released or self.toast(
+                       f"Couldn't move the attempt to Trash: {getattr(e, 'message', None) or getattr(e, 'strerror', None) or e}"))
+
+    def _attempt_removed(self, path):
+        if self.released:
+            return
+        self.toast("Attempt moved to Trash", "Undo", lambda: self._restore_file(path, "the attempt"))
+        self.refresh_test()
+
+    def _restore_file(self, path, what):
+        WORKER.run(lambda: _untrash(path), done=lambda result: self._file_restored(result, what),
+                   failed=lambda e: self.released or self.toast(f"Couldn't put {what} back: "
+                                                                f"{getattr(e, 'strerror', None) or e}"))
+
+    def _file_restored(self, result, what):
+        if self.released:
+            return
+        if result == "exists":
+            self.toast(f"Something is in its place again, so {what} was left in the Trash")
+        elif result == "missing":
+            self.toast(f"{what[:1].upper() + what[1:]} wasn't found in the Trash")
+        self.refresh_test()
 
     def open_test_row(self, row):
         self.open_test(row.test, row.book, row.chapters)
@@ -681,9 +901,11 @@ class AssessmentsWindow(Adw.ApplicationWindow):
     def close_request(self):
         """Save the practice page's draft before the window goes. If it can't be saved,
         ask whether to close anyway."""
-        if self.page is not None and not self._discard:
+        if (self.page is not None or self.attempt_page is not None) and not self._discard:
             try:
-                self.page.flush(wait=True)
+                for page in (self.page, self.attempt_page):
+                    if page is not None:
+                        page.flush(wait=True)
             except OSError as e:
                 self._ask_close_anyway(e)
                 return True
@@ -718,9 +940,10 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         if self.page is not None:
             self.page.release()
             self.page = None
-        if self.test_page is not None:
-            self.test_page.release()
-            self.test_page = None
+        for name in ("test_page", "attempt_page", "review_page"):
+            if getattr(self, name) is not None:
+                getattr(self, name).release()
+                setattr(self, name, None)
         for obj, handler in self._handlers:
             obj.disconnect(handler)
         self._handlers = []
@@ -812,6 +1035,31 @@ def _test_replaced(imp, notes):
     return (t, *custom_tests.resolve(t.link, library.scan(notes), notes))
 
 
+def _attempts(t):
+    """(the test as it is now, its finished attempts) for the test page."""
+    test = custom_tests.load(t.folder)
+    return test, custom_tests.list_attempts(test)
+
+
+def _start(t, default_scoring):
+    """(the test, its version the attempt is on, the attempt in progress, its number):
+    the one in progress, or a new one started now (attempt_page.NOW). The attempt is None
+    when a draft was there but couldn't be read."""
+    folder = Path(t.folder)
+    if (folder / custom_tests.DRAFT).exists():
+        attempt = custom_tests.read_draft(t)
+    else:
+        attempt = custom_tests.start_attempt(t, default_scoring, now=attempt_page.NOW())
+    test = custom_tests.load(folder)
+    if attempt is None:
+        return test, None, None, None
+    return test, custom_tests.test_version(test, attempt.test_sha256), attempt, test.attempts + 1
+
+
+def store_version(t, attempt):
+    return custom_tests.test_version(t, attempt.test_sha256)
+
+
 def _test_link(t, notes):
     """(the books, the test's book and chapters) for Link to Book and Chapters…"""
     books = library.scan(notes)
@@ -837,7 +1085,10 @@ def _close_request(win):
 
 
 def _activated(win, _pspec):
-    if win.is_active() and not win.released and win.page is None:
+    if win.released:
+        return
+    win.front_changed()
+    if win.is_active() and win.page is None and win.attempt_page is None:
         win.refresh()  # a sync tool, or the main window, may have changed something
 
 
@@ -921,7 +1172,7 @@ def _test_subtitle(t, book, chapters):
     if t.attempts:
         parts.append(f"{t.attempts} attempt{'s' if t.attempts != 1 else ''}")
     if t.has_draft:
-        parts.append("in progress")
+        parts.append(in_progress(t, attempt_page.NOW()))
     return " · ".join(parts)
 
 

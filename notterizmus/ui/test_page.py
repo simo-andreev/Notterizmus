@@ -3,14 +3,26 @@ links a test to a book and its chapters (I3, I7).
 
 The page says what the test is, without its questions (D5): the book and chapters, the
 questions by kind with their points, the target time and when the clock turns yellow, how
-choice questions are scored, and the instructions. Taking the test comes with R37's
-phase 4."""
+choice questions are scored, and the instructions. Then Start Attempt, or Resume Attempt
+with the clock running, and the finished attempts, newest first, each opening its review
+(attempt_page.ReviewPage). While an attempt is in progress, the reviews wait (D5)."""
 from __future__ import annotations
 
-from gi.repository import Adw, Gio, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk
 
 from .. import custom_test_txt as ct, custom_tests as store, library
-from .helpers import weak_handler
+from ..exam_clock import ExamClock, clock_text
+from .helpers import set_class, weak_handler
+
+BRACKET_CLASS = {"green": "result-good", "yellow": "result-partial", "red": "result-poor"}
+
+
+class AttemptRow(Adw.ActionRow):
+    """A finished attempt in the test page's list."""
+
+    def __init__(self, attempt, **props):
+        super().__init__(**props)
+        self.attempt = attempt
 
 
 class TestPage(Adw.NavigationPage):
@@ -22,6 +34,7 @@ class TestPage(Adw.NavigationPage):
         test sets none."""
         super().__init__(title=test.title, tag="test")
         self.t, self.book, self.chapters = test, book, chapters
+        self.attempts = []  # the finished attempts (custom_tests.TestAttempt), newest first
         self.released = False
         tv = Adw.ToolbarView()
         header = Adw.HeaderBar()
@@ -29,14 +42,24 @@ class TestPage(Adw.NavigationPage):
         header.set_title_widget(self.title)
         menu = Gio.Menu()
         menu.append("Link to Book and Chapters…", "win.link")
+        menu.append("Discard Attempt", "win.discard")
         header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Menu"))
         tv.add_top_bar(header)
-        self.facts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=24, margin_bottom=24,
-                             margin_start=12, margin_end=12)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24, margin_top=24, margin_bottom=24,
+                      margin_start=12, margin_end=12)
+        self.facts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         self.show_facts(default_scoring)
-        clamp = Adw.Clamp(maximum_size=720, child=self.facts)
+        self.start = Gtk.Button(action_name="win.start", halign=Gtk.Align.CENTER,
+                                css_classes=["pill", "suggested-action"])
+        self.attempt_group = Adw.PreferencesGroup(title="Attempts")
+        self.attempt_group.set_visible(False)
+        self._rows = []
+        for w in (self.facts, self.start, self.attempt_group):
+            box.append(w)
+        clamp = Adw.Clamp(maximum_size=720, child=box)
         tv.set_content(Gtk.ScrolledWindow(child=clamp, hscrollbar_policy=Gtk.PolicyType.NEVER))
         self.set_child(tv)
+        self.show_state()
 
     def show_facts(self, default_scoring):
         while (child := self.facts.get_first_child()) is not None:
@@ -55,6 +78,50 @@ class TestPage(Adw.NavigationPage):
             self.facts.append(Gtk.Label(label=text, wrap=True, xalign=0, selectable=True, use_markup=False,
                                         css_classes=css or []))
 
+    def show_state(self):
+        """Start or Resume, and whether the reviews can open (D5)."""
+        if self.t.has_draft:
+            self.start.set_label("Resume Attempt")
+            started = self.t.draft_started
+            self.start.set_tooltip_text("Back to the attempt in progress: its clock is running" if started is None
+                                        else f"Back to the attempt started {started.astimezone():%-d %b %H:%M}: its "
+                                             "clock is running")
+        else:
+            self.start.set_label("Start Attempt")
+            self.start.set_tooltip_text("Start the clock and show the questions")
+        for row in self._rows:
+            row.set_sensitive(not self.t.has_draft)
+            row.set_tooltip_text("Finish or discard the attempt in progress first" if self.t.has_draft else None)
+
+    def set_attempts(self, test, attempts):
+        """The test as it is now, and its finished attempts (newest first)."""
+        self.t, self.attempts = test, attempts
+        for row in self._rows:
+            self.attempt_group.remove(row)
+        self._rows = []
+        for a in attempts:
+            row = AttemptRow(a, title=f"{a.number}   {a.started.astimezone():%-d %b %H:%M}",
+                             subtitle=attempt_summary(a, test.facts), activatable=True, use_markup=False)
+            spent = a.time_spent() or 0
+            bracket = ct.bracket(spent, test.facts.target, test.facts.yellow)
+            time = Gtk.Label(label=clock_text(spent), valign=Gtk.Align.CENTER, css_classes=["numeric", "result-score"])
+            for b, css in BRACKET_CLASS.items():
+                set_class(time, css, b == bracket)
+            set_class(time, "result-score", bracket in BRACKET_CLASS)
+            time.set_tooltip_text(f"Time spent{'' if bracket == 'none' else ', ' + bracket}")
+            row.add_prefix(time)
+            trash = Gtk.Button(icon_name="user-trash-symbolic", tooltip_text="Move to Trash", valign=Gtk.Align.CENTER,
+                               css_classes=["flat"], action_name="win.remove-attempt",
+                               action_target=GLib.Variant.new_string(str(a.path)))
+            trash.update_property([Gtk.AccessibleProperty.LABEL], [f"Move attempt {a.number} to Trash"])
+            row.add_suffix(trash)
+            row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+            row.connect("activated", _attempt_activated)
+            self.attempt_group.add(row)
+            self._rows.append(row)
+        self.attempt_group.set_visible(bool(attempts))
+        self.show_state()
+
     def set_test(self, test, book, chapters, default_scoring):
         """The test was replaced by a changed version, or imported again."""
         self.t = test
@@ -62,6 +129,7 @@ class TestPage(Adw.NavigationPage):
         self.title.set_title(test.title)
         self.set_link(test, book, chapters)
         self.show_facts(default_scoring)
+        self.show_state()
 
     def set_link(self, test, book, chapters):
         """The test's link changed (Link to Book and Chapters…)."""
@@ -74,7 +142,36 @@ class TestPage(Adw.NavigationPage):
             return
         self.released = True
         self.set_child(None)
-        self.facts = None
+        self._rows = []
+        self.facts = self.start = self.attempt_group = self.title = None
+
+
+def attempt_summary(attempt, facts):
+    """'21:40 of 15 min, red · choices 1.5 / 4 · not rated'."""
+    spent = attempt.time_spent() or 0
+    bracket = ct.bracket(spent, facts.target, facts.yellow)
+    time = clock_text(spent) + (f" of {ct.format_duration(facts.target)}" if facts.target else "")
+    if bracket != "none":
+        time += f", {bracket}"
+    parts = [time]
+    if attempt.choice_score:
+        parts.append(f"choices {attempt.choice_score}")
+    if facts.open:
+        parts.append("not rated")
+    return " · ".join(parts)
+
+
+def in_progress(test, now):
+    """'in progress, 3:12 left' for the list row of a test with an attempt in progress (C8)."""
+    if test.draft_started is None:
+        return "in progress"
+    return f"in progress, {ExamClock(test.draft_started, test.facts.target, test.facts.yellow).text(now)}"
+
+
+def _attempt_activated(row):
+    win = row.get_root()
+    if win is not None and hasattr(win, "open_review"):
+        win.open_review(row.attempt)
 
 
 def link_label(test, book, chapters):

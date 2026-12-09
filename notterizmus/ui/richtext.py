@@ -57,7 +57,7 @@ def spelling_section(speller, word, group):
     """The right-click menu's part for a misspelled word: the dictionary's suggestions,
     then Add to Dictionary and Ignore, as actions spell-replace, spell-add, spell-ignore
     (each taking the word) and noop in the action group named `group`. The notes and the
-    answer editor (assessment_page.AnswerView) show the same."""
+    answer editor (answer_view.AnswerView) show the same."""
     sec = Gio.Menu()
 
     def item(label, action, target=None):

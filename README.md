@@ -133,7 +133,12 @@ The app asks which book and chapters it goes with, offering the ones the test na
 (**Skip** leaves it unlinked; **Link to Book and Chapters…** in its menu changes that
 later). Its page shows the questions by kind, the points, the target time and how
 choice questions are scored, but not the questions. A changed version of the same
-test asks **Replace** or **Cancel**, and the earlier version is kept.
+test asks **Replace** or **Cancel**, and the earlier version is kept. **Start
+Attempt** starts a real clock (no pause; it runs while the app is closed), shown as
+time left, then time over, in green, yellow and red. The keys a–j (or 1–9, 0) pick or
+tick an option while you aren't typing an answer. **Finish Attempt** scores the
+choice questions and shows the review with the key, the explanations and each
+question's time; **Discard Attempt** in the menu drops one, with **Undo**.
 
 **Spelling.** The language button in the header bar (e.g. `EN-US`) switches
 language or turns checking off. A new chapter picks its language from its text,
@@ -178,7 +183,7 @@ then the dictionary; on a misspelled word it lists fixes.
 | Warnings and errors (Earlier Versions or settings that couldn't be written, and the like) | The journal, as the app's standard error: `journalctl --user -g notterizmus`, or the terminal it was started from; `NOTTERIZMUS_DEBUG=1` logs more |
 | Edits that couldn't be saved (a read-only folder, a full disk), written here when the window closes or another chapter opens | `~/.local/share/notterizmus/unsaved/<Book>/<NN> <Title> <UTC time>Z.notz` |
 | Imported assessment reports and your practice on them: each report's `.txt` as downloaded, what was read from it and its chapter (`report.json`), the attempt in progress (`draft.json`) and finished attempts (`attempts/<UTC time>Z.json`) | `<Documents>/Notterizmus/.assessments/<title>_<completed>/` (hidden, so it isn't listed as a book; the trash button in the Tests and Assessments window moves one to the Trash) |
-| Imported practice tests: each test's `.txt` as imported (`test.txt`), what was read from it, its book and chapters (`test.json`), and earlier versions replaced by a changed one (`versions/<sha256>.txt`) | `<Documents>/Notterizmus/.custom-tests/<test id>/` (hidden; the trash button in the Tests and Assessments window moves one to the Trash) |
+| Imported practice tests: each test's `.txt` as imported (`test.txt`), what was read from it, its book and chapters (`test.json`), earlier versions replaced by a changed one (`versions/<sha256>.txt`), the attempt in progress (`draft.json`) and finished attempts (`attempts/<started, UTC>Z.json`) | `<Documents>/Notterizmus/.custom-tests/<test id>/` (hidden; the trash button in the Tests and Assessments window moves one to the Trash) |
 
 Rules cover numbering format per level, connector characters, spacing, spacer
 and blank lines, and your own bullet markers.
@@ -271,10 +276,11 @@ changes are verified are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 | `notterizmus/find.py`, `notterizmus/ui/findbar.py` | Find and replace: matching, and the find bar |
 | `notterizmus/assessment_txt.py` | Reading TopCoding's assessment report `.txt` (graded or not); errors name the line and question (no GTK) |
 | `notterizmus/assessments.py` | Imported reports and practice attempts in the notes folder: imports, duplicates, drafts, attempts, chapter links, crash recovery (no GTK) |
-| `notterizmus/custom_tests.py` | Imported custom tests in the notes folder: telling a file's kind, staged imports, Replace with earlier versions, links to a book and its chapters that follow moves, the words the test page uses (no GTK) |
+| `notterizmus/custom_tests.py` | Imported custom tests in the notes folder: telling a file's kind, staged imports, Replace with earlier versions, links to a book and its chapters that follow moves, attempts (drafts merged across computers, finishing with the choice scores), the words the pages use (no GTK) |
+| `notterizmus/exam_clock.py` | A test attempt's clock: time left or over, its bracket, when it next changes, given the time rather than reading it (no GTK) |
 | `notterizmus/custom_test_txt.py` | Custom tests' three text files (R37): reading, writing, the scoring rule, and the checker `python3 -m notterizmus.custom_test_txt check FILE`, which the Claude skills carry as `ntest.py` (no GTK, standard library only) |
 | `claude/`, `scripts/build-plugin.sh` | The Claude plugin with the custom tests' skills and its marketplace file; the script that copies the format doc and `custom_test_txt.py` into each skill and zips each for the Claude app. `notz_text.py` in the generator's `scripts/` turns chapters into outlines for it (standard library only) |
-| `notterizmus/ui/assessments_window.py`, `assessment_page.py`, `attempts.py`, `test_page.py` | The Tests and Assessments window: the list and importing; practicing an assessment; Earlier Attempts; a test's page and the link dialog |
+| `notterizmus/ui/assessments_window.py`, `assessment_page.py`, `attempts.py`, `test_page.py`, `attempt_page.py`, `answer_view.py` | The Tests and Assessments window: the list and importing; practicing an assessment; Earlier Attempts; a test's page and the link dialog; taking a test and its review; the spell-checked answer editor both use |
 | `tests/`, `tests/ui/`, `scripts/ui-tests.sh` | Unit tests (no GTK); UI tests and their runner |
 | `scripts/measure-drawing-stroke.py` | Times a pen stroke in the drawing window on your own display |
 | `notterizmus/ui/outline.py` | Editor widget: building and refreshing rows, focus, scrolling |

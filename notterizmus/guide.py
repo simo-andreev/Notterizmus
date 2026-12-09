@@ -215,7 +215,14 @@ def build(rules=None):
             "link follows its chapters when you rename or move them."),
           b("The test's page tells you what it is without showing the questions: how many of each kind, their "
             "points, the target time, and how choice questions are scored. Importing a changed version of the "
-            "same test asks whether to replace it; the earlier version is kept.")),
+            "same test asks whether to replace it; the earlier version is kept."),
+          b("Start Attempt starts a real clock: it runs until you finish, whether the window is open or not, and "
+            "turns yellow, then red past the target time. Pick an option with the keys a to j, or 1 to 9 and 0, "
+            "when you aren't typing an answer; in a multiple-choice question they tick or clear a box. Your answers "
+            "are saved as you go, and opening the test again goes straight back to the attempt."),
+          b("Finish Attempt stops the clock, scores the choice questions and shows the review: your answers "
+            "against the right ones, the explanations, and how long each question took. Discard Attempt in the "
+            "menu drops an attempt you won't finish; Undo brings it back.")),
 
         h("More",
           b((key("Ctrl+N"), " creates a chapter and ", key("Ctrl+O"), " opens one. Each chapter of a book is "

@@ -344,6 +344,154 @@ class LinkTest(StoreTest):
         self.assertEqual([c.file for c in link.chapters], ["Test Book 1/05 Replication.notz", f"{BOOK}/06 Partitioning.notz"])
 
 
+class AttemptTest(StoreTest):
+    """Taking a test (R37, A2–A9, C1, C6): the draft, its merge, finishing and the attempts."""
+
+    def setUp(self):
+        super().setUp()
+        self.t = self.add()
+
+    def start(self, at=NOW, scoring=ct.DEFAULT_SCORING):
+        return store.start_attempt(self.t, scoring, now=at)
+
+    def draft(self):
+        return json.loads((self.t.folder / store.DRAFT).read_text(encoding="utf-8"))
+
+    def answer(self, attempt, chosen=None, text=""):
+        return store.TestAnswer(tuple(chosen) if chosen is not None else None, text)
+
+    def test_start_writes_the_draft_with_the_start_time_and_the_rule_first(self):
+        a = self.start()
+        d = self.draft()
+        self.assertEqual(d["format"], store.ATTEMPT_FORMAT)
+        self.assertEqual(datetime.fromisoformat(d["started"]), NOW)
+        self.assertEqual(d["scoring"], "right 2, wrong -1, floor -1")
+        self.assertEqual(d["test_sha256"], hashlib.sha256(TEST).hexdigest())
+        self.assertEqual(a.attempt_id, "2026-12-09T12:00:00Z")
+        self.assertTrue(store.load(self.t.folder).has_draft)
+        self.assertEqual(store.load(self.t.folder).draft_started, NOW)
+        with self.assertRaises(store.InProgress):
+            self.start()
+
+    def test_a_test_with_its_own_rule_keeps_it(self):
+        own = TEST.replace(b"Yellow from: 12 min\n", b"Yellow from: 12 min\nChoice scoring: right 1, wrong 0, floor 0\n")
+        t = store.import_test(self.root / "own", own)
+        a = store.start_attempt(t, ct.DEFAULT_SCORING, now=NOW)
+        self.assertEqual(a.scoring, "right 1, wrong 0, floor 0")
+
+    def test_answers_of_each_kind_and_time_per_question_are_saved_and_read_back(self):
+        a = self.start()
+        a.answers = {1: self.answer(a, "b"), 3: self.answer(a, "bc"), 4: self.answer(a, text="Quorums.")}
+        a.times = {1: 72, 4: 945}
+        store.write_draft(self.t, a, now=NOW)
+        d = self.draft()
+        self.assertEqual(d["answers"]["1"]["chosen"], ["b"])
+        self.assertEqual(d["answers"]["3"]["chosen"], ["b", "c"])
+        self.assertEqual(d["answers"]["4"]["text"], "Quorums.")
+        self.assertEqual(d["times"], {"1": 72, "4": 945})
+        again = store.read_draft(self.t)
+        self.assertEqual(again.answers, a.answers)
+        self.assertEqual(again.times, {1: 72, 4: 945})
+        self.assertEqual(again.answered(), {1, 3, 4})
+
+    def test_a_draft_changed_on_another_computer_is_merged_and_the_earlier_start_wins(self):
+        a = self.start()
+        a.answers = {1: self.answer(a, "b")}
+        a.times = {1: 30}
+        store.write_draft(self.t, a, now=NOW)
+        theirs = store.read_draft(self.t)  # the other computer reads it, and changes question 4
+        theirs.answers[4] = self.answer(theirs, text="Sloppy quorums.")
+        theirs.times = {1: 50, 4: 300}
+        theirs.started = NOW.replace(hour=11)  # it began an hour earlier there
+        store.write_draft(self.t, theirs, now=NOW)
+        time.sleep(0.01)
+        os.utime(self.t.folder / store.DRAFT)  # (a write in the same instant would look unchanged)
+        a.answers[3] = self.answer(a, "c")
+        store.write_draft(self.t, a, now=NOW)
+        self.assertEqual(set(a.merged_in), {4})
+        self.assertEqual(a.started, NOW.replace(hour=11))
+        self.assertEqual(a.times, {1: 50, 4: 300})
+        merged = store.read_draft(self.t)
+        self.assertEqual({n: (x.chosen, x.text) for n, x in merged.answers.items()},
+                         {1: (("b",), ""), 3: (("c",), ""), 4: (None, "Sloppy quorums.")})
+
+    def test_both_changed_the_newer_wins_and_the_other_is_kept(self):
+        a = self.start()
+        store.write_draft(self.t, a, now=NOW)
+        theirs = store.read_draft(self.t)
+        theirs.answers[1] = self.answer(theirs, "a")
+        store.write_draft(self.t, theirs, now=NOW.replace(minute=5))
+        time.sleep(0.01)
+        os.utime(self.t.folder / store.DRAFT)
+        a.answers[1] = self.answer(a, "b")
+        store.write_draft(self.t, a, now=NOW.replace(minute=9))
+        self.assertEqual(a.answers[1].chosen, ("b",))
+        self.assertEqual([(x["question"], x["chosen"]) for x in self.draft()["lost"]], [(1, ["a"])])
+
+    def test_finish_scores_the_choice_questions_and_keeps_the_attempt(self):
+        a = self.start()
+        a.answers = {1: self.answer(a, "b"), 2: self.answer(a, "a"), 3: self.answer(a, "b"),
+                     4: self.answer(a, text="Quorums.")}
+        a.times = {1: 72, 2: 58, 3: 150, 4: 945}
+        test = store.read_test(self.t)
+        done = store.finish(self.t, a, test, now=NOW.replace(minute=21, second=40))
+        self.assertFalse((self.t.folder / store.DRAFT).exists())
+        self.assertEqual(done.path.name, "2026-12-09T12-00-00Z.json")
+        self.assertEqual(done.scores, {1: "1", 2: "-0.5", 3: "1"})
+        self.assertEqual(done.choice_score, "1.5 / 4")
+        self.assertEqual(done.time_spent(), 1300)
+        (listed,) = store.list_attempts(self.t)
+        self.assertEqual((listed.number, listed.scores, listed.finished), (1, done.scores, done.finished))
+        t = store.load(self.t.folder)
+        self.assertEqual((t.attempts, t.has_draft, t.draft_started), (1, False, None))
+
+    def test_the_rule_of_the_start_scores_it_whatever_the_default_is_now(self):
+        a = self.start(scoring=ct.parse_choice_scoring("right 1, wrong 0, floor 0"))
+        a.answers = {2: self.answer(a, "a")}
+        done = store.finish(self.t, a, store.read_test(self.t), now=NOW.replace(minute=5))
+        self.assertEqual(done.scores[2], "0")
+        self.assertEqual(done.scores[1], "0", "a question left unanswered scores 0")
+
+    def test_a_finish_that_stopped_halfway_is_completed_when_the_draft_is_read(self):
+        a = self.start()
+        a.finished = NOW.replace(minute=5)
+        a.scores, a.choice_score = {1: "0", 2: "0", 3: "0"}, "0 / 4"
+        store.write_draft(self.t, a, now=NOW)
+        self.assertIsNone(store.read_draft(self.t))
+        self.assertEqual(len(store.list_attempts(self.t)), 1)
+        self.assertFalse((self.t.folder / store.DRAFT).exists())
+
+    def test_attempts_are_numbered_by_their_start_and_listed_newest_first(self):
+        for minute in (0, 30):
+            a = self.start(at=NOW.replace(minute=minute))
+            store.finish(self.t, a, store.read_test(self.t), now=NOW.replace(minute=minute + 10))
+        attempts = store.list_attempts(self.t)
+        self.assertEqual([(x.number, x.started.minute) for x in attempts], [(2, 30), (1, 0)])
+
+    def test_an_attempt_is_reviewed_against_the_version_it_was_taken_on(self):
+        a = self.start()
+        done = store.finish(self.t, a, store.read_test(self.t), now=NOW.replace(minute=5))
+        new = store.replace_test(self.t, changed())
+        self.assertIn(b"did it lack", (new.folder / "test.txt").read_bytes())
+        self.assertIn("was missing", store.test_version(new, done.test_sha256).questions[0].prompt)
+
+    def test_a_draft_that_cant_be_read_is_set_aside(self):
+        (self.t.folder / store.DRAFT).write_text("{", encoding="utf-8")
+        self.assertIsNone(store.read_draft(self.t))
+        self.assertFalse((self.t.folder / store.DRAFT).exists())
+        self.assertEqual(len(list(self.t.folder.glob("draft-unreadable-*.json"))), 1)
+
+    def test_unknown_fields_are_kept(self):
+        a = self.start()
+        data = self.draft()
+        data["future"] = 1
+        data["answers"] = {"1": {"chosen": ["b"], "confidence": "high"}}
+        (self.t.folder / store.DRAFT).write_text(json.dumps(data), encoding="utf-8")
+        a = store.read_draft(self.t)
+        store.write_draft(self.t, a, now=NOW)
+        self.assertEqual((self.draft()["future"], self.draft()["answers"]["1"]["confidence"]), (1, "high"))
+
+
 class WordsTest(unittest.TestCase):
     """What the list and the test page say about a test (R37, A1 and I6)."""
 
@@ -384,6 +532,13 @@ class WordsTest(unittest.TestCase):
                                                 "question's points.")):
             with self.subTest(rule):
                 self.assertEqual(store.describe_scoring(ct.parse_choice_scoring(rule)), words)
+
+    def test_the_line_under_a_choice_question(self):
+        rule = ct.DEFAULT_SCORING
+        self.assertEqual(store.describe_wrong(rule, "multiple"), "A wrong tick costs half what a right one earns.")
+        self.assertEqual(store.describe_wrong(rule, "single"), "A wrong pick costs half the question's points.")
+        free = ct.parse_choice_scoring("right 2, wrong 0, floor 0")
+        self.assertIsNone(store.describe_wrong(free, "single"))
 
     def test_chapters(self):
         ch = [library.Chapter(5, "Replication", Path("b/05 Replication.notz")),
