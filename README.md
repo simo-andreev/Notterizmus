@@ -225,6 +225,7 @@ changes are verified are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 | `notterizmus/find.py`, `notterizmus/ui/findbar.py` | Find and replace: matching, and the find bar |
 | `notterizmus/assessment_txt.py` | Reading TopCoding's assessment report `.txt` (graded or not); errors name the line and question (no GTK) |
 | `notterizmus/assessments.py` | Imported reports and practice attempts in the notes folder: imports, duplicates, drafts, attempts, chapter links, crash recovery (no GTK) |
+| `notterizmus/custom_test_txt.py` | Custom tests' three text files (R37): reading, writing, the scoring rule, and the checker `python3 -m notterizmus.custom_test_txt check FILE`, which the Claude skills carry as `ntest.py` (no GTK, standard library only) |
 | `notterizmus/ui/assessments_window.py`, `assessment_page.py`, `attempts.py` | The Assessments window: the list and importing; practicing one; Earlier Attempts |
 | `tests/`, `tests/ui/`, `scripts/ui-tests.sh` | Unit tests (no GTK); UI tests and their runner |
 | `scripts/measure-drawing-stroke.py` | Times a pen stroke in the drawing window on your own display |

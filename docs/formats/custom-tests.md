@@ -112,7 +112,8 @@ those two titles, because those files are matched to their test by ID.
 - Each header line is a field, `Name: value`. The name is everything before the first
   colon. The first field must be `Format`.
 - No field may appear twice. The fields listed for the kind below are checked; any other
-  field is kept as it is, and the app writes it back. Values are trimmed.
+  field is kept as it is, and the app writes it back, after the fields it knows. Values
+  are trimmed.
 
 ### Preamble
 
@@ -175,7 +176,7 @@ escaped shape keeps its backslash by having two: `\\Correct: b` is read as
 | Test ID | 3–80 characters: lower-case Latin letters, digits and `-`, starting with a letter or a digit. `ntest.py new-id` makes one from the title's slug and 8 hex digits: `replication-and-partitioning-7f3c9a2e` | Upper case, folded to lower |
 | Attempt ID | The attempt's start in UTC, to the second: `2026-12-08T13:02:11Z` | |
 | Number | `2`, `1.5`, `-0.5`, with at most two decimals. Only scores and the scoring rule go below 0 | A decimal comma (`1,5`); the minus sign `−` |
-| Score | `got / max`, both numbers: `1.4 / 2`. `got` is below 0 when wrong choices cost more than right ones earned: `-0.5 / 1`. Only a total may add its percentage, to one decimal: `7.1 / 12 (59.2%)` | |
+| Score | `got / max`, both numbers: `1.4 / 2`. `got` is below 0 when wrong choices cost more than right ones earned: `-0.5 / 1`. Only `Total score` may add its percentage, to one decimal: `7.1 / 12 (59.2%)` | |
 | Choice scoring | `right 2, wrong -1, floor -1`: the three settings of the [scoring rule](#scoring), each once, separated by commas. `right` is above 0; `wrong` is 0 or below; `floor` is 0 or below, or `none` | Any order |
 | Letters | One letter: `b`. Several, each once, separated by commas: `a, c`. None chosen: `none` | Upper case; no spaces |
 | Language | A tag such as `en`, `bg`, `en-GB` | `bg_BG` |
@@ -197,7 +198,7 @@ imported by the app.
 | `Book` | optional | text | The book the test is about. When the app asks which book to link, it selects the book whose name is most like this. |
 | `Chapters` | optional | Chapters | The chapters the test covers. The app selects them the same way, by number and title, within that book. |
 | `Target time` | optional | Duration | How long the test should take. The clock is green, then yellow, then red past this time. Without it, the clock counts up with no colors. |
-| `Yellow from` | optional; needs `Target time` | Duration | When the clock turns yellow. It must be below the target. Default: 80% of the target. |
+| `Yellow from` | optional; needs `Target time` | Duration | When the clock turns yellow. It must be below the target. Default: 80% of the target, to the nearest second. |
 | `Choice scoring` | optional | Choice scoring | How the choice questions are scored ([Scoring](#scoring)). Without it, the app's default applies: `right 2, wrong -1, floor -1`, unless it was changed in the rules file. |
 | `Created` | optional | Date and time | When the test was made. |
 | `Generator` | optional | text | What made it: `notterizmus-test-generator 1.0`. |
@@ -226,9 +227,9 @@ answers files.
 is a multiple-choice question: one or more right options.
 
 **Options.** Each option starts at the beginning of a line with its letter and a closing
-parenthesis, `a) `, in order from `a`. A line that doesn't start that way continues the
-option above it (for code, or a long option). No option may be empty, and no two may be
-the same.
+parenthesis, `a) `, in order from `a` (readers also accept `A) `). The first line of
+`Options:` is an option. A line that doesn't start that way continues the option above it
+(for code, or a long option). No option may be empty, and no two may be the same.
 
 **Other rules.**
 - A `single` question names exactly one right letter, and a `multiple` question at least
@@ -561,8 +562,9 @@ Every question of the test, in order, with none left out:
 | `Feedback` | block, optional | What was missing or wrong; for a wrong choice, why the right option is right |
 
 **Rules.**
-- Every `got` is at most `max`, with at most two decimals. A choice question's `got` is
-  the app's score, which can be below 0; an open question's is 0 or more.
+- Every `got` is at most `max`, with at most two decimals, and every `max` is above 0. A
+  choice question's `got` is the app's score, which can be below 0; an open question's is
+  0 or more.
 - `Total score` adds the scores up. Its percentage, if given, is to one decimal.
 - Against its answers file (the app on import; `ntest.py check --against`): the same IDs
   and the same number of questions; each `max` equals the question's points; each choice
@@ -714,11 +716,19 @@ python3 ntest.py stats TEST                         questions by type, points, s
 
 - `check` prints, for example,
   `OK: test, 12 questions (8 single, 2 multiple, 2 open), 20 points, target 25 min`, and
-  exits with status 0. For a file with an error, it prints the error, in the same words
-  as the app's Import, and exits with status 1. Bad arguments exit with status 2.
+  exits with status 0; with `--against`, it adds `, and they fit the answers`. For a file
+  with an error, it prints the error on standard error, in the same words as the app's
+  Import, and exits with status 1; an error in the answers file starts “The answers file
+  has an error:”. Bad arguments, a file that can't be read, and a file of the wrong kind
+  for the command exit with status 2.
 - `template` writes every question with `Score:` filled in for the choice questions (from
-  the answers file), and `Score: ? / 2` and an empty `Feedback:` for the open ones.
-  `check` refuses a file with a `?` or an empty `Feedback:` left in it.
+  the answers file), and `Score: ? / 2` for the open ones. Every question short of full
+  marks, and every open one, gets an empty `Feedback:`, and the file an empty `Summary:`.
+  `Total score` is `? / 12` until `finalize`, unless every question is a choice question.
+  `check` refuses a file with a `?`, an empty `Feedback:` or an empty `Summary:` left in
+  it: fill each in, or remove the label.
+- `finalize` refuses a file with a question still to score. It writes the file again in
+  the form writers use.
 - `score` and `template` score by the answers file's `Choice scoring`, so they give the
   app's scores, whatever the app's default is now.
 - In the app's source, the same module runs as `python3 -m notterizmus.custom_test_txt`.
@@ -748,7 +758,9 @@ file; the lines named are still the results file's.
 
 Every rule has a file that breaks it in Notterizmus's source, in
 `tests/fixtures/custom_tests/invalid/`. The `expected.json` there gives the exact error
-each one causes, and is the full list of errors.
+each one causes. Where a rule's words depend on the kind of question or file (“an a/b/c/d
+question needs…”, “a multiple-choice question needs…”), the file shows one form, and
+`tests/test_custom_test_txt.py` checks the others.
 
 ## File names
 

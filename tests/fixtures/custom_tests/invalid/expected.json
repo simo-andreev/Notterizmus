@@ -274,6 +274,13 @@
    "message": "Line 17, question 2: “1 / 2 (50.0%)” isn't a question's score: only the total has a percentage"
   },
   {
+   "file": "answers-choice-score-percentage.txt",
+   "line": 13,
+   "question": null,
+   "reason": "“Choice score: 2 / 3 (66.7%)” can't have a percentage: only the total has one",
+   "message": "Line 13: “Choice score: 2 / 3 (66.7%)” can't have a percentage: only the total has one"
+  },
+  {
    "file": "value-choice-scoring-incomplete.txt",
    "line": 6,
    "question": null,
@@ -307,6 +314,13 @@
    "question": null,
    "reason": "“Choice scoring: right 2, wrong -1, floor -1, right 1” gives “right” twice",
    "message": "Line 6: “Choice scoring: right 2, wrong -1, floor -1, right 1” gives “right” twice"
+  },
+  {
+   "file": "value-choice-scoring-unknown.txt",
+   "line": 6,
+   "question": null,
+   "reason": "“Choice scoring: right 2, wrong -1, floor -1, bonus 1” isn't a scoring rule such as “right 2, wrong -1, floor -1”",
+   "message": "Line 6: “Choice scoring: right 2, wrong -1, floor -1, bonus 1” isn't a scoring rule such as “right 2, wrong -1, floor -1”"
   },
   {
    "file": "value-letters.txt",
@@ -463,6 +477,13 @@
    "message": "Line 14, question 1: option b) has no text"
   },
   {
+   "file": "test-option-text-before.txt",
+   "line": 13,
+   "question": 1,
+   "reason": "“Choose one.” isn't an option: each option starts with its letter, such as “a) ”",
+   "message": "Line 13, question 1: “Choose one.” isn't an option: each option starts with its letter, such as “a) ”"
+  },
+  {
    "file": "test-options-on-open.txt",
    "line": 35,
    "question": 3,
@@ -603,6 +624,13 @@
    "message": "Line 41, question 3: an open question needs “Your answer:”; a blank answer is “Your answer: none”"
   },
   {
+   "file": "answers-your-answer-no-text.txt",
+   "line": 47,
+   "question": 3,
+   "reason": "“Your answer:” has no text; a blank answer is “Your answer: none”",
+   "message": "Line 47, question 3: “Your answer:” has no text; a blank answer is “Your answer: none”"
+  },
+  {
    "file": "answers-no-score.txt",
    "line": 15,
    "question": 1,
@@ -638,6 +666,13 @@
    "message": "Line 6: “Total score: 7 / 7 (100.0%)”, but the questions' scores add up to 6 / 7 (85.7%)"
   },
   {
+   "file": "results-total-left-open.txt",
+   "line": 6,
+   "question": null,
+   "reason": "“Total score: ? / 7” is still the template's: add the scores up with “ntest.py finalize”",
+   "message": "Line 6: “Total score: ? / 7” is still the template's: add the scores up with “ntest.py finalize”"
+  },
+  {
    "file": "results-percentage.txt",
    "line": 6,
    "question": null,
@@ -657,6 +692,20 @@
    "question": 3,
    "reason": "“Score: 5 / 4” is above the question's 4 points",
    "message": "Line 23, question 3: “Score: 5 / 4” is above the question's 4 points"
+  },
+  {
+   "file": "results-score-max-zero.txt",
+   "line": 13,
+   "question": 1,
+   "reason": "“Score: 0 / 0” is out of 0, but a question's points are above 0",
+   "message": "Line 13, question 1: “Score: 0 / 0” is out of 0, but a question's points are above 0"
+  },
+  {
+   "file": "results-feedback-no-text.txt",
+   "line": 18,
+   "question": 2,
+   "reason": "“Feedback:” has no text: write it, or remove the label",
+   "message": "Line 18, question 2: “Feedback:” has no text: write it, or remove the label"
   },
   {
    "file": "results-no-score.txt",

@@ -3,7 +3,8 @@
 Requirements and development plan, written 2026-12-08. Status: **agreed** 2026-12-09:
 the decisions, the defaults, the [file formats](../formats/custom-tests.md) and R37's
 place in PLAN.md ([Agreed answers](#agreed-answers)). Phase 0 is done, with the golden
-files in `tests/fixtures/custom_tests/`. Roadmap entry:
+files in `tests/fixtures/custom_tests/`, and phase 1 (2026-12-09): the formats in
+`notterizmus/custom_test_txt.py`, and its checker. Roadmap entry:
 [ROADMAP.md → R37](../../ROADMAP.md#practicing-assessments).
 
 ## Summary
@@ -487,13 +488,13 @@ Done when the golden files are written.
 
 ### Phase 1: The formats in code (M)
 
-- [ ] `notterizmus/custom_test_txt.py` (F1–F5):
+- [x] `notterizmus/custom_test_txt.py` (F1–F5):
   - data classes for tests, answers and results;
   - `parse()` for all three kinds, raising `TestFileError`;
   - canonical writers with escaping;
   - the scoring rule with its settings, and `new_id()`;
   - the command line: `check`, `score`, `template`, `finalize`, `new-id`, `stats`.
-- [ ] `tests/test_custom_test_txt.py`:
+- [x] `tests/test_custom_test_txt.py`:
   - every golden file reads, and every invalid one fails at the right line and question,
     with the reason in `invalid/expected.json`, as do the two the tests build (over 5 MB,
     201 questions);
@@ -506,8 +507,19 @@ Done when the golden files are written.
   - durations, dates and IDs;
   - the scoring tables: negative scores, `floor`, rounding halves away from zero;
   - the command line's output and exit codes.
-- [ ] `tests/test_without_gtk.py` covers the new tests.
-- [ ] The format doc updated with whatever the code turned up.
+
+  Also: the wording each rule takes for other kinds of question and file, and every
+  golden file with any one line taken out, doubled or emptied, which must read or raise
+  `TestFileError`, and nothing else.
+- [x] `tests/test_without_gtk.py` covers the new tests: it runs the whole unit discovery.
+- [x] The format doc updated with whatever the code turned up: unknown header fields are
+  written after the known ones; only `Total score` has a percentage; the default yellow
+  is to the nearest second; `Options:` starts with an option, and `A)` is read as `a)`; a
+  question's `max` is above 0; what `template`, `finalize` and `check --against` print
+  and refuse. Seven invalid files were added for the rules this made: text before the
+  first option, an unknown scoring setting, a percentage on `Choice score`, an empty
+  `Your answer:`, an empty `Feedback:`, a question out of 0, and a `Total score` left at
+  `?`.
 
 Done when both suites pass and `python3 -m notterizmus.custom_test_txt check` accepts the
 golden files.

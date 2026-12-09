@@ -1,0 +1,23 @@
+Mini Test (results)
+============================================================
+Format: notterizmus-results/1
+Test ID: mini-test
+Attempt ID: 2026-12-09T10:00:00Z
+Total score: ? / 7
+
+Summary:
+Question 2 missed that E is a vowel too.
+
+Question 1
+------------------------------------------------------------
+Score: 1 / 1
+
+Question 2
+------------------------------------------------------------
+Score: 1 / 2
+Feedback:
+c is a vowel too.
+
+Question 3
+------------------------------------------------------------
+Score: 4 / 4
