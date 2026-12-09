@@ -11,9 +11,9 @@ from pathlib import Path
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from .. import assessments, backups, guide, library, paths
+from .. import assessments, backups, custom_tests, guide, library, paths
 from ..model import Document, chapter_filename, why_unreadable
-from .helpers import WORKER, assessments_root, notes_root, run_once, save_state
+from .helpers import WORKER, assessments_root, custom_tests_root, notes_root, run_once, save_state
 from .helpers import restore_from_trash as _restore_from_trash, trash_path as _trash_file
 
 log = logging.getLogger(__name__)
@@ -286,11 +286,14 @@ class WindowChapters:
             backups.move(moved, notes_root(), paths.backups_dir())  # earlier versions follow
         except OSError as e:
             self._versions_failed("Earlier Versions couldn't follow the renamed chapters", e)
-        if moved:  # and assessments, in the background
+        if moved:  # and assessments and tests, in the background
             WORKER.run(lambda m=dict(moved), root=assessments_root(), notes=notes_root():
                        assessments.follow_moves(root, m, notes),
                        done=lambda _changed: self.refresh_linked(),
                        failed=lambda e: self.toast(f"Assessments couldn't follow the chapter: {e}"))
+            WORKER.run(lambda m=dict(moved), root=custom_tests_root(), notes=notes_root():
+                       custom_tests.follow_moves(root, m, notes),
+                       failed=lambda e: self.toast(f"Tests couldn't follow the chapter: {e}"))
         if self.doc and self.doc.path:
             new = next((n for o, n in moved.items() if library.same_file(o, self.doc.path)), None)
             if new is not None:

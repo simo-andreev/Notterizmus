@@ -6,7 +6,9 @@ place in PLAN.md ([Agreed answers](#agreed-answers)). Phase 0 is done, with the 
 files in `tests/fixtures/custom_tests/`, and phase 1 (2026-12-09): the formats in
 `notterizmus/custom_test_txt.py`, and its checker. Phase 2's generator skill is built
 (2026-12-09) and waits for you: installing it in both places, and your review of a test
-made from one of your chapters. Roadmap entry:
+made from one of your chapters. Phase 3 (2026-12-09): tests import, link to a book and
+its chapters, are listed in the window now named Tests and Assessments, and keep their
+links through renames. Roadmap entry:
 [ROADMAP.md → R37](../../ROADMAP.md#practicing-assessments).
 
 ## Summary
@@ -562,18 +564,18 @@ of your chapters.
 
 ### Phase 3: Import, storage, links, the list and the new name (M)
 
-- [ ] `notterizmus/custom_tests.py` (free of GTK): staged imports, duplicates and Replace
+- [x] `notterizmus/custom_tests.py` (free of GTK): staged imports, duplicates and Replace
   with `versions/`, links (`follow_moves`, `resolve`), `list_all` with unreadable folders,
   trash and restore, and `paths.custom_tests_dir()`. Unit tests in the manner of
   `tests/test_assessments.py`.
-- [ ] Import… tells the kinds apart (I1), for drops and Paste too (I8). The link dialog
+- [x] Import… tells the kinds apart (I1), for drops and Paste too (I8). The link dialog
   (I3), the list rows (I6), and the test page with its facts and no attempts yet (A1).
   Link to Book and Chapters… (I7). Trash with Undo.
-- [ ] `_after_move` follows the tests' links (I5).
-- [ ] The window's new name and the main menu's entries (U1).
-- [ ] The rules file's `[tests]` section (F7): `rules.DEFAULTS`, `_problem` and
+- [x] `_after_move` follows the tests' links (I5).
+- [x] The window's new name and the main menu's entries (U1).
+- [x] The rules file's `[tests]` section (F7): `rules.DEFAULTS`, `_problem` and
   `rules.example.toml`, with tests in `tests/test_rules.py`.
-- [ ] UI tests:
+- [x] UI tests (`tests/ui/test_custom_tests.py`):
   - importing each kind of file, and an invalid one;
   - the dialog's selection from `Book:` and `Chapters:`, and Skip;
   - a renamed chapter and a renamed book keep the link;

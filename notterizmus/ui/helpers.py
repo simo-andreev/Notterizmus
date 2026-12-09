@@ -63,6 +63,10 @@ def assessments_root():
     return paths.assessments_dir(glib_documents=GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS))
 
 
+def custom_tests_root():
+    return paths.custom_tests_dir(glib_documents=GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS))
+
+
 def trash_path(path):
     """Move a file or folder to the Trash (GLib.Error if it can't be)."""
     Gio.File.new_for_path(str(path)).trash(None)

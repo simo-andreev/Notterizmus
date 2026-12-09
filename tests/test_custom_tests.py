@@ -1,0 +1,399 @@
+"""Custom tests (R37) as files in the notes folder: importing, Replace with the earlier
+versions kept, links to a book and its chapters, and telling the kinds of file apart."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import tempfile
+import time
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+from notterizmus import assessment_txt, assessments, custom_test_txt as ct, custom_tests as store, library, paths
+from notterizmus.assessments import Link
+from notterizmus.custom_tests import TestLink
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+GOLDEN = FIXTURES / "custom_tests"
+TEST = (GOLDEN / "replication.test.txt").read_bytes()
+MINI = (GOLDEN / "mini.test.txt").read_bytes()
+NOW = datetime(2026, 12, 9, 12, 0, 0, tzinfo=timezone.utc)
+FOLDER = "replication_and_partitioning_7f3c9a2e"
+BOOK = "Designing Data-Intensive Applications"
+
+
+def changed(data=TEST):
+    """The same test (the same Test ID), changed: question 1 asks differently."""
+    return data.replace(b"Which\nguarantee was missing?", b"Which\nguarantee did it lack?")
+
+
+class StoreTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.notes = Path(tmp.name) / "Notterizmus"
+        self.root = self.notes / ".custom-tests"
+
+    def add(self, data=TEST, **kw):
+        return store.import_test(self.root, data, source="Replication - test.txt", now=NOW, **kw)
+
+    def stored(self, t):
+        return json.loads((t.folder / store.TEST_JSON).read_text(encoding="utf-8"))
+
+    def chapter(self, book, name):
+        path = self.notes / book / f"{name}.notz"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"format": "notterizmus/1", "book": book, "content": []}), encoding="utf-8")
+        return path
+
+
+class ImportTest(StoreTest):
+    def test_an_imported_test_keeps_its_file_byte_for_byte_and_what_was_read(self):
+        link = TestLink(BOOK, [Link(f"{BOOK}/05 Replication.notz", BOOK, 5, "Replication")])
+        t = self.add(link=link)
+        self.assertEqual(sorted(p.name for p in self.root.iterdir()), [FOLDER])
+        self.assertEqual(sorted(p.name for p in t.folder.iterdir()), ["test.json", "test.txt"])
+        self.assertEqual((t.folder / "test.txt").read_bytes(), TEST)
+        d = self.stored(t)
+        self.assertEqual(d["format"], store.FORMAT)
+        self.assertEqual(d["test_id"], "replication-and-partitioning-7f3c9a2e")
+        self.assertEqual(d["source"], "Replication - test.txt")
+        self.assertEqual(datetime.fromisoformat(d["imported"]), NOW)
+        self.assertEqual(d["sha256"], hashlib.sha256(TEST).hexdigest())
+        self.assertEqual(d["link"], {"book": BOOK, "chapters": [{"file": f"{BOOK}/05 Replication.notz", "book": BOOK,
+                                                                 "number": 5, "title": "Replication"}]})
+        self.assertEqual(d["test"], {"title": "Replication and Partitioning", "questions": 4, "single": 2,
+                                     "multiple": 1, "open": 1, "points": "12", "target": 900, "yellow": 720,
+                                     "language": "en", "book": BOOK, "chapters": ["5 Replication", "6 Partitioning"],
+                                     "scoring": None,
+                                     "instructions": "Answer from memory. Questions 1 and 2 have one right option; "
+                                                     "question 3\ncan have several; question 4 wants a couple of "
+                                                     "paragraphs."})
+
+    def test_a_listed_test_is_the_one_imported(self):
+        t = self.add()
+        (found,), broken = store.list_all(self.root)
+        self.assertEqual(broken, [])
+        self.assertEqual(found, t)
+        self.assertEqual((found.title, found.id, found.attempts, found.has_draft),
+                         ("Replication and Partitioning", FOLDER, 0, False))
+        self.assertIsNone(found.link)
+
+    def test_tests_are_listed_by_title(self):
+        self.add()
+        self.add(MINI)
+        self.assertEqual([t.title for t in store.list_all(self.root)[0]],
+                         [ct.parse(MINI).title, "Replication and Partitioning"])
+
+    def test_folder_names_come_from_the_test_id(self):
+        self.assertEqual(store.folder_name("replication-and-partitioning-7f3c9a2e"), FOLDER)
+        first, second = self.add(), self.add()  # (the window asks first; the store keeps both)
+        self.assertEqual((first.folder.name, second.folder.name), (FOLDER, FOLDER + "-2"))
+
+    def test_a_failed_import_leaves_nothing(self):
+        with self.assertRaises(ct.TestFileError):
+            store.import_test(self.root, b"Not a test\n", now=NOW)
+        self.assertEqual(list(self.root.iterdir()) if self.root.exists() else [], [])
+
+    def test_an_import_a_crash_stopped_is_never_listed_and_goes_after_an_hour(self):
+        self.root.mkdir(parents=True)
+        stale, fresh = self.root / ".importing-aaaa", self.root / ".importing-bbbb"
+        for d in (stale, fresh):
+            d.mkdir()
+            (d / "test.txt").write_bytes(TEST)
+        old = time.time() - 2 * store.STALE_IMPORT
+        os.utime(stale, (old, old))
+        self.assertEqual(store.list_all(self.root), ([], []))
+        self.assertFalse(stale.exists())
+        self.assertTrue(fresh.exists())
+
+    def test_no_folder_no_tests(self):
+        self.assertEqual(store.list_all(self.root), ([], []))
+
+    def test_the_folder_is_in_the_notes_folder(self):
+        self.assertEqual(paths.custom_tests_dir(glib_documents="/docs"), Path("/docs/Notterizmus/.custom-tests"))
+
+
+class KindsTest(StoreTest):
+    """Import… takes every kind of file and tells them apart by their content (R37, I1)."""
+
+    def read(self, data, name="file.txt"):
+        path = Path(self.notes.parent) / name
+        path.write_bytes(data)
+        return store.read_import(path)
+
+    def test_each_kind(self):
+        for name, kind in (("replication.test.txt", "test"), ("replication.answers.txt", "answers"),
+                           ("replication.results.txt", "results")):
+            with self.subTest(name):
+                data = (GOLDEN / name).read_bytes()
+                found = self.read(data)
+                self.assertEqual((found.kind, found.data), (kind, data))
+                self.assertEqual(found.doc, ct.parse(data))
+        report = (FIXTURES / "assessment_design_a_rate_limiter.txt").read_bytes()
+        found = self.read(report)
+        self.assertEqual(found.kind, "report")
+        self.assertEqual(found.doc.title, "Design a Rate Limiter")
+
+    def test_text_from_the_clipboard(self):
+        found = store.read_import_text(TEST.decode())
+        self.assertEqual((found.kind, found.data, found.doc.title), ("test", TEST, "Replication and Partitioning"))
+
+    def test_a_test_file_with_an_error_says_where(self):
+        with self.assertRaises(ct.TestFileError) as caught:
+            self.read(TEST.replace(b"Correct: b\nExplanation:\nRead-after-write",
+                                   b"Correct: e\nExplanation:\nRead-after-write"))
+        self.assertIn("question 1", str(caught.exception))
+        self.assertIn("“Correct: e”", str(caught.exception))
+
+    def test_a_file_of_neither_kind(self):
+        for data in (b"Shopping\n=========\nMilk\n", b"hello\n"):
+            with self.subTest(data), self.assertRaises(store.NotImportable) as caught:
+                self.read(data)
+            message = str(caught.exception)
+            self.assertIn("isn't a Notterizmus test, answers or results file", message)
+            self.assertIn("TopCoding report", message)
+
+    def test_a_report_with_an_error_keeps_its_own_reason(self):
+        """A TopCoding report that breaks inside a question says where, as R35 did."""
+        report = (Path(__file__).parent / "fixtures" / "assessment_design_a_rate_limiter.txt").read_text(encoding="utf-8")
+        lines = report.split("\n")
+        k = lines.index("Question 3")
+        broken = "\n".join(lines[:k + 4] + lines[k + 5:]).encode("utf-8")  # without "Your answer:"
+        with self.assertRaises(assessment_txt.ReportError) as caught:
+            self.read(broken)
+        self.assertNotIsInstance(caught.exception, store.NotImportable)
+        self.assertEqual(caught.exception.question, 3)
+
+    def test_a_file_that_cant_be_read(self):
+        with self.assertRaises(OSError):
+            store.read_import(self.notes / "missing.txt")
+
+
+class ReplaceTest(StoreTest):
+    def test_an_identical_file_is_the_same_test(self):
+        t = self.add()
+        found, _ = store.list_all(self.root)
+        self.assertEqual(store.find_duplicate(found, ct.parse(TEST)), t)
+        self.assertTrue(store.is_identical(t, TEST))
+        self.assertFalse(store.is_identical(t, changed()))
+        self.assertIsNone(store.find_duplicate(found, ct.parse(MINI)))
+
+    def test_replace_keeps_the_link_and_the_earlier_version(self):
+        link = TestLink(BOOK, [])
+        t = self.add(link=link)
+        new = store.replace_test(t, changed(), source="again.txt", now=NOW)
+        self.assertEqual((new.folder / "test.txt").read_bytes(), changed())
+        self.assertEqual((new.folder / "versions" / f"{hashlib.sha256(TEST).hexdigest()}.txt").read_bytes(), TEST)
+        self.assertEqual(new.link, link)
+        self.assertEqual(new.source, "again.txt")
+        self.assertEqual(new.sha256, hashlib.sha256(changed()).hexdigest())
+        self.assertEqual(store.load(t.folder), new)
+
+    def test_replace_is_refused_while_an_attempt_is_in_progress(self):
+        t = self.add()
+        (t.folder / "draft.json").write_text("{}", encoding="utf-8")
+        with self.assertRaises(store.InProgress):
+            store.replace_test(t, changed(), now=NOW)
+        self.assertEqual((t.folder / "test.txt").read_bytes(), TEST)
+        self.assertTrue(store.load(t.folder).has_draft)
+
+    def test_only_the_same_test_can_replace_one(self):
+        t = self.add()
+        with self.assertRaises(ValueError):
+            store.replace_test(t, MINI, now=NOW)
+        self.assertEqual((t.folder / "test.txt").read_bytes(), TEST)
+
+    def test_a_replace_a_crash_stopped_is_completed_when_the_test_is_next_read(self):
+        t = self.add(link=TestLink(BOOK, []))
+        (t.folder / "test.txt").write_bytes(changed())  # test.json not written yet
+        again = store.load(t.folder)
+        self.assertEqual(again.sha256, hashlib.sha256(changed()).hexdigest())
+        self.assertEqual(again.link, TestLink(BOOK, []))
+        self.assertEqual(self.stored(again)["sha256"], again.sha256)
+
+    def test_an_unreadable_test_json_is_rebuilt_from_the_test(self):
+        t = self.add(link=TestLink(BOOK, []))
+        (t.folder / "test.json").write_text("{", encoding="utf-8")
+        again = store.load(t.folder)
+        self.assertEqual((again.title, again.link), (t.title, None))
+        self.assertEqual(self.stored(again)["test_id"], t.test_id)
+
+    def test_without_test_txt_test_json_is_enough(self):
+        t = self.add()
+        (t.folder / "test.txt").unlink()
+        self.assertEqual(store.load(t.folder).facts, t.facts)
+
+    def test_a_folder_that_is_not_a_test_is_listed_apart_with_the_reason(self):
+        self.add()
+        odd = self.root / "something_else"
+        odd.mkdir()
+        (odd / "test.txt").write_bytes(b"not a test\n")
+        found, broken = store.list_all(self.root)
+        self.assertEqual(len(found), 1)
+        self.assertEqual([f for f, _reason in broken], [odd])
+        self.assertIn("can be read", broken[0][1])
+
+    def test_fields_this_version_does_not_know_are_kept(self):
+        t = self.add(link=TestLink(BOOK, [Link("a.notz", BOOK, 1, "A", {"later": 1})], {"colour": "blue"}))
+        d = self.stored(t)
+        d["future"] = {"x": 1}
+        d["test"]["later"] = True
+        (t.folder / "test.json").write_text(json.dumps(d), encoding="utf-8")
+        again = store.set_link(store.load(t.folder), store.load(t.folder).link)
+        d2 = self.stored(again)
+        self.assertEqual(d2["future"], {"x": 1})
+        self.assertEqual(d2["test"]["later"], True)
+        self.assertEqual(d2["link"]["colour"], "blue")
+        self.assertEqual(d2["link"]["chapters"][0]["later"], 1)
+
+
+class LinkTest(StoreTest):
+    def setUp(self):
+        super().setUp()
+        self.ch5 = self.chapter(BOOK, "05 Replication")
+        self.ch6 = self.chapter(BOOK, "06 Partitioning")
+        self.other = self.chapter("Test Book 1", "03 Design a Rate Limiter")
+
+    def books(self):
+        return library.scan(self.notes)
+
+    def test_a_link_to_a_book_and_its_chapters(self):
+        link = store.link_for(self.ch5.parent, [self.ch5, self.ch6], self.notes)
+        self.assertEqual(link, TestLink(BOOK, [Link(f"{BOOK}/05 Replication.notz", BOOK, 5, "Replication"),
+                                              Link(f"{BOOK}/06 Partitioning.notz", BOOK, 6, "Partitioning")]))
+        self.assertEqual(store.link_for(self.ch5.parent, [], self.notes), TestLink(BOOK, []))
+
+    def test_the_book_most_like_the_book_field_is_suggested(self):
+        for name in (BOOK, "designing data intensive applications", "Designing Data-Intensive Aplications"):
+            with self.subTest(name):
+                self.assertEqual(store.suggest_book(name, self.books()).name, BOOK)
+        self.assertIsNone(store.suggest_book("Database Internals", self.books()))
+        self.assertIsNone(store.suggest_book(None, self.books()))
+
+    def test_the_chapters_named_in_the_chapters_field_are_suggested(self):
+        book = store.suggest_book(BOOK, self.books())
+        for text, want in (("5 Replication; 6 Partitioning", [self.ch5, self.ch6]),
+                           ("5; 6", [self.ch5, self.ch6]),
+                           ("Partitioning", [self.ch6]),
+                           ("6 Partitionning", [self.ch6]),
+                           ("9 Consistency and Consensus", [])):
+            with self.subTest(text):
+                got = store.suggest_chapters(ct.parse_chapters(text), book)
+                self.assertEqual([c.path for c in got], want)
+
+    def test_a_link_finds_its_book_and_chapters(self):
+        link = store.link_for(self.ch5.parent, [self.ch5], self.notes)
+        book, chapters = store.resolve(link, self.books(), self.notes)
+        self.assertEqual((book.name, [c.path for c in chapters]), (BOOK, [self.ch5]))
+        self.assertEqual(store.resolve(None, self.books(), self.notes), (None, []))
+
+    def test_a_link_finds_them_after_another_program_renamed_them(self):
+        link = store.link_for(self.ch5.parent, [self.ch5, self.ch6], self.notes)
+        self.ch5.rename(self.ch5.with_name("05 Replication and Lag.notz"))  # its title changed...
+        new_book = self.notes / "DDIA"
+        self.ch5.parent.rename(new_book)  # ...and its book's name: it can't be told any more
+        # The other chapter is found by its title, and the book by it.
+        book, chapters = store.resolve(link, self.books(), self.notes)
+        self.assertEqual(book.name, "DDIA")
+        self.assertEqual([c.path.name for c in chapters], ["06 Partitioning.notz"])
+
+    def test_a_book_that_is_gone_finds_nothing(self):
+        link = store.link_for(self.ch5.parent, [self.ch5], self.notes)
+        for f in self.ch5.parent.iterdir():
+            f.unlink()
+        self.ch5.parent.rmdir()
+        self.assertEqual(store.resolve(link, self.books(), self.notes), (None, []))
+
+    def test_a_link_found_by_other_means_is_brought_up_to_date(self):
+        t = self.add(link=store.link_for(self.ch5.parent, [self.ch5], self.notes))
+        moved = self.ch5.with_name("07 Replication.notz")
+        self.ch5.rename(moved)  # renumbered: found by its title
+        [(found, book, chapters)] = store.resolve_links([t], self.books(), self.notes)
+        self.assertEqual((book.name, [c.path for c in chapters]), (BOOK, [moved]))
+        self.assertEqual(found.link.chapters[0].file, f"{BOOK}/07 Replication.notz")
+        self.assertEqual(store.load(t.folder).link, found.link)
+
+    def test_links_follow_the_apps_own_renames_and_moves(self):
+        t = self.add(link=store.link_for(self.ch5.parent, [self.ch5, self.ch6], self.notes))
+        untouched = self.add(MINI, link=store.link_for(self.other.parent, [self.other], self.notes))
+        # a chapter renamed, then the book renamed, as library returns them
+        renamed = self.ch5.with_name("05 Leaders and Followers.notz")
+        self.ch5.rename(renamed)
+        store.follow_moves(self.root, {self.ch5: renamed}, self.notes)
+        new_book = self.notes / "DDIA"
+        self.ch5.parent.rename(new_book)
+        moved = {self.ch5.parent / n: new_book / n for n in ("05 Leaders and Followers.notz", "06 Partitioning.notz")}
+        changed = store.follow_moves(self.root, moved, self.notes)
+        self.assertEqual([c.folder for c in changed], [t.folder])
+        link = store.load(t.folder).link
+        self.assertEqual(link.book, "DDIA")
+        self.assertEqual([c.file for c in link.chapters],
+                         ["DDIA/05 Leaders and Followers.notz", "DDIA/06 Partitioning.notz"])
+        self.assertEqual(store.load(untouched.folder).link, untouched.link)
+
+    def test_a_chapter_moved_to_another_book_leaves_the_book_as_it_was(self):
+        t = self.add(link=store.link_for(self.ch5.parent, [self.ch5, self.ch6], self.notes))
+        target = self.other.parent / "05 Replication.notz"
+        self.ch5.rename(target)
+        store.follow_moves(self.root, {self.ch5: target}, self.notes)
+        link = store.load(t.folder).link
+        self.assertEqual(link.book, BOOK)
+        self.assertEqual([c.file for c in link.chapters], ["Test Book 1/05 Replication.notz", f"{BOOK}/06 Partitioning.notz"])
+
+
+class WordsTest(unittest.TestCase):
+    """What the list and the test page say about a test (R37, A1 and I6)."""
+
+    def facts(self, data=TEST):
+        return store.Facts.of(ct.parse(data))
+
+    def test_the_questions_by_kind_and_their_points(self):
+        self.assertEqual(store.describe_questions(self.facts()),
+                         "4 questions: 2 a/b/c/d, 1 multiple choice, 1 open · 12 points")
+        one = store.Facts("One", questions=1, open=1, points="8")
+        self.assertEqual(store.describe_questions(one), "1 question: 1 open · 8 points")
+
+    def test_the_time(self):
+        self.assertEqual(store.describe_time(self.facts()), "15 min, yellow from 12")
+        f = self.facts()
+        f.yellow = None  # 80% of the target
+        self.assertEqual(store.describe_time(f), "15 min, yellow from 12")
+        f.target, f.yellow = 600, 450
+        self.assertEqual(store.describe_time(f), "10 min, yellow from 7 min 30 s")
+        f.target = None
+        self.assertEqual(store.describe_time(f), "no target time")
+
+    def test_the_scoring_rule_in_words(self):
+        for rule, words in (
+                ("right 2, wrong -1, floor -1", "Wrong picks cost half what right ones earn, down to minus a "
+                                                "question's points."),
+                ("right 2, wrong -1, floor 0", "Wrong picks cost half what right ones earn, but no question scores "
+                                               "below 0."),
+                ("right 2, wrong -1, floor none", "Wrong picks cost half what right ones earn, with no lower limit."),
+                ("right 1, wrong -1, floor 0", "Wrong picks cost as much as right ones earn, but no question scores "
+                                               "below 0."),
+                ("right 2, wrong 0, floor 0", "Wrong picks cost nothing."),
+                ("right 3, wrong -1, floor -0.5", "Wrong picks cost a third of what right ones earn, down to minus "
+                                                  "half a question's points."),
+                ("right 1, wrong -2, floor -2", "Wrong picks cost twice what right ones earn, down to minus 2 times "
+                                                "a question's points."),
+                ("right 4, wrong -3, floor -1", "Wrong picks cost 0.75 times what right ones earn, down to minus a "
+                                                "question's points.")):
+            with self.subTest(rule):
+                self.assertEqual(store.describe_scoring(ct.parse_choice_scoring(rule)), words)
+
+    def test_chapters(self):
+        ch = [library.Chapter(5, "Replication", Path("b/05 Replication.notz")),
+              library.Chapter(6, "Partitioning", Path("b/06 Partitioning.notz")),
+              library.Chapter(None, "Notes", Path("b/Notes.notz"))]
+        self.assertEqual(store.describe_chapters(ch[:1]), "chapter 5")
+        self.assertEqual(store.describe_chapters(ch[:2]), "chapters 5, 6")
+        self.assertEqual(store.describe_chapters(ch), "chapters 5, 6, Notes")
+        self.assertEqual(store.describe_chapters([]), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

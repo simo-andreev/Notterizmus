@@ -175,6 +175,8 @@ class WindowDialogs:
     def on_reload_rules(self, *_):
         self.rules = Rules.load()
         self.editor.set_rules(self.rules)
+        if self._assessments is not None:  # (its tests' default scoring rule)
+            self._assessments.rules = self.rules
         self.toast(f"Rules error: {self.rules.error}" if self.rules.error else "Formatting rules reloaded")
 
     def on_open_folder(self, *_):

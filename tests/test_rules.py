@@ -180,6 +180,27 @@ class LoadTest(unittest.TestCase):
                 self.assertIn(named, r.error or "")
                 self.assertEqual(r.data, DEFAULTS)
 
+    def test_the_choice_scoring_rule_of_custom_tests(self):
+        """The [tests] section (R37, F7): the rule an attempt takes when its test sets
+        none, written as a test file's Choice scoring field is."""
+        from notterizmus.custom_test_txt import DEFAULT_SCORING, ChoiceScoring
+        self.assertEqual(DEFAULTS["tests"]["choice_scoring"], str(DEFAULT_SCORING))
+        self.assertEqual(Rules.load(self.path).choice_scoring(), DEFAULT_SCORING)
+        r = self.load('[tests]\nchoice_scoring = "floor 0, right 1, wrong -1"\n')
+        self.assertIsNone(r.error)
+        self.assertEqual(r.choice_scoring(), ChoiceScoring(1, -1, 0))
+        for text, named in {"[tests]\nchoice_scoring = 2\n": "text in quotes",
+                            '[tests]\nchoice_scoring = "right 2, wrong 1, floor -1"\n':
+                                "a wrong option must count 0 or less",
+                            '[tests]\nchoice_scoring = "right 2"\n': "needs all three settings",
+                            '[tests]\nchoice_scoring = "generous"\n': "isn't a scoring rule"}.items():
+            with self.subTest(text=text):
+                r = self.load(text)
+                self.assertIn("tests.choice_scoring", r.error or "")
+                self.assertIn(named, r.error)
+                self.assertEqual(r.data, DEFAULTS)
+                self.assertEqual(r.choice_scoring(), DEFAULT_SCORING)
+
     def test_settings_this_version_does_not_know_are_kept(self):
         r = self.load('[numbering]\nfuture = "x"\n[drawings]\nscale = 2\n')
         self.assertIsNone(r.error)

@@ -82,8 +82,8 @@ walks through the controls; each time you open it, it starts fresh.
 | In the chapter list: reorder, move to Trash, more | drag, or Alt+↑ / Alt+↓; Delete; right-click |
 | Resize the chapter list (double-click the edge for the default width) | drag the edge between the list and the text |
 | Getting Started: a practice chapter that shows the controls | F1 |
-| Practice a TopCoding assessment: import its report, answer from memory, then reveal | menu → **Assessments…** or Ctrl+Shift+T (see below) |
-| In the Assessments window: previous / next question; show or hide the question list | Ctrl+PgUp / Ctrl+PgDn; F9 |
+| Practice a TopCoding assessment: import its report, answer from memory, then reveal; import a practice test | menu → **Tests and Assessments…** or Ctrl+Shift+T (see below) |
+| In the Tests and Assessments window: previous / next question; show or hide the question list | Ctrl+PgUp / Ctrl+PgDn; F9 |
 | Open the main menu | F10 |
 | Search every command by name (each shows its key) | Ctrl+Shift+P |
 | All shortcuts | Ctrl+? |
@@ -103,8 +103,8 @@ with such text, is added after the item. A copy from TopCoding's notes brings it
 drawings along, in their places; a drawing copied by itself is added after the item.
 
 **Practicing assessments.** On a TopCoding assessment report, choose **Download
-.txt**, then menu → **Import Assessment Report…** (or drop the file on the
-Assessments window). The app suggests the chapter whose title matches the report;
+.txt**, then menu → **Import Test or Report…** (or drop the file on the
+Tests and Assessments window). The app suggests the chapter whose title matches the report;
 confirm it or pick another (or none). The button at the end of each chapter in the
 chapter list opens its assessment, or imports one for that chapter without asking.
 Each question starts with a blank answer, to write from memory; **Reveal** shows the
@@ -125,6 +125,15 @@ download later and choose **Replace**: your drafts and attempts stay. The trash
 button on an assessment in the list moves it to the Trash, with **Undo**. Right-click
 a chapter in the list for **Practice Assessment** and **Import Assessment Report…**. The app reads only the downloaded file; it never
 contacts TopCoding and doesn't grade your practice answers.
+
+**Practice tests.** Import a test made with Claude (see [Practice tests with
+Claude](#practice-tests-with-claude)) the same way: menu → **Import Test or
+Report…**, a drop on the window, or **Paste Test or Results** in the window's menu.
+The app asks which book and chapters it goes with, offering the ones the test names
+(**Skip** leaves it unlinked; **Link to Book and Chapters…** in its menu changes that
+later). Its page shows the questions by kind, the points, the target time and how
+choice questions are scored, but not the questions. A changed version of the same
+test asks **Replace** or **Cancel**, and the earlier version is kept.
 
 **Spelling.** The language button in the header bar (e.g. `EN-US`) switches
 language or turns checking off. A new chapter picks its language from its text,
@@ -168,7 +177,8 @@ then the dictionary; on a misspelled word it lists fixes.
 | Earlier versions of each chapter (thinned with age; they go to the Trash with their chapter, or by **Delete Versions…** in Earlier Versions) | `~/.local/share/notterizmus/backups/<Book>/<NN> <Title>/` |
 | Warnings and errors (Earlier Versions or settings that couldn't be written, and the like) | The journal, as the app's standard error: `journalctl --user -g notterizmus`, or the terminal it was started from; `NOTTERIZMUS_DEBUG=1` logs more |
 | Edits that couldn't be saved (a read-only folder, a full disk), written here when the window closes or another chapter opens | `~/.local/share/notterizmus/unsaved/<Book>/<NN> <Title> <UTC time>Z.notz` |
-| Imported assessment reports and your practice on them: each report's `.txt` as downloaded, what was read from it and its chapter (`report.json`), the attempt in progress (`draft.json`) and finished attempts (`attempts/<UTC time>Z.json`) | `<Documents>/Notterizmus/.assessments/<title>_<completed>/` (hidden, so it isn't listed as a book; the trash button in the Assessments window moves one to the Trash) |
+| Imported assessment reports and your practice on them: each report's `.txt` as downloaded, what was read from it and its chapter (`report.json`), the attempt in progress (`draft.json`) and finished attempts (`attempts/<UTC time>Z.json`) | `<Documents>/Notterizmus/.assessments/<title>_<completed>/` (hidden, so it isn't listed as a book; the trash button in the Tests and Assessments window moves one to the Trash) |
+| Imported practice tests: each test's `.txt` as imported (`test.txt`), what was read from it, its book and chapters (`test.json`), and earlier versions replaced by a changed one (`versions/<sha256>.txt`) | `<Documents>/Notterizmus/.custom-tests/<test id>/` (hidden; the trash button in the Tests and Assessments window moves one to the Trash) |
 
 Rules cover numbering format per level, connector characters, spacing, spacer
 and blank lines, and your own bullet markers.
@@ -180,7 +190,7 @@ The `notterizmus-tests` plugin in [`claude/`](claude/) gives Claude a skill,
 topic or book chapter, attached text, or your weak spots in graded TopCoding reports. It
 asks how long you have, chooses the questions to fit, checks the file with the app's own
 reader, and saves it as `<Title> - test.txt` without showing you the questions. The app
-imports and times these tests from 1.13.0
+imports these tests (menu → **Import Test or Report…**), and times them from 1.13.0
 ([R37](docs/requirements/R37-custom-tests.md)); the format is in
 [docs/formats/custom-tests.md](docs/formats/custom-tests.md).
 
@@ -261,9 +271,10 @@ changes are verified are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 | `notterizmus/find.py`, `notterizmus/ui/findbar.py` | Find and replace: matching, and the find bar |
 | `notterizmus/assessment_txt.py` | Reading TopCoding's assessment report `.txt` (graded or not); errors name the line and question (no GTK) |
 | `notterizmus/assessments.py` | Imported reports and practice attempts in the notes folder: imports, duplicates, drafts, attempts, chapter links, crash recovery (no GTK) |
+| `notterizmus/custom_tests.py` | Imported custom tests in the notes folder: telling a file's kind, staged imports, Replace with earlier versions, links to a book and its chapters that follow moves, the words the test page uses (no GTK) |
 | `notterizmus/custom_test_txt.py` | Custom tests' three text files (R37): reading, writing, the scoring rule, and the checker `python3 -m notterizmus.custom_test_txt check FILE`, which the Claude skills carry as `ntest.py` (no GTK, standard library only) |
 | `claude/`, `scripts/build-plugin.sh` | The Claude plugin with the custom tests' skills and its marketplace file; the script that copies the format doc and `custom_test_txt.py` into each skill and zips each for the Claude app. `notz_text.py` in the generator's `scripts/` turns chapters into outlines for it (standard library only) |
-| `notterizmus/ui/assessments_window.py`, `assessment_page.py`, `attempts.py` | The Assessments window: the list and importing; practicing one; Earlier Attempts |
+| `notterizmus/ui/assessments_window.py`, `assessment_page.py`, `attempts.py`, `test_page.py` | The Tests and Assessments window: the list and importing; practicing an assessment; Earlier Attempts; a test's page and the link dialog |
 | `tests/`, `tests/ui/`, `scripts/ui-tests.sh` | Unit tests (no GTK); UI tests and their runner |
 | `scripts/measure-drawing-stroke.py` | Times a pen stroke in the drawing window on your own display |
 | `notterizmus/ui/outline.py` | Editor widget: building and refreshing rows, focus, scrolling |
@@ -271,8 +282,8 @@ changes are verified are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 | `notterizmus/ui/rows.py`, `richtext.py` | Row widgets (text, table, drawing) and the rich-text view |
 | `notterizmus/drawing.py`, `notterizmus/ui/drawing_web.py` | Drawing blocks: the scene, its export and the preview cache (no GTK); the Excalidraw window and preview renderer (WebKitGTK) |
 | `web/drawing/`, `scripts/build-drawing-editor.sh`, `notterizmus/drawing_web/` | Source of the embedded Excalidraw page, its build script (Node.js), and the built page that ships with the app |
-| `notterizmus/ui/window.py`, `app.py` | Window: building it, the open chapter, spelling, copy and find, opening the Assessments window; the app and its accelerators |
-| `notterizmus/ui/helpers.py` | Small shared UI helpers, and `WORKER`: the thread that reads and writes assessments' files |
+| `notterizmus/ui/window.py`, `app.py` | Window: building it, the open chapter, spelling, copy and find, opening the Tests and Assessments window; the app and its accelerators |
+| `notterizmus/ui/helpers.py` | Small shared UI helpers, and `WORKER`: the thread that reads and writes assessments' and tests' files |
 | `notterizmus/ui/window_*.py` | The window's mixins: `saving` (autosave, changes on disk), `chapters` (new, open, rename, reorder, Trash), `dialogs`, `zoom` (text size, line numbers and page breaks shown or not), `sizing` (the chapter list's width) |
 | `data/` | Icons, desktop entry, AppStream metadata, `.notz` MIME type |
 | `debian/`, `scripts/release.sh` | Ubuntu packaging and the PPA release script |

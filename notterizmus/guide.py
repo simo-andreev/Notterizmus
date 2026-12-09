@@ -181,11 +181,12 @@ def build(rules=None):
           b(_try("press ", key("Ctrl+L"), ", type 1 and press ", key("Enter"), "."))),
 
         h("Practicing assessments",
-          b("On a TopCoding assessment report, choose Download .txt. Import Assessment Report in the menu brings "
-            "the file in and asks which chapter it goes with; you can also drop the file on the Assessments "
-            "window. The button at the end of a chapter in the chapter list opens its assessment or, if it has "
-            "none, imports one for that chapter without asking."),
-          b((key("Ctrl+Shift+T"), " opens the Assessments window, at this chapter's assessment if it has one.")),
+          b("On a TopCoding assessment report, choose Download .txt. Import Test or Report in the menu brings "
+            "the file in and asks which chapter it goes with; you can also drop the file on the Tests and "
+            "Assessments window. The button at the end of a chapter in the chapter list opens its assessment or, "
+            "if it has none, imports one for that chapter without asking."),
+          b((key("Ctrl+Shift+T"), " opens the Tests and Assessments window, at this chapter's assessment if it "
+             "has one.")),
           b("Each question starts with a blank answer, to write from memory. Reveal shows the answer you gave, "
             "its score, the sample answer and the feedback; Load My Original Answer puts your answer in the "
             "editor. Answers are saved as you type, and checked for spelling in the chapter's language: "
@@ -204,6 +205,17 @@ def build(rules=None):
             "each question last time, or that you left it blank, but not its score."),
           b("The trash button on an assessment in the list moves it, with your attempts, to the Trash; Undo "
             "brings it back.")),
+
+        h("Practice tests",
+          b("Claude can write a timed practice test from your chapters with the test generator skill (see the "
+            "README). Import Test or Report in the menu brings in the file it saves, as does a drop on the Tests "
+            "and Assessments window, or Paste Test or Results in that window's menu for a test copied from a chat."),
+          b("The app then asks which book and chapters the test goes with, offering the ones the test names; "
+            "Skip links it to none. Link to Book and Chapters in the test's menu changes that later, and the "
+            "link follows its chapters when you rename or move them."),
+          b("The test's page tells you what it is without showing the questions: how many of each kind, their "
+            "points, the target time, and how choice questions are scored. Importing a changed version of the "
+            "same test asks whether to replace it; the earlier version is kept.")),
 
         h("More",
           b((key("Ctrl+N"), " creates a chapter and ", key("Ctrl+O"), " opens one. Each chapter of a book is "

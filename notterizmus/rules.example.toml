@@ -30,6 +30,12 @@ nested_indent = 4   # extra columns per nested bullet level
 [heading]
 trigger = "#"       # type "# " at the start of an item to make it numbered
 
+[tests]
+# Custom tests: how choice questions are scored when a test doesn't say. Each right
+# option you choose counts "right", each wrong one "wrong", and no question scores below
+# "floor" times its points ("none": no limit). An attempt keeps the rule it started with.
+choice_scoring = "right 2, wrong -1, floor -1"
+
 [export]
 # true: tree prefixes are pasted as inline code -> monospace, perfectly aligned,
 # but TopCoding draws a code background behind them.

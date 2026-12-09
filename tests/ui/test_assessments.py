@@ -132,7 +132,7 @@ class AssessmentsTest(ui.UITestCase):
 
     def test_with_nothing_imported_the_window_says_how_to_start(self):
         self.assertEqual(self.aw.list_stack.get_visible_child_name(), "empty")
-        self.assertIn("No Assessments Yet", labels(self.aw.list_stack.get_visible_child()))
+        self.assertIn("No Tests or Assessments Yet", labels(self.aw.list_stack.get_visible_child()))
         self.assertTrue(self.aw.lookup_action("import").get_enabled())
         self.assertFalse(self.aw.lookup_action("next-question").get_enabled())
 
@@ -768,7 +768,7 @@ class AssessmentsTest(ui.UITestCase):
         files = ui.Gdk.FileList.new_from_list([ui.Gio.File.new_for_path(str(p)) for p in (GRADED, UNGRADED)])
         self.assertTrue(target.emit("drop", GObject.Value(ui.Gdk.FileList, files), 10.0, 10.0))
         idle()
-        self.assertIn("One report at a time: importing the first", self.toasts())
+        self.assertIn("One file at a time: importing the first", self.toasts())
         dlg = self.dialog()
         self.assertEqual(dlg.get_heading(), "Import “Design a Rate Limiter”")
         self.assertIn("scored 7.10 / 19 (37.4%)", dlg.get_body())  # the first file: the graded one

@@ -116,8 +116,8 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
         s0.append("Chapter Properties…", "win.rename")
         s0.append("Earlier Versions…", "win.versions")
         sa = Gio.Menu()
-        sa.append("Assessments…", "win.assessments")
-        sa.append("Import Assessment Report…", "win.import-assessment")
+        sa.append("Tests and Assessments…", "win.assessments")
+        sa.append("Import Test or Report…", "win.import-assessment")
         spell = Gio.Menu()
         spell.append("Check Spelling", "win.spell")
         langs = Gio.Menu()
@@ -467,12 +467,12 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
     # -- assessments ---------------------------------------------------------------------
 
     def assessments_window(self):
-        """The Assessments window, opened if it isn't."""
+        """The Tests and Assessments window, opened if it isn't."""
         if self._assessments is None:
             self._assessments = AssessmentsWindow(self.get_application(), on_changed=self.refresh_linked,
                                                   on_closed=self._assessments_closed,
                                                   spell_on=self.lookup_action("spell").get_state().get_boolean(),
-                                                  spell_lang=self.state.get("spell_lang"))
+                                                  spell_lang=self.state.get("spell_lang"), rules=self.rules)
         self._assessments.present()
         return self._assessments
 
@@ -481,7 +481,7 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
             self._assessments = None
 
     def on_assessments(self, *_):
-        """Assessments…: the open chapter's newest assessment, if it has one; else the list."""
+        """Tests and Assessments…: the open chapter's newest assessment, if it has one; else the list."""
         folder = self._linked.get(_key(self.doc.path)) if self.doc and self.doc.path else None
         win = self.assessments_window()
         if folder is not None:

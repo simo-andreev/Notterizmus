@@ -51,6 +51,12 @@ def assessments_dir(env=None, glib_documents=None):
     return notes_root(env, glib_documents) / ".assessments"
 
 
+def custom_tests_dir(env=None, glib_documents=None):
+    """Imported custom tests and the attempts at them (R37): a hidden folder of their own
+    in the notes folder, beside .assessments (R37, D9)."""
+    return notes_root(env, glib_documents) / ".custom-tests"
+
+
 def _xdg_home(var, default, env=None):
     """An XDG base folder: $var when it is set and not empty, else <home>/<default>
     (home from $HOME, else the password database)."""

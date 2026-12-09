@@ -1,5 +1,6 @@
-"""The Assessments window: TopCoding assessment reports imported from their .txt files,
-listed by the book and chapter they go with, and practicing one (assessment_page.py).
+"""The Tests and Assessments window: TopCoding assessment reports imported from their .txt
+files, and custom tests (R37), listed by the book and chapter they go with; practicing a
+report (assessment_page.py), and a test's page (test_page.py).
 
 A window of its own rather than a dialog: a practice session lasts up to an hour, beside
 the notes or instead of them. It has no parent, so it doesn't stay above the notes; the
@@ -7,20 +8,23 @@ main window closes it when it closes, so the app still quits as one, with the dr
 disk first.
 
 Files are read and written by helpers.WORKER, never on the main loop: listing, importing
-(read, parse, look for the same report, then write), moving one to the Trash and back,
-and the practice page's saves."""
+(read, tell the kind of file, parse, look for the same report or test, then write), moving
+one to the Trash and back, and the practice page's saves."""
 from __future__ import annotations
 
+import weakref
 from dataclasses import dataclass
 from pathlib import Path
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
-from .. import assessments as store, library
-from ..assessment_txt import Report
+from .. import assessments as store, custom_test_txt as ct, custom_tests, library
+from ..assessment_txt import Report, ReportError
+from ..rules import Rules
 from ..spell import Speller
 from .assessment_page import PracticePage
-from .helpers import WORKER, assessments_root, notes_root, restore_from_trash, trash_path
+from .helpers import WORKER, assessments_root, custom_tests_root, notes_root, restore_from_trash, trash_path
+from .test_page import TestPage, link_dialog
 
 PRACTICE_ACTIONS = ("prev-question", "next-question", "sidebar", "finish", "attach", "attempts", "highlights",
                    "scores")
@@ -34,10 +38,18 @@ class AssessmentRow(Adw.ActionRow):
         self.assessment, self.chapter = assessment, chapter
 
 
+class TestRow(Adw.ActionRow):
+    """A custom test in the list, and the book and chapters its link found (None and [])."""
+
+    def __init__(self, test, book, chapters, **props):
+        super().__init__(**props)
+        self.test, self.book, self.chapters = test, book, chapters
+
+
 @dataclass
 class Import:
-    """A file read for importing, and what to ask about it."""
-    path: Path
+    """A report read for importing, and what to ask about it."""
+    name: str                           # the file's name, or "The pasted text"
     data: bytes
     report: Report
     duplicate: store.Assessment | None  # the assessment it is another download of
@@ -46,15 +58,33 @@ class Import:
     for_chapter: bool = False           # imported for that chapter (from the chapter list): not asked
 
 
+@dataclass
+class TestImport:
+    """A custom test read for importing, and what to ask about it."""
+    name: str                           # the file's name, or "Pasted"
+    data: bytes
+    test: object                        # custom_test_txt.Test
+    duplicate: custom_tests.CustomTest | None  # the test imported with its Test ID
+    identical: bool                     # the duplicate was imported from this very file
+    books: list                         # library.scan()'s, for the link dialog
+    book: library.Book | None           # the book to offer: its Book field's, or the chapter's it is imported for
+    chapters: list                      # its chapters to tick: its Chapters field's, or that chapter
+    found: tuple = (None, [])           # the duplicate's book and chapters, as its link finds them
+
+
+PASTED = "The pasted text"
+
+
 class AssessmentsWindow(Adw.ApplicationWindow):
     __gtype_name__ = "NtzAssessmentsWindow"
 
-    def __init__(self, app, on_changed=None, on_closed=None, spell_on=True, spell_lang=None):
+    def __init__(self, app, on_changed=None, on_closed=None, spell_on=True, spell_lang=None, rules=None):
         """on_changed() after an import or a changed link (the main window's chapter buttons
         and menus open an assessment's chapter); on_closed(window) once it is closed.
         spell_on: the main window's Check Spelling (set_spelling follows it); spell_lang: the
-        language last chosen there, for a chapter whose language can't be told."""
-        super().__init__(application=app, title="Assessments", default_width=1040, default_height=780)
+        language last chosen there, for a chapter whose language can't be told. rules: the
+        main window's Rules (the tests' default scoring rule)."""
+        super().__init__(application=app, title="Tests and Assessments", default_width=1040, default_height=780)
         self.set_size_request(400, 360)
         self.on_changed, self.on_closed = on_changed, on_closed
         # A speller of its own: the notes' follows the chapter open there, the answers'
@@ -63,10 +93,13 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         self.languages = self.speller.languages()
         self.spell_on, self.spell_lang = spell_on and self.speller.available, spell_lang
         self.page = None        # the practice page, while one is open
+        self.test_page = None   # a test's page, while one is open
+        self.link_form = None   # the link dialog's book and chapters, while it is open
+        self.rules = rules if rules is not None else Rules.load()
         self.released = False
         self._discard = False   # close without saving: the user said so, after a save failed
         self._groups = []       # the list page's groups, to take away on the next listing
-        self._titles = {}       # the listed assessments' titles by folder, for the trash buttons' toasts
+        self._titles = {}       # the listed assessments' and tests' titles by folder, for the trash buttons' toasts
         self._handlers = []
 
         self.toasts = Adw.ToastOverlay()
@@ -96,25 +129,33 @@ class AssessmentsWindow(Adw.ApplicationWindow):
     def _build_list_page(self):
         tv = Adw.ToolbarView()
         header = Adw.HeaderBar()
-        imp = Gtk.Button(action_name="win.import", tooltip_text="Import a report downloaded from TopCoding as .txt")
-        imp.set_child(Adw.ButtonContent(icon_name="document-open-symbolic", label="Import Report…"))
+        imp = Gtk.Button(action_name="win.import",
+                         tooltip_text="Import a test, or a report downloaded from TopCoding as .txt")
+        imp.set_child(Adw.ButtonContent(icon_name="document-open-symbolic", label="Import…"))
         header.pack_start(imp)
+        menu = Gio.Menu()
+        menu.append("Paste Test or Results", "win.paste")
+        header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Menu"))
         tv.add_top_bar(header)
         self.list_stack = Gtk.Stack()
         self.list_stack.add_named(Adw.Spinner(), "loading")
-        empty = Adw.StatusPage(icon_name="x-office-document-symbolic", title="No Assessments Yet",
-                               description="On a TopCoding assessment report, choose Download .txt, then import "
-                                           "the file here or drop it on this window.")
-        empty.set_child(Gtk.Button(label="Import Report…", action_name="win.import", halign=Gtk.Align.CENTER,
+        empty = Adw.StatusPage(icon_name="x-office-document-symbolic", title="No Tests or Assessments Yet",
+                               description="Import a test made with Notterizmus's test generator skill in Claude, "
+                                           "or a TopCoding assessment report: on its page, choose Download .txt. "
+                                           "Then import the file here, drop it on this window, or paste a test "
+                                           "from the menu.")
+        empty.set_child(Gtk.Button(label="Import…", action_name="win.import", halign=Gtk.Align.CENTER,
                                    css_classes=["pill", "suggested-action"]))
         self.list_stack.add_named(empty, "empty")
         self.prefs = Adw.PreferencesPage()
         self.list_stack.add_named(self.prefs, "list")
         tv.set_content(self.list_stack)
-        return Adw.NavigationPage(title="Assessments", tag="list", child=tv)
+        return Adw.NavigationPage(title="Tests and Assessments", tag="list", child=tv)
 
     def _add_actions(self):
         for name, cb in (("import", lambda *_: self.choose_file()),
+                         ("paste", lambda *_: self.paste()),
+                         ("link", lambda *_: self.ask_link()),
                          ("prev-question", lambda *_: self.page.step(-1)),
                          ("next-question", lambda *_: self.page.step(1)),
                          ("finish", lambda *_: self.page.finish_attempt()),
@@ -185,6 +226,8 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         self.lookup_action("scores").set_state(GLib.Variant.new_boolean(ready and page.all_scores_shown()))
         if page is not None:
             self.lookup_action("sidebar").set_state(GLib.Variant.new_boolean(page.list_pane.get_visible()))
+        self.lookup_action("link").set_enabled(self.test_page is not None
+                                               and self.nav.get_visible_page() is self.test_page)
 
     def toast(self, msg, button=None, callback=None):
         if self.released:
@@ -201,36 +244,46 @@ class AssessmentsWindow(Adw.ApplicationWindow):
 
     def refresh(self):
         """List the assessments again (in the background)."""
-        WORKER.run(lambda root=assessments_root(), notes=notes_root(): _listing(root, notes),
+        WORKER.run(lambda root=assessments_root(), tests=custom_tests_root(), notes=notes_root():
+                   _listing(root, tests, notes),
                    done=self._listed, failed=self._list_failed)
 
     def _listed(self, result):
         if self.released:
             return
-        resolved, broken = result
+        resolved, broken, tests, broken_tests = result
         for g in self._groups:
             self.prefs.remove(g)
         self._groups = []
-        self._titles = {a.folder: a.report.title for a, _ch in resolved} | {f: f.name for f, _r in broken}
-        books = {}
+        broken = broken + broken_tests
+        self._titles = ({a.folder: a.report.title for a, _ch in resolved} | {t.folder: t.title for t, _b, _c in tests}
+                        | {f: f.name for f, _r in broken})
+        books = {}  # {its folder's name, or None: [(sort key, row)]}
         for a, ch in resolved:
-            books.setdefault(ch.path.parent.name if ch is not None else None, []).append((a, ch))
+            row = AssessmentRow(a, ch, title=a.report.title, subtitle=_row_subtitle(a, ch),
+                                activatable=True, use_markup=False)
+            row.add_prefix(Gtk.Image(icon_name="x-office-document-symbolic"))
+            key = ((ch.number or 0) if ch is not None else 0, a.report.title.casefold())
+            books.setdefault(ch.path.parent.name if ch is not None else None, []).append((key, row, a.folder))
+        for t, book, chapters in tests:
+            row = TestRow(t, book, chapters, title=t.title, subtitle=_test_subtitle(t, book, chapters),
+                          activatable=True, use_markup=False)
+            row.add_prefix(Gtk.Image(icon_name="checkbox-checked-symbolic"))
+            key = (min((ch.number or 0 for ch in chapters), default=0), t.title.casefold())
+            books.setdefault(book.path.name if book is not None else None, []).append((key, row, t.folder))
         for name in sorted((b for b in books if b is not None), key=str.casefold) + ([None] if None in books else []):
             group = Adw.PreferencesGroup(title=GLib.markup_escape_text(name) if name else "Not attached",
-                                         description=None if name else "Attach one to its chapter from its menu")
-            rows = sorted(books[name], key=lambda t: (t[1].number or 0) if t[1] is not None else 0)
-            for a, ch in rows:
-                row = AssessmentRow(a, ch, title=a.report.title, subtitle=_row_subtitle(a, ch),
-                                    activatable=True, use_markup=False)
-                row.add_suffix(_trash_button(a.folder, a.report.title))
+                                         description=None if name else "Attach or link one from its page's menu")
+            for _key, row, folder in sorted(books[name], key=lambda item: item[0]):
+                row.add_suffix(_trash_button(folder, row.get_title()))
                 row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
                 row.connect("activated", _row_activated)
                 group.add(row)
             self._add_group(group)
         if broken:
             group = Adw.PreferencesGroup(title="Couldn't Be Read",
-                                         description="These folders in the assessments folder aren't assessments "
-                                                     "this version can read.")
+                                         description="These folders in the assessments' and tests' folders aren't "
+                                                     "ones this version can read.")
             for folder, reason in broken:
                 row = Adw.ActionRow(title=folder.name, subtitle=reason, use_markup=False)
                 row.add_suffix(_trash_button(folder, folder.name))
@@ -246,12 +299,13 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         if self.released:
             return
         self.list_stack.set_visible_child_name("empty")
-        self.toast(f"Couldn't list the assessments: {getattr(error, 'strerror', None) or error}")
+        self.toast(f"Couldn't list the tests and assessments: {getattr(error, 'strerror', None) or error}")
 
     def remove(self, folder):
-        """A row's trash button: move the assessment's folder, its report, draft and
-        attempts, to the Trash, with Undo on the toast."""
-        if self.page is not None and self.page.a.folder == folder:
+        """A row's trash button: move the assessment's or the test's folder, with its
+        draft and attempts, to the Trash, with Undo on the toast."""
+        if (self.page is not None and self.page.a.folder == folder) or \
+                (self.test_page is not None and self.test_page.t.folder == folder):
             return  # the list is shown only once its page has gone
         title = self._titles.get(folder, folder.name)
         WORKER.run(lambda: trash_path(folder), done=lambda _r: self._removed(folder, title),
@@ -294,7 +348,7 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         if self.page is not None and self.page.a.folder == assessment.folder:
             self.nav.pop_to_page(self.page)
             return
-        if self.page is not None:
+        if self.page is not None or self.test_page is not None:
             self.nav.pop_to_tag("list")  # the old page is saved and let go when it pops
         self.page = PracticePage(self, assessment, _chapter_label(chapter), chapter)
         self.nav.push(self.page)
@@ -310,21 +364,80 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         if isinstance(page, PracticePage) and not page.released:
             page.flush()
             page.release()
+        if isinstance(page, TestPage):
+            page.release()
         if page is self.page:
             self.page = None
+        if page is self.test_page:
+            self.test_page = None
         self.update_actions()
         self.refresh()
+
+    # -- tests ------------------------------------------------------------------------
+
+    def open_test(self, test, book, chapters):
+        """Show a test's page (book and chapters: what its link found, None and [] for none)."""
+        if self.test_page is not None and self.test_page.t.folder == test.folder:
+            self.test_page.set_test(test, book, chapters, self.rules.choice_scoring())
+            self.nav.pop_to_page(self.test_page)
+            return
+        if self.page is not None or self.test_page is not None:
+            self.nav.pop_to_tag("list")
+        self.test_page = TestPage(test, book, chapters, self.rules.choice_scoring())
+        self.nav.push(self.test_page)
+        self.update_actions()
+
+    def open_test_row(self, row):
+        self.open_test(row.test, row.book, row.chapters)
+
+    def ask_link(self):
+        """Link to Book and Chapters…: the open test's book and chapters."""
+        page = self.test_page
+        if page is None:
+            return
+        WORKER.run(lambda notes=notes_root(), t=page.t: _test_link(t, notes),
+                   done=lambda found: self._ask_link(page, *found),
+                   failed=lambda e: self.toast(f"Couldn't list the books: {getattr(e, 'strerror', None) or e}"))
+
+    def _ask_link(self, page, books, book, chapters, after_import=False):
+        if self.released or page is not self.test_page:
+            return
+        if after_import:
+            heading, body = "Link This Test to a Book?", (f"“{page.t.title}”: {custom_tests.describe_questions(page.t.facts)}. "
+                                                         "Which book, and which of its chapters, does it go with?")
+        else:
+            heading, body = "Link to Book and Chapters", f"Which book, and which of its chapters, does “{page.t.title}” go with?"
+        self.link_form = link_dialog(self, heading, body, books, book, chapters, "Link",
+                                     "Skip" if after_import else "Cancel",
+                                     lambda b, chs: self._link(page, b, chs), on_closed=self._link_closed)
+
+    def _link_closed(self):
+        self.link_form = None
+
+    def _link(self, page, book, chapters):
+        link = custom_tests.link_for(book.path, [ch.path for ch in chapters], notes_root()) if book is not None else None
+        WORKER.run(lambda t=page.t: custom_tests.set_link(t, link),
+                   done=lambda t: self._linked(page, t, book, chapters),
+                   failed=lambda e: self.toast(f"Couldn't link it: {getattr(e, 'strerror', None) or e}"))
+
+    def _linked(self, page, test, book, chapters):
+        if self.released:
+            return
+        if page is self.test_page:
+            page.set_link(test, book, chapters)
+        self.toast(f"Linked to “{book.name}”" if book is not None else "Not linked to a book now")
 
     # -- importing --------------------------------------------------------------------
 
     def choose_file(self, chapter=None):
-        """Import Report…: pick a .txt file. chapter: the chapter it is imported for (its
-        button or menu in the chapter list), which it then goes with without asking."""
-        fd = Gtk.FileDialog(title="Import Assessment Report", modal=True)
+        """Import…: pick a .txt file. chapter: the chapter it is imported for (its button
+        or menu in the chapter list): a report then goes with it without asking, and a
+        test's link dialog offers it."""
+        fd = Gtk.FileDialog(title="Import Test or Report", modal=True)
         downloads = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
         if downloads:
             fd.set_initial_folder(Gio.File.new_for_path(downloads))
-        txt = Gtk.FileFilter(name="TopCoding reports (*.txt)")
+        txt = Gtk.FileFilter(name="Tests and TopCoding reports (*.txt)")
         txt.add_pattern("*.txt")
         txt.add_pattern("*.TXT")
         filters = Gio.ListStore.new(Gtk.FileFilter)
@@ -343,19 +456,42 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         fd.open(self, None, done)
 
     def import_file(self, gfile, chapter=None):
-        """Read the file, then ask what to do with it: its chapter (unless it is imported
-        for one: chapter, as in choose_file), or whether to replace the report it is
-        another download of. Nothing is written before that."""
+        """Read the file and tell its kind (R37, I1), then ask what to do with it. A report:
+        its chapter (unless it is imported for one: chapter, as in choose_file), or whether
+        to replace the report it is another download of; nothing is written before that. A
+        test is imported (or replaces its earlier version, if you say so), then linked."""
         path = gfile.get_path()
         if path is None:  # not a file on this computer (CR27)
             self.toast(f"{gfile.get_basename() or gfile.get_uri()} isn't on this computer, so it can't be imported")
             return
         path = Path(path)
-        WORKER.run(lambda root=assessments_root(), notes=notes_root(): _prepare(path, root, notes, chapter),
-                   done=self._ask_import, failed=lambda e: self._import_failed(path, e))
+        WORKER.run(lambda root=assessments_root(), tests=custom_tests_root(), notes=notes_root():
+                   _prepare(path.name, root, tests, notes, chapter, path=path),
+                   done=self._ask_import, failed=lambda e: self._import_failed(path.name, e))
+
+    def paste(self):
+        """Paste Test or Results: the clipboard's text, imported as a file is (R37, I8)."""
+        ref = weakref.ref(self)  # (not the window itself: the clipboard may answer after it closed)
+        self.get_clipboard().read_text_async(None, lambda cb, result: _pasted(ref, cb, result))
+
+    def import_text(self, text):
+        if self.released:
+            return
+        if not (text or "").strip():
+            self.toast("The clipboard has no text to import")
+            return
+        WORKER.run(lambda root=assessments_root(), tests=custom_tests_root(), notes=notes_root():
+                   _prepare(PASTED, root, tests, notes, text=text),
+                   done=self._ask_import, failed=lambda e: self._import_failed(PASTED, e))
 
     def _ask_import(self, imp):
         if self.released:
+            return
+        if isinstance(imp, custom_tests.Found):
+            self._explain(imp)
+            return
+        if isinstance(imp, TestImport):
+            self._ask_test(imp)
             return
         if imp.duplicate is not None:
             self._ask_replace(imp)
@@ -373,9 +509,9 @@ class AssessmentsWindow(Adw.ApplicationWindow):
 
     def _import(self, imp, chapter):
         link = store.link_for(chapter.path, notes_root()) if chapter is not None else None
-        WORKER.run(lambda root=assessments_root(): store.import_report(root, imp.data, imp.report, imp.path.name, link),
+        WORKER.run(lambda root=assessments_root(): store.import_report(root, imp.data, imp.report, imp.name, link),
                    done=lambda a: self._imported(a, chapter, f"Imported “{a.report.title}”"),
-                   failed=lambda e: self._import_failed(imp.path, e))
+                   failed=lambda e: self._import_failed(imp.name, e))
 
     def _ask_replace(self, imp):
         old, new = imp.duplicate.report, imp.report
@@ -407,7 +543,7 @@ class AssessmentsWindow(Adw.ApplicationWindow):
                    done=lambda t: self._imported(*t, f"Replaced “{t[0].report.title}”"
                                                  + (": its scores and feedback are in" if t[0].report.graded and
                                                     not imp.duplicate.report.graded else "")),
-                   failed=lambda e: self._import_failed(imp.path, e))
+                   failed=lambda e: self._import_failed(imp.name, e))
 
     def _imported(self, assessment, chapter, message):
         if self.released:
@@ -420,23 +556,90 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         else:
             self.open_assessment(assessment, chapter)
 
-    def _import_failed(self, path, error):
+    def _import_failed(self, name, error):
+        """name: the file's name, or PASTED."""
         if self.released:
             return
+        heading, end = "Couldn't Import the File", " Nothing was imported."
         if isinstance(error, OSError):
-            body = f"{path.name} can't be read: {error.strerror or error}."
-        else:  # assessment_txt.ReportError: says where in the file
-            body = f"{path.name}: {error}."
-        dlg = Adw.AlertDialog(heading="Couldn't Import the Report", body=body + " Nothing was imported.")
+            body = f"{name} can't be read: {error.strerror or error}."
+        elif isinstance(error, custom_tests.InProgress):
+            heading, body, end = "Couldn't Replace the Test", f"{error}.", " Nothing was replaced."
+        else:  # custom_test_txt.TestFileError, assessment_txt.ReportError: says where in the file
+            body = f"{name}: {error}."
+            if isinstance(error, ReportError):
+                heading = "Couldn't Import the Report"
+        dlg = Adw.AlertDialog(heading=heading, body=body + end)
         dlg.add_response("ok", "OK")
         dlg.present(self)
+
+    def _explain(self, found):
+        """An answers or results file was imported: say what it is for."""
+        title = found.doc.title
+        if found.kind == "answers":
+            heading = "This Is an Attempt's Answers"
+            body = (f"This file holds the answers of an attempt at “{title}”, exported to be rated. Give it to the "
+                    "rater skill in Claude, then import the results file it returns.")
+        else:
+            heading = "Results Can't Be Imported Yet"
+            body = (f"This file holds the rated results of an attempt at “{title}”. This version of Notterizmus can't "
+                    "import results yet: they come with taking tests in the app.")
+        dlg = Adw.AlertDialog(heading=heading, body=body + " Nothing was imported.")
+        dlg.add_response("ok", "OK")
+        dlg.present(self)
+
+    def _ask_test(self, imp):
+        title = imp.test.title
+        if imp.duplicate is not None and imp.identical:
+            self.toast(f"“{title}” is already imported")
+            self.open_test(imp.duplicate, *imp.found)
+            return
+        if imp.duplicate is None:
+            WORKER.run(lambda root=custom_tests_root(): custom_tests.import_test(root, imp.data, imp.test, imp.name),
+                       done=lambda t: self._test_imported(t, imp),
+                       failed=lambda e: self._import_failed(imp.name, e))
+            return
+        body = f"“{imp.duplicate.title}” is already imported, and this file is a changed version of it."
+        dlg = Adw.AlertDialog(heading="Test Already Imported")
+        if imp.duplicate.has_draft:
+            dlg.set_body(body + " It has an attempt in progress: finish or discard it, then import the file again.")
+            dlg.add_response("cancel", "OK")
+        else:
+            dlg.set_body(body + " Replace puts this version in its place. Its link stays, and the earlier version "
+                                "is kept, with the attempts taken on it.")
+            dlg.add_response("cancel", "Cancel")
+            dlg.add_response("replace", "Replace")
+            dlg.set_response_appearance("replace", Adw.ResponseAppearance.SUGGESTED)
+        dlg.set_default_response("cancel")
+        dlg.set_close_response("cancel")
+        dlg.connect("response", lambda _d, response: response == "replace" and self._replace_test(imp))
+        dlg.present(self)
+
+    def _replace_test(self, imp):
+        WORKER.run(lambda notes=notes_root(): _test_replaced(imp, notes),
+                   done=lambda found: self._test_replaced(*found),
+                   failed=lambda e: self._import_failed(imp.name, e))
+
+    def _test_replaced(self, test, book, chapters):
+        if self.released:
+            return
+        self.toast(f"Replaced “{test.title}”")
+        self.open_test(test, book, chapters)
+
+    def _test_imported(self, test, imp):
+        """A new test is in: show it, and ask what it goes with (R37, I3)."""
+        if self.released:
+            return
+        self.toast(f"Imported “{test.title}”")
+        self.open_test(test, None, [])
+        self._ask_link(self.test_page, imp.books, imp.book, imp.chapters, after_import=True)
 
     def drop_files(self, files):
         """Files dropped on the window: the first is imported."""
         if not files:
             return False
         if len(files) > 1:
-            self.toast("One report at a time: importing the first")
+            self.toast("One file at a time: importing the first")
         self.import_file(files[0])
         return True
 
@@ -515,6 +718,9 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         if self.page is not None:
             self.page.release()
             self.page = None
+        if self.test_page is not None:
+            self.test_page.release()
+            self.test_page = None
         for obj, handler in self._handlers:
             obj.disconnect(handler)
         self._handlers = []
@@ -557,9 +763,12 @@ def chapter_dialog(parent, heading, body, books, selected, apply_label, on_apply
 
 # -- jobs for the worker's thread (no GTK) -------------------------------------------------
 
-def _listing(root, notes):
+def _listing(root, tests_root, notes):
+    books = library.scan(notes)
     found, broken = store.list_all(root)
-    return store.resolve_links(found, library.scan(notes), notes), broken
+    tests, broken_tests = custom_tests.list_all(tests_root)
+    return (store.resolve_links(found, books, notes), broken, custom_tests.resolve_links(tests, books, notes),
+            broken_tests)
 
 
 def _one(folder, notes):
@@ -567,18 +776,46 @@ def _one(folder, notes):
     return a, store.resolve(a.chapter, library.scan(notes), notes)
 
 
-def _prepare(path, root, notes, chapter=None):
-    data, report = store.read_import(path)
-    found, _broken = store.list_all(root)
+def _prepare(name, root, tests_root, notes, chapter=None, path=None, text=None):
+    """What import_file() and import_text() ask about: an Import for a report, a
+    TestImport for a test, or the custom_tests.Found of an answers or results file."""
+    found = custom_tests.read_import(path) if path is not None else custom_tests.read_import_text(text)
+    if found.kind in ("answers", "results"):
+        return found
     books = library.scan(notes)
-    duplicate = store.find_duplicate(found, report)
-    offered = chapter if chapter is not None else store.suggest(report.title, books)
-    return Import(path, data, report, duplicate, books, offered, for_chapter=chapter is not None)
+    if found.kind == "report":
+        assessments, _broken = store.list_all(root)
+        duplicate = store.find_duplicate(assessments, found.doc)
+        offered = chapter if chapter is not None else store.suggest(found.doc.title, books)
+        return Import(name, found.data, found.doc, duplicate, books, offered, for_chapter=chapter is not None)
+    tests, _broken = custom_tests.list_all(tests_root)
+    duplicate = custom_tests.find_duplicate(tests, found.doc)
+    identical = duplicate is not None and custom_tests.is_identical(duplicate, found.data)
+    if chapter is not None:
+        book = next((b for b in books if any(library.same_file(c.path, chapter.path) for c in b.chapters)), None)
+        chapters = [c for c in book.chapters if library.same_file(c.path, chapter.path)] if book is not None else []
+    else:
+        book = custom_tests.suggest_book(found.doc.book, books)
+        chapters = custom_tests.suggest_chapters(found.doc.chapters, book)
+    resolved = custom_tests.resolve(duplicate.link, books, notes) if duplicate is not None else (None, [])
+    return TestImport(name if path is not None else "Pasted", found.data, found.doc, duplicate, identical, books,
+                      book, chapters, resolved)
 
 
 def _replaced(imp, notes):
-    a = store.replace_report(imp.duplicate, imp.data, imp.report, imp.path.name)
+    a = store.replace_report(imp.duplicate, imp.data, imp.report, imp.name)
     return a, store.resolve(a.chapter, library.scan(notes), notes)
+
+
+def _test_replaced(imp, notes):
+    t = custom_tests.replace_test(imp.duplicate, imp.data, imp.test, imp.name)
+    return (t, *custom_tests.resolve(t.link, library.scan(notes), notes))
+
+
+def _test_link(t, notes):
+    """(the books, the test's book and chapters) for Link to Book and Chapters…"""
+    books = library.scan(notes)
+    return (books, *custom_tests.resolve(t.link, books, notes))
 
 
 def _untrash(folder):
@@ -619,7 +856,24 @@ def _page_changed(nav, _pspec):
 def _row_activated(row):
     win = row.get_root()
     if isinstance(win, AssessmentsWindow):
-        win.open_assessment(row.assessment, row.chapter)
+        if isinstance(row, TestRow):
+            win.open_test_row(row)
+        else:
+            win.open_assessment(row.assessment, row.chapter)
+
+
+def _pasted(ref, clipboard, result):
+    try:
+        text, error = clipboard.read_text_finish(result), None
+    except GLib.Error as e:
+        text, error = None, e
+    win = ref()
+    if win is None or win.released:
+        return
+    if error is not None:
+        win.toast(f"Couldn't read the clipboard: {error.message}")
+    else:
+        win.import_text(text)
 
 
 def _dropped(target, value, _x, _y):
@@ -651,6 +905,24 @@ def _when(report):
 
 def _final(report):
     return f"{report.final_result}" + (f" ({report.final_percent}%)" if report.final_percent else "")
+
+
+def _test_subtitle(t, book, chapters):
+    """'Test · chapters 5, 6 · 4 questions · 15 min' (R37, I6)."""
+    parts = ["Test"]
+    if book is None and t.link is not None and t.link.book:
+        parts.append(f"its book “{t.link.book}” is gone")
+    elif chapters:
+        parts.append(custom_tests.describe_chapters(chapters))
+    f = t.facts
+    parts.append(f"{f.questions} question{'' if f.questions == 1 else 's'}")
+    if f.target is not None:
+        parts.append(ct.format_duration(f.target))
+    if t.attempts:
+        parts.append(f"{t.attempts} attempt{'s' if t.attempts != 1 else ''}")
+    if t.has_draft:
+        parts.append("in progress")
+    return " · ".join(parts)
 
 
 def _row_subtitle(a, chapter):

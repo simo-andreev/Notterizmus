@@ -6,6 +6,7 @@ import json
 import tomllib
 from pathlib import Path
 
+from .custom_test_txt import DEFAULT_SCORING, parse_choice_scoring
 from .paths import config_dir
 
 DEFAULTS = {
@@ -35,6 +36,11 @@ DEFAULTS = {
         "nested_indent": 4,  # extra columns per nested bullet level
     },
     "heading": {"trigger": "#"},
+    # Custom tests (R37, F7): how choice questions are scored when a test doesn't say, as a
+    # test file's "Choice scoring" field writes it. An attempt keeps the rule it started with.
+    "tests": {
+        "choice_scoring": str(DEFAULT_SCORING),
+    },
     "export": {
         # Wrap tree prefixes in <code>: TopCoding then shows them monospace (aligned)
         # but with an inline-code background. font-family styles are stripped on paste.
@@ -164,6 +170,10 @@ def _problem(data):
             return f"pages.{key} must be more than 0"
     if 2 * p["margin_mm"] >= min(p["width_mm"], p["height_mm"]):
         return "pages.margin_mm leaves no room for text on the page"
+    try:
+        parse_choice_scoring(data["tests"]["choice_scoring"])
+    except ValueError as e:
+        return f"tests.choice_scoring: {e}"
     numbered, seen = data["heading"]["trigger"], {}
     for name, spec in data["markers"].items():
         trigger = spec.get("trigger", "")
@@ -213,6 +223,10 @@ class Rules:
             fmt = levels[min(depth, len(levels) - 1)]
             parts.append(FORMATS.get(fmt, str)(num))
         return n["separator"].join(parts) + n["suffix"]
+
+    def choice_scoring(self):
+        """The default rule for custom tests' choice questions (custom_test_txt.ChoiceScoring)."""
+        return parse_choice_scoring(self.data["tests"]["choice_scoring"])
 
     def marker_symbol(self, name):
         m = self.data["markers"].get(name)
