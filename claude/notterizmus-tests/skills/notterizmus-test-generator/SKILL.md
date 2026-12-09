@@ -136,7 +136,7 @@ Chapters: <5 Replication; 6 Partitioning>
 Target time: <15 min>
 Yellow from: <12 min>
 Created: <date "+%Y-%m-%d %H:%M %:z">
-Generator: notterizmus-test-generator 0.1.0
+Generator: notterizmus-test-generator 0.2.0
 Sources: <notes: 05 Replication, 06 Partitioning>
 
 Instructions:

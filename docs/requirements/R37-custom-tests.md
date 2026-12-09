@@ -626,9 +626,19 @@ the rater skill.
 
 ### Phase 6: The rater skill (M; can start as soon as phase 1 is done)
 
-- [ ] `SKILL.md` (S7, S8): the calibration taken from topcoding-assessment-rater; the
-  `template`, `finalize` and `check --against` steps; the chat output.
-- [ ] Evals (S9), including the calibration on your graded TopCoding reports.
+- [x] `SKILL.md` (S7, S8): the calibration taken from topcoding-assessment-rater; the
+  `template`, `finalize` and `check --against` steps; the chat output. Done 2026-12-09,
+  plugin version 0.2.0. The bands are fractions of a question's points; a question
+  without key points has them listed from its sample answer first.
+- [x] Evals (S9), including the calibration on your graded TopCoding reports. Done
+  2026-12-09: `evals/evals.json` has five, and `evals/topcoding_to_answers.py` makes the
+  calibration's answers files. The golden and mini answers files rated to 7.1 / 12 and
+  6 / 7, and both passed `check --against`. Calibration on the three graded reports (49
+  questions, 23 answered), rated blind: 0.065 from TopCoding's scores on average over the
+  answered ones, slightly harsh (−0.04); the three largest gaps became rules in
+  `SKILL.md` (a list's sample items are examples; an exact mechanism needs no side
+  properties; one key point explained is 0.7). Rating twice in fresh conversations (eval
+  4) is yours to run with skill-creator.
 - [ ] Rebuild the plugin and install it again in both places.
 
 Done when the results for the golden answers file, and for one of your real attempts,

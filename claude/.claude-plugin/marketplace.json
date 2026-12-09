@@ -9,7 +9,7 @@
       "name": "notterizmus-tests",
       "description": "Write practice tests from your notes, and rate your attempts at them, in Notterizmus's custom test formats",
       "source": "./notterizmus-tests",
-      "version": "0.1.0"
+      "version": "0.2.0"
     }
   ]
 }

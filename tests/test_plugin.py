@@ -22,6 +22,7 @@ CLAUDE = ROOT / "claude"
 PLUGIN = CLAUDE / "notterizmus-tests"
 SKILLS = PLUGIN / "skills"
 GENERATOR = SKILLS / "notterizmus-test-generator"
+RATER = SKILLS / "notterizmus-test-rater"
 COPIES = {"references/format.md": ROOT / "docs" / "formats" / "custom-tests.md",
           "scripts/ntest.py": ROOT / "notterizmus" / "custom_test_txt.py"}
 
@@ -59,8 +60,8 @@ class PluginFilesTest(unittest.TestCase):
         self.assertEqual(entry["source"], "./notterizmus-tests")
         self.assertEqual(entry.get("version", plugin["version"]), plugin["version"])
 
-    def test_the_generator_is_there(self):
-        self.assertIn(GENERATOR, skills())
+    def test_the_generator_and_the_rater_are_there(self):
+        self.assertEqual(skills(), [GENERATOR, RATER])
 
     def test_each_skill_md_has_its_name_and_a_description(self):
         for skill in skills():
@@ -89,9 +90,23 @@ class PluginFilesTest(unittest.TestCase):
                 with self.subTest(skill=skill.name, path=path):
                     self.assertTrue((skill / path).is_file())
 
-    def test_the_generator_writes_the_plugin_version(self):
+    def test_each_skill_writes_the_plugin_version(self):
         version = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
-        self.assertIn(f"notterizmus-test-generator {version}", (GENERATOR / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn(f"Generator: notterizmus-test-generator {version}",
+                      (GENERATOR / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn(f"Rater: notterizmus-test-rater {version}", (RATER / "SKILL.md").read_text(encoding="utf-8"))
+
+    def test_the_raters_eval_files_pass_the_checker(self):
+        sys.path.insert(0, str(ROOT))
+        from notterizmus import custom_test_txt as ct
+        files = sorted((RATER / "evals" / "files").glob("*.txt"))
+        self.assertEqual(len(files), 3)
+        for f in files:
+            with self.subTest(f.name):
+                doc = ct.parse(f.read_bytes())
+                self.assertEqual(doc.kind, "answers")
+                stamp = doc.started.at.strftime("%Y-%m-%d %H%M")
+                self.assertEqual(f.name, f"{doc.title} - answers {stamp}.txt")
 
     def test_the_scripts_use_only_the_standard_library(self):
         for script in sorted(SKILLS.glob("*/scripts/*.py")):

@@ -193,13 +193,21 @@ and blank lines, and your own bullet markers.
 
 ## Practice tests with Claude
 
-The `notterizmus-tests` plugin in [`claude/`](claude/) gives Claude a skill,
-**notterizmus-test-generator**, that writes a timed practice test from your chapters, a
-topic or book chapter, attached text, or your weak spots in graded TopCoding reports. It
-asks how long you have, chooses the questions to fit, checks the file with the app's own
-reader, and saves it as `<Title> - test.txt` without showing you the questions. The app
-imports these tests (menu → **Import Test or Report…**), and times them from 1.13.0
-([R37](docs/requirements/R37-custom-tests.md)); the format is in
+The `notterizmus-tests` plugin in [`claude/`](claude/) gives Claude two skills:
+
+- **notterizmus-test-generator** writes a timed practice test from your chapters, a
+  topic or book chapter, attached text, or your weak spots in graded TopCoding reports.
+  It asks how long you have, chooses the questions to fit, checks the file with the
+  app's own reader, and saves it as `<Title> - test.txt` without showing you the
+  questions.
+- **notterizmus-test-rater** rates an attempt: give it the answers file from **Export
+  Answers…** (or paste what **Copy Answers** copied). It keeps the app's choice scores,
+  scores the open questions against their key points, with the bands of the TopCoding
+  rater calibrated on graded reports, and writes `<Title> - results <stamp>.txt`, with
+  feedback and what to learn, and shows a table of the scores.
+
+The app imports these tests (menu → **Import Test or Report…**), and times them from
+1.13.0 ([R37](docs/requirements/R37-custom-tests.md)); the format is in
 [docs/formats/custom-tests.md](docs/formats/custom-tests.md).
 
 **In Claude Code**, from this checkout:
@@ -214,18 +222,22 @@ claude plugin install notterizmus-tests@notterizmus
 
 Then ask, for example, "Make me a 15-minute test on my rate limiter chapter". It reads
 the notes folder itself (it never writes there) and saves the test in your Downloads
-folder. After the plugin changes, `claude plugin marketplace update notterizmus` and
+folder. For a rating, give it the answers file: "How did I do? ~/Свалени/<Title> -
+answers <stamp>.txt"; it saves the results beside it. After the plugin changes, `claude plugin marketplace update notterizmus` and
 `claude plugin update notterizmus-tests@notterizmus` take the new version.
 
 **In the Claude app**, run `scripts/build-plugin.sh`, then upload
-`dist/notterizmus-test-generator.zip` under Settings → Capabilities → Skills, with code
-execution turned on, so the skill can run its scripts. Attach the chapters' `.notz` files
-(or paste a chapter copied with Copy for TopCoding) and ask for a test; it offers the file
-to download.
+`dist/notterizmus-test-generator.zip` and `dist/notterizmus-test-rater.zip` under
+Settings → Capabilities → Skills, with code execution turned on, so the skills can run
+their scripts. Attach the chapters' `.notz` files (or paste a chapter copied with Copy for
+TopCoding) and ask for a test; attach or paste an attempt's answers for a rating. Each
+offers its file to download.
 
 `scripts/build-plugin.sh` also refreshes each skill's copies of the format doc and of
 `custom_test_txt.py` (as `ntest.py`); `tests/test_plugin.py` fails while a copy is out of
-date.
+date. Each skill's `evals/` (left out of the zips) has its eval prompts; the rater's
+`topcoding_to_answers.py` turns graded TopCoding reports into answers files without their
+scores, to check its calibration against TopCoding's grades.
 
 ## Development
 

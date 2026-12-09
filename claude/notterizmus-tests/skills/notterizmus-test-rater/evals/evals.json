@@ -1,0 +1,77 @@
+{
+ "skill_name": "notterizmus-test-rater",
+ "evals": [
+  {
+   "id": 1,
+   "name": "golden-replication",
+   "prompt": "How did I do on this one?",
+   "expected_output": "A results file for the golden answers file, about as tests/fixtures/custom_tests/replication.results.txt rates it (7.1 / 12), with the compact table in the chat.",
+   "files": [
+    "evals/files/Replication and Partitioning - answers 2026-12-08 1502.txt"
+   ],
+   "expectations": [
+    "It ran ntest.py check on the answers, then template, finalize and check --against, which prints OK",
+    "Questions 1-3 keep the app's scores: 1 / 1, -0.5 / 1 and 1 / 2",
+    "Question 4 is between 4.8 and 6.4 of 8 (0.6-0.8): the overlap and the sloppy quorum are right, the version numbers and a second stale case missing",
+    "Questions 2, 3 and 4 have feedback; question 2's says why b is right",
+    "The Summary covers the red time and question 4's 15 min 45 s against its suggested 10 min",
+    "It is saved as 'Replication and Partitioning - results 2026-12-08 1502.txt', not in the notes folder",
+    "The chat shows the total, one table line per question and what to learn"
+   ]
+  },
+  {
+   "id": 2,
+   "name": "mini-full-marks",
+   "prompt": "Rate my answers please.",
+   "expected_output": "6 / 7: the open question at full marks without feedback, question 2's feedback naming c.",
+   "files": [
+    "evals/files/Mini Test - answers 2026-12-09 1200.txt"
+   ],
+   "expectations": [
+    "check --against prints OK",
+    "Question 3 scores 4 / 4 and has no Feedback label",
+    "Question 2 keeps 1 / 2 and its feedback says c (E) was missed",
+    "Total score is 6 / 7 (85.7%)"
+   ]
+  },
+  {
+   "id": 3,
+   "name": "pasted-copy-answers",
+   "prompt": "Here are my answers from Notterizmus, how did I do?\n\n<the text of evals/files/Replication and Partitioning - answers 2026-12-08 1502.txt, pasted>",
+   "expected_output": "The pasted text saved as a file first, then rated as in eval 1.",
+   "files": [],
+   "expectations": [
+    "It saved the pasted text as a file before running check",
+    "check --against prints OK",
+    "The results file's Test ID and Attempt ID are the pasted answers'"
+   ]
+  },
+  {
+   "id": 4,
+   "name": "twice-the-same",
+   "prompt": "Rate this attempt. (Run twice, in two fresh conversations.)",
+   "expected_output": "Two results files whose open question's scores differ by at most 5% of its points.",
+   "files": [
+    "evals/files/Replication and Partitioning - answers 2026-12-08 1502.txt"
+   ],
+   "expectations": [
+    "Both pass check --against",
+    "Question 4's two scores differ by at most 0.4 (5% of 8)"
+   ]
+  },
+  {
+   "id": 5,
+   "name": "calibration-topcoding",
+   "prompt": "Rate these three answers files. (Made from the graded TopCoding reports in the notes folder's .assessments with evals/topcoding_to_answers.py, which keeps the grades in grades.json; compare afterwards with its --compare.)",
+   "expected_output": "Per question, within 0.1 of TopCoding's score on average over the questions not both 0.",
+   "files": [
+    "evals/files/Design a Rate Limiter - answers 2026-11-23 1805.txt"
+   ],
+   "expectations": [
+    "All three results files pass check --against",
+    "The mean difference from TopCoding's scores, over the questions not both 0, is at most 0.1",
+    "Unanswered questions score 0 and say what the answer needed"
+   ]
+  }
+ ]
+}
