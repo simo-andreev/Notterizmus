@@ -90,7 +90,7 @@ class AttemptPage(Adw.NavigationPage):
         attempt was started on it; attempt: the TestAttempt in progress, as read; number:
         its number among the attempts; chapters: the test's linked chapters (their language
         checks the open answers when the test doesn't name one)."""
-        super().__init__(title=test.title, tag="attempt")
+        super().__init__(title=test.title)  # (no tag, as for the test page)
         self.win, self.t, self.test, self.attempt = window, custom_test, test, attempt
         self.number = number
         self.questions = {q.number: q for q in test.questions}

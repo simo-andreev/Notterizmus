@@ -212,7 +212,8 @@ def build(rules=None):
             "and Assessments window, or Paste Test or Results in that window's menu for a test copied from a chat."),
           b("The app then asks which book and chapters the test goes with, offering the ones the test names; "
             "Skip links it to none. Link to Book and Chapters in the test's menu changes that later, and the "
-            "link follows its chapters when you rename or move them."),
+            "link follows its chapters when you rename or move them. Right-click a chapter in the chapter list "
+            "for Tests for This Chapter, the test linked to it last, or Import Test for This Chapter."),
           b("The test's page tells you what it is without showing the questions: how many of each kind, their "
             "points, the target time, and how choice questions are scored. Importing a changed version of the "
             "same test asks whether to replace it; the earlier version is kept."),

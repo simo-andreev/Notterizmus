@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 import weakref
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
@@ -739,11 +740,11 @@ class AssessmentsWindow(Adw.ApplicationWindow):
 
     # -- importing --------------------------------------------------------------------
 
-    def choose_file(self, chapter=None):
+    def choose_file(self, chapter=None, title=None):
         """Import…: pick a .txt file. chapter: the chapter it is imported for (its button
         or menu in the chapter list): a report then goes with it without asking, and a
-        test's link dialog offers it."""
-        fd = Gtk.FileDialog(title="Import Test or Report", modal=True)
+        test's link dialog offers it. title: the file dialog's, if not Import Test or Report."""
+        fd = Gtk.FileDialog(title=title or "Import Test or Report", modal=True)
         downloads = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
         if downloads:
             fd.set_initial_folder(Gio.File.new_for_path(downloads))
@@ -945,6 +946,24 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         self.open_test(f.test, *imp.resolved)
         if not self.test_page.t.has_draft:
             self.open_review(f.attempt)
+
+    def open_tests_for(self, chapter):
+        """Tests for This Chapter… (R37, U2): the newest test linked to the chapter (a
+        library.Chapter), else the list, saying so."""
+        WORKER.run(lambda tests=custom_tests_root(), notes=notes_root(): _newest_for(tests, notes, chapter.path),
+                   done=lambda found: self._tests_for(chapter, found),
+                   failed=lambda e: self.released or self.toast(
+                       f"Couldn't list the tests: {getattr(e, 'strerror', None) or e}"))
+
+    def _tests_for(self, chapter, found):
+        if self.released:
+            return
+        if found is not None:
+            self.open_test(*found)
+            return
+        if self.page is not None or self.test_page is not None:
+            self.nav.pop_to_tag("list")
+        self.toast(f"No test is linked to “{chapter.title or chapter.path.stem}” yet")
 
     def remove_results(self, path):
         """Remove Results (G6): the attempt's results to the Trash, with Undo; it is "not
@@ -1242,6 +1261,22 @@ def _write_text(path, text):
 
 def store_version(t, attempt):
     return custom_tests.test_version(t, attempt.test_sha256)
+
+
+def _newest_for(tests_root, notes, path):
+    """(test, book, chapters) of the test linked to the chapter at path that was imported
+    last, or None."""
+    tests, _broken = custom_tests.list_all(tests_root)
+    books = library.scan(notes)
+    found = []
+    for t in tests:
+        book, chapters = custom_tests.resolve(t.link, books, notes)
+        if any(library.same_file(c.path, path) for c in chapters):
+            found.append((t.imported or datetime.min.replace(tzinfo=timezone.utc), t, book, chapters))
+    if not found:
+        return None
+    _when, t, book, chapters = max(found, key=lambda f: f[0])
+    return t, book, chapters
 
 
 def _review(t, attempt):

@@ -35,7 +35,9 @@ class TestPage(Adw.NavigationPage):
         """test: a custom_tests.CustomTest; book and chapters: what its link found (None and
         [] for none); default_scoring: the app's rule (Rules.choice_scoring()), used when the
         test sets none."""
-        super().__init__(title=test.title, tag="test")
+        # No tag: a test page replaced by another (an import, Tests for This Chapter…) is
+        # still sliding out as the next is pushed, and a tag may be in the stack only once.
+        super().__init__(title=test.title)
         self.t, self.book, self.chapters = test, book, chapters
         self.attempts = []  # the finished attempts (custom_tests.TestAttempt), newest first
         self.released = False

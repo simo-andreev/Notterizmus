@@ -76,6 +76,7 @@ TopCoding (`app.topcoding.bg/assignments`).
 
 ## Practice tests
 - The **notterizmus-test-generator** skill, in the `notterizmus-tests` Claude plugin, writes a timed practice test from your chapters, a topic, attached text, or your weak spots, and checks it with the app's own reader.
+- A chapter's right-click menu in the chapter list has **Tests for This Chapter…**, which opens the test linked to it that was imported last (else the list, saying none is), and **Import Test for This Chapter…**, whose link dialog then offers that chapter. Both are in Search Commands too, for the open chapter.
 - Import it like a report: menu → **Import Test or Report…**, a drop on the Tests and Assessments window, or **Paste Test or Results** in that window's menu for a test copied from a chat. A file with a mistake is refused with the line and question at fault; an attempt's answers file is explained, not imported.
 - After importing, the app asks which book and which of its chapters the test goes with, offering the ones the test's `Book:` and `Chapters:` name; **Skip** leaves it unlinked. **Link to Book and Chapters…** in the test's menu changes the link later. It follows its chapters and its book when they're renamed, renumbered or moved; a test whose book is gone is listed under "Not attached" with the book's old name.
 - The test page shows what the test is without its questions: the book and chapters, the questions by kind with their points, the target time and when the clock turns yellow, how choice questions are scored, in words, and the instructions.

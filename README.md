@@ -123,7 +123,10 @@ words you wrote last time (or that you left it blank), but not the score. A repo
 downloaded before TopCoding graded it has no scores or feedback; import the graded
 download later and choose **Replace**: your drafts and attempts stay. The trash
 button on an assessment in the list moves it to the Trash, with **Undo**. Right-click
-a chapter in the list for **Practice Assessment** and **Import Assessment Report…**. The app reads only the downloaded file; it never
+a chapter in the list for **Practice Assessment** and **Import Assessment Report…**,
+and for its practice tests: **Tests for This Chapter…** (the test linked to it that
+was imported last) and **Import Test for This Chapter…**, both also in Search
+Commands for the open chapter. The app reads only the downloaded file; it never
 contacts TopCoding and doesn't grade your practice answers.
 
 **Practice tests.** Import a test made with Claude (see [Practice tests with

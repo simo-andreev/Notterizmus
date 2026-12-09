@@ -257,6 +257,8 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
                          ("rename", self.on_rename), ("versions", self.on_versions),
                          ("assessments", self.on_assessments),
                          ("import-assessment", lambda *_: self.assessments_window().choose_file()),
+                         ("tests-for-chapter", lambda *_: self._for_chapter(self.on_chapter_tests)),
+                         ("import-test-for-chapter", lambda *_: self._for_chapter(self.on_chapter_import_test)),
                          ("commands", self.on_commands),
                          ("find", lambda *_: self.on_find()), ("replace", lambda *_: self.on_find(replace=True)),
                          ("zoom-in", lambda *_: self.set_zoom(self._zoom + ZOOM_STEP)),
@@ -273,7 +275,9 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
                          ("chapter-down", lambda path: self.on_chapter_move(path, 1)),
                          ("chapter-trash", self.on_chapter_trash),
                          ("chapter-practice", self.on_chapter_practice),
-                         ("chapter-import", self.on_chapter_import)):
+                         ("chapter-import", self.on_chapter_import),
+                         ("chapter-tests", self.on_chapter_tests),
+                         ("chapter-import-test", self.on_chapter_import_test)):
             a = Gio.SimpleAction.new(name, GLib.VariantType.new("s"))
             a.connect("activate", lambda _a, p, f=cb: f(p.get_string()))
             self.add_action(a)
@@ -494,7 +498,28 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
             self.assessments_window().open_folder(folder)
 
     def on_chapter_import(self, path):
-        self.assessments_window().choose_file(library.Chapter(*library.parse_name(Path(path).stem), Path(path)))
+        self.assessments_window().choose_file(_chapter(path))
+
+    def on_chapter_tests(self, path):
+        """Tests for This Chapter… (R37, U2): the newest test linked to it, else the list."""
+        self.assessments_window().open_tests_for(_chapter(path))
+
+    def on_chapter_import_test(self, path):
+        """Import Test for This Chapter… (U2): the link dialog then offers the chapter."""
+        chapter = _chapter(path)
+        self.assessments_window().choose_file(chapter, title=f"Import Test for “{chapter.title or Path(path).stem}”")
+
+    def _for_chapter(self, run):
+        """Search Commands' Tests for This Chapter… and Import Test for This Chapter… (U3):
+        for the focused chapter row, else the open chapter."""
+        focus = self.get_focus()
+        target = self.sidebar.focused_target() if focus is not None and focus.is_ancestor(self.sidebar) else None
+        if target is not None and target[0] == "chapter":
+            run(str(target[1]))
+        elif not self.doc or self._is_guide() or not self.doc.path:
+            self.toast("Open a chapter of a book first")
+        else:
+            run(str(self.doc.path))
 
     def has_assessment(self, path):
         """Whether the chapter at path has an assessment (for its button and menu in the
@@ -534,6 +559,11 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
             if 0 < len(text) <= 100:
                 prefill = text
         self.findbar.open(replace=replace, prefill=prefill)
+
+
+def _chapter(path):
+    """The library.Chapter of the chapter file at path (its number and title from its name)."""
+    return library.Chapter(*library.parse_name(Path(path).stem), Path(path))
 
 
 def _key(path):

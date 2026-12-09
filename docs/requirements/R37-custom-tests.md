@@ -659,9 +659,14 @@ test page and in the list.
 
 ### Phase 8: The chapter list, commands and polish (S)
 
-- [ ] U2 and U3.
-- [ ] The docs (U4) complete, including PROJECT_CONTEXT.md.
-- [ ] Measure N5 with a 200-question test.
+- [x] U2 and U3. Done 2026-12-09: the chapter menu's two items have a section of their
+  own, above the assessment's; Search Commands runs them for the focused chapter row or
+  the open chapter. The test, attempt and review pages lost their navigation tags: one
+  replaced by another of its kind was refused while the first was sliding out.
+- [x] The docs (U4) complete, including PROJECT_CONTEXT.md.
+- [x] Measure N5 with a 200-question test. 2026-12-09, `tests/ui/measure_tests.py` on the
+  test display: Start Attempt until the page is shown 177 ms (200 ms settled), the test
+  page 67 ms, the next question 0.6 ms, a clock tick 0.1 ms (median; 0.2 ms at most).
 - [ ] Release 1.14.0 with phase 7, through the release gate. Plugin 1.0.
 
 ## Later

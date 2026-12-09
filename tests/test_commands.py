@@ -139,3 +139,12 @@ class TableTest(unittest.TestCase):
     def test_commands_are_found_by_action(self):
         self.assertEqual(command("win.find").title, "Find")
         self.assertEqual(command("ed.add", "next").key, "<Ctrl>Return")
+
+    def test_a_chapters_tests_are_commands_for_the_open_chapter(self):
+        """R37, U3: no key of their own; they need a chapter of a book."""
+        for action, title in (("win.tests-for-chapter", "Tests for This Chapter…"),
+                              ("win.import-test-for-chapter", "Import Test for This Chapter…")):
+            spec = command(action)
+            self.assertEqual((spec.title, spec.needs, spec.accels), (title, "book", ()))
+        found = search("test chapter", [Command(s.title, keywords=s.keywords, section=s.section) for s in COMMANDS])
+        self.assertEqual([c.title for c in found][:2], ["Tests for This Chapter…", "Import Test for This Chapter…"])
