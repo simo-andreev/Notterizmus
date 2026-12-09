@@ -138,7 +138,10 @@ Attempt** starts a real clock (no pause; it runs while the app is closed), shown
 time left, then time over, in green, yellow and red. The keys a–j (or 1–9, 0) pick or
 tick an option while you aren't typing an answer. **Finish Attempt** scores the
 choice questions and shows the review with the key, the explanations and each
-question's time; **Discard Attempt** in the menu drops one, with **Undo**.
+question's time; **Discard Attempt** in the menu drops one, with **Undo**. **Export
+Answers…** in the review's menu (or the save button on an attempt) saves the attempt
+as `<Title> - answers <YYYY-MM-DD HHMM>.txt` for Claude to rate, and **Copy Answers**
+puts the same text on the clipboard.
 
 **Spelling.** The language button in the header bar (e.g. `EN-US`) switches
 language or turns checking off. A new chapter picks its language from its text,
@@ -177,7 +180,7 @@ then the dictionary; on a misspelled word it lists fixes.
 |---|---|
 | Chapter notes, one autosaved JSON file per book + chapter | `<Documents>/Notterizmus/<Book>/<NN> <Title>.notz` — `<Documents>` is the localized XDG folder, e.g. `~/Документи` |
 | Formatting rules (optional) | `~/.config/notterizmus/rules.toml`, created from [`rules.example.toml`](notterizmus/rules.example.toml) by menu → **Edit Formatting Rules**; apply with **Reload Formatting Rules** |
-| Last open chapter, spelling choices, window size | `~/.local/state/notterizmus/state.json` (older versions kept it in `~/.config/notterizmus/`; that file is read once if the new one isn't there) |
+| Last open chapter, spelling choices, window size, the folder answers were last exported to | `~/.local/state/notterizmus/state.json` (older versions kept it in `~/.config/notterizmus/`; that file is read once if the new one isn't there) |
 | Getting Started practice copy, rewritten each time it's opened | `~/.local/share/notterizmus/Getting Started.notz` |
 | Earlier versions of each chapter (thinned with age; they go to the Trash with their chapter, or by **Delete Versions…** in Earlier Versions) | `~/.local/share/notterizmus/backups/<Book>/<NN> <Title>/` |
 | Warnings and errors (Earlier Versions or settings that couldn't be written, and the like) | The journal, as the app's standard error: `journalctl --user -g notterizmus`, or the terminal it was started from; `NOTTERIZMUS_DEBUG=1` logs more |

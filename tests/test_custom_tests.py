@@ -492,6 +492,46 @@ class AttemptTest(StoreTest):
         self.assertEqual((self.draft()["future"], self.draft()["answers"]["1"]["confidence"]), (1, "high"))
 
 
+class ExportTest(StoreTest):
+    """Export Answers (R37, E1–E3): an attempt written as an answers file."""
+
+    def golden_attempt(self):
+        """The attempt the golden answers file is of, as the app keeps it."""
+        golden = ct.parse((GOLDEN / "replication.answers.txt").read_bytes())
+        attempt = store.TestAttempt(
+            started=golden.started.at.astimezone(timezone.utc), finished=golden.finished.at.astimezone(timezone.utc),
+            scoring=str(golden.choice_scoring), test_sha256=hashlib.sha256(TEST).hexdigest(),
+            answers={q.number: store.TestAnswer(q.chosen if q.is_choice else None, q.answer or "")
+                     for q in golden.questions},
+            times={q.number: q.time_on_question for q in golden.questions},
+            scores={q.number: ct.format_number(q.score.got) for q in golden.questions if q.is_choice},
+            choice_score=str(golden.choice_score))
+        attempt.number = golden.attempt_number
+        return golden, attempt
+
+    def test_the_writer_reproduces_the_golden_answers_file(self):
+        golden, attempt = self.golden_attempt()
+        doc = store.answers_doc(ct.parse(TEST), attempt, exported=golden.exported.at, app="Notterizmus 1.13.0",
+                                tz=golden.started.at.tzinfo)
+        self.assertEqual(ct.write(doc).encode("utf-8"), (GOLDEN / "replication.answers.txt").read_bytes())
+
+    def test_an_unanswered_attempt_still_passes_the_checker(self):
+        t = self.add()
+        a = store.start_attempt(t, ct.DEFAULT_SCORING, now=NOW)
+        done = store.finish(t, a, store.read_test(t), now=NOW.replace(minute=3))
+        done.number = 1
+        text = ct.write(store.answers_doc(store.read_test(t), done, exported=NOW, app="Notterizmus"))
+        again = ct.parse(text.encode("utf-8"))
+        self.assertEqual((again.kind, again.choice_score, again.time_bracket), ("answers", ct.Score(0, 4), "green"))
+        self.assertEqual(again.questions[3].answer, None)
+
+    def test_the_file_name(self):
+        _golden, attempt = self.golden_attempt()
+        tz = attempt.started.astimezone(ct.parse_stamp("2026-12-08 15:02 +02:00").at.tzinfo).tzinfo
+        self.assertEqual(store.answers_name("Replication: and / Partitioning", attempt, tz),
+                         "Replication: and - Partitioning - answers 2026-12-08 1502.txt")
+
+
 class WordsTest(unittest.TestCase):
     """What the list and the test page say about a test (R37, A1 and I6)."""
 

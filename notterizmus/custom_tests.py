@@ -650,6 +650,39 @@ def list_attempts(t):
     return out[::-1]
 
 
+def answers_doc(test, attempt, exported, app, tz=None):
+    """A finished attempt as an answers file (custom_test_txt.Answers, E1), for the test it
+    was taken on; its dates in tz (None: this computer's time zone)."""
+    def stamp(when):
+        return ct.Stamp(when.astimezone(tz).replace(microsecond=0))
+
+    spent = attempt.time_spent()
+    questions = []
+    for q in test.questions:
+        answer = attempt.answer(q.number)
+        score = attempt.scores.get(q.number)
+        questions.append(replace(
+            q, time_on_question=attempt.times.get(q.number),
+            chosen=tuple(answer.chosen or ()) if q.is_choice else None,
+            answer=None if q.is_choice or not answer.text.strip() else answer.text,
+            score=ct.Score(ct.parse_number(score), q.points) if q.is_choice and score is not None else None))
+    return ct.Answers(
+        title=test.title, test_id=test.test_id, attempt_id=attempt.attempt_id, started=stamp(attempt.started),
+        finished=stamp(attempt.finished), time_spent=spent,
+        time_bracket=ct.bracket(spent, test.target_time, test.yellow_from), questions=questions,
+        attempt_number=attempt.number, language=test.language, book=test.book, chapters=list(test.chapters),
+        target_time=test.target_time, yellow_from=test.yellow_from, choice_scoring=attempt.rule(),
+        time_on_questions=attempt.time_on_questions() if attempt.times else None,
+        choice_score=ct.parse_score(attempt.choice_score, name="Choice score") if attempt.choice_score else None,
+        exported=stamp(exported), app=app, instructions=test.instructions)
+
+
+def answers_name(title, attempt, tz=None):
+    """'<Title> - answers <YYYY-MM-DD HHMM>.txt' (E1), by the attempt's start; only "/" is
+    replaced, as file names can't have it."""
+    return f"{title.replace('/', '-')} - answers {attempt.started.astimezone(tz):%Y-%m-%d %H%M}.txt"
+
+
 def test_version(t, sha256):
     """The test as it was when an attempt was taken: test.txt, or the version kept in
     versions/ by a Replace. Raises OSError or ValueError."""

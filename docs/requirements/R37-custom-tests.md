@@ -9,7 +9,8 @@ files in `tests/fixtures/custom_tests/`, and phase 1 (2026-12-09): the formats i
 made from one of your chapters. Phase 3 (2026-12-09): tests import, link to a book and
 its chapters, are listed in the window now named Tests and Assessments, and keep their
 links through renames. Phase 4 (2026-12-09): taking a test against the clock, the review,
-redo, discarding and resuming. Roadmap entry:
+redo, discarding and resuming. Phase 5's export and copy are done (2026-12-09); the
+1.13.0 release waits for your checks on the desktop. Roadmap entry:
 [ROADMAP.md → R37](../../ROADMAP.md#practicing-assessments).
 
 ## Summary
@@ -615,8 +616,8 @@ Done when you've taken a generated test against the clock on the desktop.
 
 ### Phase 5: Exporting answers (S)
 
-- [ ] Export Answers… and Copy Answers (E1–E4), with the last folder kept in `state.json`.
-- [ ] A unit test: the writer reproduces the golden answers file from its attempt. A UI
+- [x] Export Answers… and Copy Answers (E1–E4), with the last folder kept in `state.json`.
+- [x] A unit test: the writer reproduces the golden answers file from its attempt. A UI
   test: export and copy, and the result passes `check`.
 - [ ] Release 1.13.0 with phases 3–5, through the release gate.
 

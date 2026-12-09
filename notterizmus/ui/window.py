@@ -472,7 +472,8 @@ class Window(WindowSaving, WindowChapters, WindowDialogs, WindowZoom, WindowSizi
             self._assessments = AssessmentsWindow(self.get_application(), on_changed=self.refresh_linked,
                                                   on_closed=self._assessments_closed,
                                                   spell_on=self.lookup_action("spell").get_state().get_boolean(),
-                                                  spell_lang=self.state.get("spell_lang"), rules=self.rules)
+                                                  spell_lang=self.state.get("spell_lang"), rules=self.rules,
+                                                  state=self.state)
         self._assessments.present()
         return self._assessments
 

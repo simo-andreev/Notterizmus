@@ -110,6 +110,11 @@ class TestPage(Adw.NavigationPage):
             set_class(time, "result-score", bracket in BRACKET_CLASS)
             time.set_tooltip_text(f"Time spent{'' if bracket == 'none' else ', ' + bracket}")
             row.add_prefix(time)
+            export = Gtk.Button(icon_name="document-save-symbolic", tooltip_text="Export Answers…",
+                                valign=Gtk.Align.CENTER, css_classes=["flat"], action_name="win.export-answers",
+                                action_target=GLib.Variant.new_string(str(a.path)))
+            export.update_property([Gtk.AccessibleProperty.LABEL], [f"Export the answers of attempt {a.number}"])
+            row.add_suffix(export)
             trash = Gtk.Button(icon_name="user-trash-symbolic", tooltip_text="Move to Trash", valign=Gtk.Align.CENTER,
                                css_classes=["flat"], action_name="win.remove-attempt",
                                action_target=GLib.Variant.new_string(str(a.path)))

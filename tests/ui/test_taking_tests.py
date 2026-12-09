@@ -307,6 +307,48 @@ class TakingTestsTest(CustomTestsBase):
         self.assertEqual({n: a.get("chosen") or a.get("text") for n, a in d["answers"].items()},
                          {"1": ["b"], "3": ["b"], "4": "From the laptop."})
 
+    def test_export_and_copy_the_answers_of_a_finished_attempt(self):
+        """E1–E4: the file passes the checker, its folder is remembered, and the clipboard
+        has the same text; not while another attempt is in progress."""
+        from notterizmus import custom_test_txt as ct
+        from notterizmus.ui.assessments_window import AssessmentsWindow
+        asked = []
+        saved = AssessmentsWindow._choose_answers_file
+        AssessmentsWindow._choose_answers_file = lambda win, text, name: asked.append((text, name))
+        self.addCleanup(lambda: setattr(AssessmentsWindow, "_choose_answers_file", saved))
+        page = self.started()
+        self.answer_all(page)
+        self.later(60)
+        review = self.finished(page)
+        path = str(review.attempt.path)
+        self.aw.activate_action("win.export-answers", ui.GLib.Variant.new_string(path))
+        ui.wait_for(lambda: asked, "the save dialog")
+        text, name = asked[0]
+        local = START.astimezone()
+        self.assertEqual(name, f"Replication and Partitioning - answers {local:%Y-%m-%d %H%M}.txt")
+        answers = ct.parse(text.encode("utf-8"))
+        self.assertEqual((answers.kind, answers.attempt_id, answers.attempt_number, str(answers.choice_score)),
+                         ("answers", "2026-12-08T13:02:11Z", 1, "1.5 / 4"))
+        self.assertEqual([q.chosen for q in answers.questions[:3]], [("b",), ("a",), ("b",)])
+        target = Path(self.tmp.name) / "out" / name
+        target.parent.mkdir()
+        self.aw.write_answers(ui.Gio.File.new_for_path(str(target)), text)
+        ui.wait_for(target.exists, "the answers file")
+        idle()
+        self.assertEqual(target.read_text(encoding="utf-8"), text)
+        self.assertEqual(self.aw.state["answers_folder"], str(target.parent))
+        self.aw.activate_action("win.copy-answers", ui.GLib.Variant.new_string(path))
+        idle()
+        self.assertEqual(ui.clipboard("text/plain;charset=utf-8"), text)
+        self.aw.nav.pop_to_page(self.aw.test_page)
+        ui.wait_for(lambda: self.aw.review_page is None, "back on the test page")
+        self.aw.activate_action("win.start", None)
+        self.attempt()
+        asked.clear()
+        self.aw.export_answers(Path(path))
+        idle()
+        self.assertEqual(asked, [], "not while another attempt is in progress (E4)")
+
     def test_the_pages_are_freed_when_they_close(self):
         page = self.started()
         self.answer_all(page)

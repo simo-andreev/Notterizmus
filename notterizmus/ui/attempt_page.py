@@ -568,6 +568,13 @@ class ReviewPage(Adw.NavigationPage):
         header = Adw.HeaderBar()
         self.title = Adw.WindowTitle(title=test.title, subtitle=f"Attempt {attempt.number}" if attempt.number else "")
         header.set_title_widget(self.title)
+        if attempt.path is not None:
+            menu = Gio.Menu()
+            for label, action in (("Export Answers…", "win.export-answers"), ("Copy Answers", "win.copy-answers")):
+                item = Gio.MenuItem.new(label, None)
+                item.set_action_and_target_value(action, GLib.Variant.new_string(str(attempt.path)))
+                menu.append_item(item)
+            header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Menu"))
         tv.add_top_bar(header)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=18, margin_bottom=24,
                       margin_start=18, margin_end=18)

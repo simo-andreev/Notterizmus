@@ -20,10 +20,13 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from .. import assessments as store, custom_test_txt as ct, custom_tests, library
 from ..assessment_txt import Report, ReportError
+from .. import APP_NAME, VERSION
+from ..files import atomic_write
 from ..rules import Rules
+from ..state import load as load_state
 from ..spell import Speller
 from .assessment_page import PracticePage
-from .helpers import WORKER, assessments_root, custom_tests_root, notes_root, restore_from_trash, trash_path
+from .helpers import WORKER, assessments_root, custom_tests_root, notes_root, restore_from_trash, save_state, trash_path
 from . import attempt_page
 from .attempt_page import AttemptPage, ReviewPage
 from .test_page import TestPage, in_progress, link_dialog
@@ -80,12 +83,14 @@ PASTED = "The pasted text"
 class AssessmentsWindow(Adw.ApplicationWindow):
     __gtype_name__ = "NtzAssessmentsWindow"
 
-    def __init__(self, app, on_changed=None, on_closed=None, spell_on=True, spell_lang=None, rules=None):
+    def __init__(self, app, on_changed=None, on_closed=None, spell_on=True, spell_lang=None, rules=None,
+                 state=None):
         """on_changed() after an import or a changed link (the main window's chapter buttons
         and menus open an assessment's chapter); on_closed(window) once it is closed.
         spell_on: the main window's Check Spelling (set_spelling follows it); spell_lang: the
         language last chosen there, for a chapter whose language can't be told. rules: the
-        main window's Rules (the tests' default scoring rule)."""
+        main window's Rules (the tests' default scoring rule); state: its state.json
+        settings, where the folder answers were last exported to is kept."""
         super().__init__(application=app, title="Tests and Assessments", default_width=1040, default_height=780)
         self.set_size_request(400, 360)
         self.on_changed, self.on_closed = on_changed, on_closed
@@ -101,6 +106,7 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         self._waiting = []      # what the clock had to say while the window wasn't in front (C4)
         self.link_form = None   # the link dialog's book and chapters, while it is open
         self.rules = rules if rules is not None else Rules.load()
+        self.state = state if state is not None else load_state()
         self.released = False
         self._discard = False   # close without saving: the user said so, after a save failed
         self._groups = []       # the list page's groups, to take away on the next listing
@@ -192,6 +198,11 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         a = Gio.SimpleAction.new("remove-attempt", GLib.VariantType.new("s"))
         a.connect("activate", lambda _a, path: self.remove_attempt(Path(path.get_string())))
         self.add_action(a)
+        # A finished attempt's Export Answers… and Copy Answers (E1, E2)
+        for name, method in (("export-answers", self.export_answers), ("copy-answers", self.copy_answers)):
+            a = Gio.SimpleAction.new(name, GLib.VariantType.new("s"))
+            a.connect("activate", lambda _a, path, m=method: m(Path(path.get_string())))
+            self.add_action(a)
 
     @property
     def highlights(self):
@@ -580,6 +591,64 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         self.toast("Attempt discarded", "Undo", lambda: self._restore_file(draft, "the attempt"))
         self.refresh_test()
         self.update_actions()
+
+    def export_answers(self, path):
+        """Export Answers… (E1): the attempt in the file at path, as an answers file."""
+        self._answers(path, self._choose_answers_file)
+
+    def copy_answers(self, path):
+        """Copy Answers (E2): the same text on the clipboard, to paste into a chat."""
+        self._answers(path, self._copy_answers)
+
+    def _answers(self, path, then):
+        page = self.test_page
+        if page is None:
+            return
+        if page.t.has_draft:  # (E4, D5)
+            self.toast("Finish or discard the attempt in progress first")
+            return
+        WORKER.run(lambda t=page.t, now=attempt_page.NOW(): _answers_text(t, path, now),
+                   done=lambda r: self.released or then(*r),
+                   failed=lambda e: self.toast(f"Couldn't write the answers: {getattr(e, 'strerror', None) or e}"))
+
+    def _copy_answers(self, text, _name):
+        self.get_clipboard().set(text)
+        self.toast("Answers copied: paste them into a chat with Claude")
+
+    def _choose_answers_file(self, text, name):
+        fd = Gtk.FileDialog(title="Export Answers", modal=True, initial_name=name)
+        folder = self.state.get("answers_folder") or GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
+        if folder and Path(folder).is_dir():
+            fd.set_initial_folder(Gio.File.new_for_path(folder))
+
+        def done(dialog, res):
+            try:
+                gf = dialog.save_finish(res)
+            except GLib.Error:
+                return  # dismissed
+            if gf is not None and not self.released:
+                self.write_answers(gf, text)
+
+        fd.save(self, None, done)
+
+    def write_answers(self, gfile, text):
+        """Write the answers file the save dialog chose, and remember its folder."""
+        path = gfile.get_path()
+        if path is None:  # (CR27)
+            self.toast(f"{gfile.get_basename() or gfile.get_uri()} isn't on this computer, so the answers can't be "
+                       "saved there")
+            return
+        path = Path(path)
+        WORKER.run(lambda: _write_text(path, text), done=lambda _r: self._answers_written(path),
+                   failed=lambda e: self.released or self.toast(
+                       f"Couldn't save {path.name}: {getattr(e, 'strerror', None) or e}"))
+
+    def _answers_written(self, path):
+        if self.released:
+            return
+        self.state["answers_folder"] = str(path.parent)
+        save_state(self.state)
+        self.toast(f"Answers saved as {path.name}")
 
     def remove_attempt(self, path):
         """A finished attempt's trash button: its file to the Trash, with Undo."""
@@ -1054,6 +1123,21 @@ def _start(t, default_scoring):
     if attempt is None:
         return test, None, None, None
     return test, custom_tests.test_version(test, attempt.test_sha256), attempt, test.attempts + 1
+
+
+def _answers_text(t, path, now):
+    """(an attempt's answers file, its name) for Export Answers and Copy Answers."""
+    attempt = next((a for a in custom_tests.list_attempts(t) if a.path == path), None)
+    if attempt is None:
+        raise FileNotFoundError(f"the attempt {path.name} isn't there any more")
+    test = custom_tests.test_version(t, attempt.test_sha256)
+    doc = custom_tests.answers_doc(test, attempt, exported=now, app=f"{APP_NAME} {VERSION}")
+    return ct.write(doc), custom_tests.answers_name(test.title, attempt)
+
+
+def _write_text(path, text):
+    with atomic_write(path) as f:
+        f.write(text)
 
 
 def store_version(t, attempt):
