@@ -1,0 +1,134 @@
+Replication and Partitioning (answers)
+============================================================
+Format: notterizmus-answers/1
+Test ID: replication-and-partitioning-7f3c9a2e
+Attempt ID: 2026-12-08T13:02:11Z
+Attempt number: 2
+Language: en
+Book: Designing Data-Intensive Applications
+Chapters: 5 Replication; 6 Partitioning
+Target time: 15 min
+Yellow from: 12 min
+Choice scoring: right 2, wrong -1, floor -1
+Started: 2026-12-08 15:02:11 +02:00
+Finished: 2026-12-08 15:23:51 +02:00
+Time spent: 21 min 40 s
+Time bracket: red
+Time on questions: 20 min 25 s
+Choice score: 1.5 / 4
+Exported: 2026-12-08 15:25:02 +02:00
+App: Notterizmus 1.13.0
+
+Instructions:
+Answer from memory. Questions 1 and 2 have one right option; question 3
+can have several; question 4 wants a couple of paragraphs.
+
+Question 1
+------------------------------------------------------------
+Type: single
+Suggested time: 1 min 15 s
+Time on question: 1 min 12 s
+Topic: Replication lag
+Chapter: 5
+Prompt:
+A user updates their profile and reloads the page at once, but sees the
+old profile: the read went to a follower that lags behind. Which
+guarantee was missing?
+Options:
+a) Monotonic reads
+b) Read-after-write consistency
+c) Consistent prefix reads
+d) Eventual consistency
+Your choice: b
+Correct: b
+Score: 1 / 1
+Explanation:
+Read-after-write (read-your-writes) consistency promises that users see
+their own updates after a reload. Monotonic reads stop time going
+backwards between reads, consistent prefix reads keep causally related
+writes in order, and eventual consistency is what the system already had.
+
+Question 2
+------------------------------------------------------------
+Type: single
+Suggested time: 1 min 15 s
+Time on question: 58 s
+Topic: Failover
+Chapter: 5
+Prompt:
+In single-leader replication, what is the main risk of declaring the
+leader dead after too short a timeout?
+Options:
+a) Writes acknowledged by the old leader are always lost
+b) Needless failovers while the leader is only slow
+c) Followers stop accepting reads
+d) Clients must know every follower's address
+Your choice: a
+Correct: b
+Score: -0.5 / 1
+Explanation:
+A load spike or a network glitch can delay the leader past a short
+timeout, and the failover then adds work just when the system is
+struggling. A failover can lose writes, but not always.
+
+Question 3
+------------------------------------------------------------
+Type: multiple
+Points: 2
+Suggested time: 2 min
+Time on question: 2 min 30 s
+Topic: Partitioning by hash of key
+Chapter: 6
+Prompt:
+Which statements about partitioning by hash of key are true? Select all
+that apply.
+Options:
+a) Range queries over the key stay efficient
+b) It spreads load more evenly than partitioning by key range
+c) A single very hot key can still overload one partition
+d) It only works with consistent hashing
+Your choices: b
+Correct: b, c
+Score: 1 / 2
+Explanation:
+Hashing scatters neighbouring keys, so a range query must ask every
+partition (a is false), but it evens out the load (b). Every request for
+one key still goes to one partition (c). Consistent hashing is one way to
+choose partition boundaries, not a requirement (d is false).
+
+Question 4
+------------------------------------------------------------
+Type: open
+Points: 8
+Suggested time: 10 min
+Time on question: 15 min 45 s
+Topic: Quorums
+Chapter: 5
+Prompt:
+In a leaderless store with n replicas, explain why reads and writes
+with w + r > n usually return the latest value, and name two cases
+where they can still return a stale one.
+Your answer:
+A write goes to all n replicas and counts once w of them confirm it,
+and a read asks r of them. If w + r > n, the nodes read and the nodes
+written must share at least one, so one of the replies has the latest
+value.
+It can still be stale with a sloppy quorum: during a network problem
+the writes go to other nodes, outside the usual n, so the read may not
+overlap them.
+Sample answer:
+A write is sent to all n replicas and succeeds once w acknowledge it; a
+read asks r replicas. With w + r > n the two sets must overlap, so at
+least one replica that answers the read has the latest write, and the
+version numbers tell the reader which value is newest.
+Stale values are still possible: with a sloppy quorum the w writes may
+land outside the usual n nodes; two concurrent writes may be ordered
+arbitrarily; a write that succeeded on fewer than w replicas isn't
+rolled back on the others; and a node holding the new value may fail and
+be restored from one holding an old value.
+Key points:
+- The read and write sets overlap when w + r > n
+- Version numbers let the reader pick the newest value
+- A stale case: sloppy quorums (hinted handoff)
+- A stale case: concurrent writes, or a write that partly failed
+- A stale case: a replica restored from stale data

@@ -1,0 +1,733 @@
+{
+ "cases": [
+  {
+   "file": "empty.txt",
+   "line": null,
+   "question": null,
+   "reason": "the file is empty",
+   "message": "The file is empty"
+  },
+  {
+   "file": "binary.txt",
+   "line": null,
+   "question": null,
+   "reason": "this is a binary file, not a Notterizmus test file",
+   "message": "This is a binary file, not a Notterizmus test file"
+  },
+  {
+   "file": "not-utf8.txt",
+   "line": 11,
+   "question": null,
+   "reason": "this isn't UTF-8 text; save the file as UTF-8",
+   "message": "Line 11: this isn't UTF-8 text; save the file as UTF-8"
+  },
+  {
+   "file": "title-no-rule.txt",
+   "line": 2,
+   "question": null,
+   "reason": "this doesn't look like a Notterizmus test file: its first line should be the title, underlined with a line of “=”",
+   "message": "Line 2: this doesn't look like a Notterizmus test file: its first line should be the title, underlined with a line of “=”"
+  },
+  {
+   "file": "title-short-rule.txt",
+   "line": 2,
+   "question": null,
+   "reason": "the title's underline has 9 “=”; it needs at least 10",
+   "message": "Line 2: the title's underline has 9 “=”; it needs at least 10"
+  },
+  {
+   "file": "title-too-long.txt",
+   "line": 1,
+   "question": null,
+   "reason": "the title is 201 characters long; it can have at most 200",
+   "message": "Line 1: the title is 201 characters long; it can have at most 200"
+  },
+  {
+   "file": "format-missing.txt",
+   "line": 3,
+   "question": null,
+   "reason": "the line after the title's underline should give the format, such as “Format: notterizmus-test/1”; this isn't a Notterizmus test file",
+   "message": "Line 3: the line after the title's underline should give the format, such as “Format: notterizmus-test/1”; this isn't a Notterizmus test file"
+  },
+  {
+   "file": "format-not-first.txt",
+   "line": 3,
+   "question": null,
+   "reason": "the header should start with “Format:”, not “Test ID:”",
+   "message": "Line 3: the header should start with “Format:”, not “Test ID:”"
+  },
+  {
+   "file": "format-unknown.txt",
+   "line": 3,
+   "question": null,
+   "reason": "“notterizmus-quiz/1” isn't a format Notterizmus reads: it reads notterizmus-test/1, notterizmus-answers/1 and notterizmus-results/1",
+   "message": "Line 3: “notterizmus-quiz/1” isn't a format Notterizmus reads: it reads notterizmus-test/1, notterizmus-answers/1 and notterizmus-results/1"
+  },
+  {
+   "file": "format-newer.txt",
+   "line": null,
+   "question": null,
+   "reason": "this file was made by a newer version (notterizmus-test/2); update Notterizmus to import it",
+   "message": "This file was made by a newer version (notterizmus-test/2); update Notterizmus to import it"
+  },
+  {
+   "file": "header-not-a-field.txt",
+   "line": 5,
+   "question": null,
+   "reason": "“Target time 5 min” should be a “Name: value” line of the header",
+   "message": "Line 5: “Target time 5 min” should be a “Name: value” line of the header"
+  },
+  {
+   "file": "header-no-blank-line.txt",
+   "line": 6,
+   "question": null,
+   "reason": "the header needs a blank line after it, before “Question 1”",
+   "message": "Line 6: the header needs a blank line after it, before “Question 1”"
+  },
+  {
+   "file": "header-empty-value.txt",
+   "line": 5,
+   "question": null,
+   "reason": "“Target time:” has no value",
+   "message": "Line 5: “Target time:” has no value"
+  },
+  {
+   "file": "header-field-twice.txt",
+   "line": 6,
+   "question": null,
+   "reason": "“Target time:” appears twice",
+   "message": "Line 6: “Target time:” appears twice"
+  },
+  {
+   "file": "preamble-text.txt",
+   "line": 7,
+   "question": null,
+   "reason": "“Answer quickly.” isn't in a block: before the questions, a test file can have only “Instructions:”",
+   "message": "Line 7: “Answer quickly.” isn't in a block: before the questions, a test file can have only “Instructions:”"
+  },
+  {
+   "file": "preamble-wrong-block.txt",
+   "line": 7,
+   "question": null,
+   "reason": "a test file can't have “Summary:”; before the questions, it can have only “Instructions:”",
+   "message": "Line 7: a test file can't have “Summary:”; before the questions, it can have only “Instructions:”"
+  },
+  {
+   "file": "preamble-twice.txt",
+   "line": 10,
+   "question": null,
+   "reason": "“Instructions:” appears twice",
+   "message": "Line 10: “Instructions:” appears twice"
+  },
+  {
+   "file": "no-questions.txt",
+   "line": null,
+   "question": null,
+   "reason": "the file has no questions: none starts with “Question 1” underlined with a line of “-”",
+   "message": "The file has no questions: none starts with “Question 1” underlined with a line of “-”"
+  },
+  {
+   "file": "question-first-not-1.txt",
+   "line": 7,
+   "question": null,
+   "reason": "the first question should be “Question 1”, not “Question 2”",
+   "message": "Line 7: the first question should be “Question 1”, not “Question 2”"
+  },
+  {
+   "file": "question-missing.txt",
+   "line": 17,
+   "question": null,
+   "reason": "question 2 is missing: question 3 comes after question 1",
+   "message": "Line 17: question 2 is missing: question 3 comes after question 1"
+  },
+  {
+   "file": "question-repeated.txt",
+   "line": 29,
+   "question": null,
+   "reason": "question 2 appears twice: this one should be question 3",
+   "message": "Line 29: question 2 appears twice: this one should be question 3"
+  },
+  {
+   "file": "question-no-rule.txt",
+   "line": 17,
+   "question": 1,
+   "reason": "“Question 2” isn't underlined with a line of “-”, so it doesn't start a question",
+   "message": "Line 17, question 1: “Question 2” isn't underlined with a line of “-”, so it doesn't start a question"
+  },
+  {
+   "file": "question-heading-with-text.txt",
+   "line": 7,
+   "question": null,
+   "reason": "a question starts with “Question 1” alone on its line, not “Question 1: Letters”",
+   "message": "Line 7: a question starts with “Question 1” alone on its line, not “Question 1: Letters”"
+  },
+  {
+   "file": "text-after-field.txt",
+   "line": 16,
+   "question": 1,
+   "reason": "“It is B.” isn't in a block: text goes under a label, such as “Explanation:”",
+   "message": "Line 16, question 1: “It is B.” isn't in a block: text goes under a label, such as “Explanation:”"
+  },
+  {
+   "file": "text-before-block.txt",
+   "line": 10,
+   "question": 1,
+   "reason": "“Pick one.” is neither a “Name: value” field nor a label such as “Prompt:”",
+   "message": "Line 10, question 1: “Pick one.” is neither a “Name: value” field nor a label such as “Prompt:”"
+  },
+  {
+   "file": "unknown-label.txt",
+   "line": 10,
+   "question": 1,
+   "reason": "“Hint:” isn't a label of a test question: they are “Prompt:”, “Options:”, “Explanation:”, “Sample answer:” and “Key points:”",
+   "message": "Line 10, question 1: “Hint:” isn't a label of a test question: they are “Prompt:”, “Options:”, “Explanation:”, “Sample answer:” and “Key points:”"
+  },
+  {
+   "file": "part-twice.txt",
+   "line": 12,
+   "question": 1,
+   "reason": "“Prompt:” appears twice",
+   "message": "Line 12, question 1: “Prompt:” appears twice"
+  },
+  {
+   "file": "label-with-text.txt",
+   "line": 10,
+   "question": 1,
+   "reason": "“Prompt:” is a label: put its text on the lines below it",
+   "message": "Line 10, question 1: “Prompt:” is a label: put its text on the lines below it"
+  },
+  {
+   "file": "block-no-text.txt",
+   "line": 10,
+   "question": 1,
+   "reason": "“Prompt:” has no text",
+   "message": "Line 10, question 1: “Prompt:” has no text"
+  },
+  {
+   "file": "unescaped-structure.txt",
+   "line": 16,
+   "question": 1,
+   "reason": "“Correct:” appears twice; if the one on line 12 is text, write it as “\\Correct: a”",
+   "message": "Line 16, question 1: “Correct:” appears twice; if the one on line 12 is text, write it as “\\Correct: a”"
+  },
+  {
+   "file": "value-duration.txt",
+   "line": 5,
+   "question": null,
+   "reason": "“soon” isn't a duration such as “30 min” or “1 h 15 min”",
+   "message": "Line 5: “soon” isn't a duration such as “30 min” or “1 h 15 min”"
+  },
+  {
+   "file": "value-date.txt",
+   "line": 6,
+   "question": null,
+   "reason": "“yesterday” isn't a date and time such as “2026-12-08 15:02 +02:00”",
+   "message": "Line 6: “yesterday” isn't a date and time such as “2026-12-08 15:02 +02:00”"
+  },
+  {
+   "file": "value-date-needs-seconds.txt",
+   "line": 9,
+   "question": null,
+   "reason": "“Started:” needs seconds and an offset from UTC, such as “2026-12-08 15:02:11 +02:00”",
+   "message": "Line 9: “Started:” needs seconds and an offset from UTC, such as “2026-12-08 15:02:11 +02:00”"
+  },
+  {
+   "file": "value-test-id.txt",
+   "line": 4,
+   "question": null,
+   "reason": "“Mini Test!” isn't a test ID: use 3 to 80 lower-case letters, digits and “-”, such as “mini-test”",
+   "message": "Line 4: “Mini Test!” isn't a test ID: use 3 to 80 lower-case letters, digits and “-”, such as “mini-test”"
+  },
+  {
+   "file": "value-attempt-id.txt",
+   "line": 5,
+   "question": null,
+   "reason": "“2026-12-09 10:00” isn't an attempt ID such as “2026-12-08T13:02:11Z”",
+   "message": "Line 5: “2026-12-09 10:00” isn't an attempt ID such as “2026-12-08T13:02:11Z”"
+  },
+  {
+   "file": "value-number.txt",
+   "line": 20,
+   "question": 2,
+   "reason": "“two” isn't a number such as “2” or “1.5”",
+   "message": "Line 20, question 2: “two” isn't a number such as “2” or “1.5”"
+  },
+  {
+   "file": "value-number-decimals.txt",
+   "line": 20,
+   "question": 2,
+   "reason": "“1.125” has more than two decimals",
+   "message": "Line 20, question 2: “1.125” has more than two decimals"
+  },
+  {
+   "file": "value-score.txt",
+   "line": 17,
+   "question": 2,
+   "reason": "“1 of 2” isn't a score such as “1.5 / 2”",
+   "message": "Line 17, question 2: “1 of 2” isn't a score such as “1.5 / 2”"
+  },
+  {
+   "file": "value-score-percentage.txt",
+   "line": 17,
+   "question": 2,
+   "reason": "“1 / 2 (50.0%)” isn't a question's score: only the total has a percentage",
+   "message": "Line 17, question 2: “1 / 2 (50.0%)” isn't a question's score: only the total has a percentage"
+  },
+  {
+   "file": "value-choice-scoring-incomplete.txt",
+   "line": 6,
+   "question": null,
+   "reason": "“Choice scoring: right 2, wrong -1” needs all three settings, such as “right 2, wrong -1, floor -1”",
+   "message": "Line 6: “Choice scoring: right 2, wrong -1” needs all three settings, such as “right 2, wrong -1, floor -1”"
+  },
+  {
+   "file": "value-choice-scoring-right.txt",
+   "line": 6,
+   "question": null,
+   "reason": "“Choice scoring: right 0, wrong -1, floor -1”, but a right option must count more than 0, such as “right 2”",
+   "message": "Line 6: “Choice scoring: right 0, wrong -1, floor -1”, but a right option must count more than 0, such as “right 2”"
+  },
+  {
+   "file": "value-choice-scoring-wrong.txt",
+   "line": 6,
+   "question": null,
+   "reason": "“Choice scoring: right 2, wrong 1, floor -1”, but a wrong option must count 0 or less, such as “wrong -1”",
+   "message": "Line 6: “Choice scoring: right 2, wrong 1, floor -1”, but a wrong option must count 0 or less, such as “wrong -1”"
+  },
+  {
+   "file": "value-choice-scoring-floor.txt",
+   "line": 6,
+   "question": null,
+   "reason": "“Choice scoring: right 2, wrong -1, floor 1”, but the floor must be 0 or less, or none, such as “floor -1”",
+   "message": "Line 6: “Choice scoring: right 2, wrong -1, floor 1”, but the floor must be 0 or less, or none, such as “floor -1”"
+  },
+  {
+   "file": "value-choice-scoring-twice.txt",
+   "line": 6,
+   "question": null,
+   "reason": "“Choice scoring: right 2, wrong -1, floor -1, right 1” gives “right” twice",
+   "message": "Line 6: “Choice scoring: right 2, wrong -1, floor -1, right 1” gives “right” twice"
+  },
+  {
+   "file": "value-letters.txt",
+   "line": 37,
+   "question": 2,
+   "reason": "“a and c” isn't a list of letters such as “a, c”",
+   "message": "Line 37, question 2: “a and c” isn't a list of letters such as “a, c”"
+  },
+  {
+   "file": "value-letters-repeated.txt",
+   "line": 27,
+   "question": 2,
+   "reason": "“a, c, a” names a twice",
+   "message": "Line 27, question 2: “a, c, a” names a twice"
+  },
+  {
+   "file": "value-language.txt",
+   "line": 5,
+   "question": null,
+   "reason": "“English” isn't a language tag such as “en” or “bg”",
+   "message": "Line 5: “English” isn't a language tag such as “en” or “bg”"
+  },
+  {
+   "file": "value-chapters.txt",
+   "line": 5,
+   "question": null,
+   "reason": "“Chapters:” has an empty item between two “;”",
+   "message": "Line 5: “Chapters:” has an empty item between two “;”"
+  },
+  {
+   "file": "value-time-bracket.txt",
+   "line": 12,
+   "question": null,
+   "reason": "“orange” isn't a time bracket: green, yellow, red or none",
+   "message": "Line 12: “orange” isn't a time bracket: green, yellow, red or none"
+  },
+  {
+   "file": "value-whole-number.txt",
+   "line": 6,
+   "question": null,
+   "reason": "“first” isn't a whole number",
+   "message": "Line 6: “first” isn't a whole number"
+  },
+  {
+   "file": "test-no-id.txt",
+   "line": 3,
+   "question": null,
+   "reason": "the header needs a “Test ID:”",
+   "message": "Line 3: the header needs a “Test ID:”"
+  },
+  {
+   "file": "test-yellow-without-target.txt",
+   "line": 5,
+   "question": null,
+   "reason": "“Yellow from:” needs a “Target time:”",
+   "message": "Line 5: “Yellow from:” needs a “Target time:”"
+  },
+  {
+   "file": "test-yellow-not-below-target.txt",
+   "line": 6,
+   "question": null,
+   "reason": "“Yellow from: 5 min” must be below the target time, 5 min",
+   "message": "Line 6: “Yellow from: 5 min” must be below the target time, 5 min"
+  },
+  {
+   "file": "test-target-time-zero.txt",
+   "line": 5,
+   "question": null,
+   "reason": "“Target time: 0 min” must be above 0",
+   "message": "Line 5: “Target time: 0 min” must be above 0"
+  },
+  {
+   "file": "test-no-type.txt",
+   "line": 7,
+   "question": 1,
+   "reason": "the question needs a “Type:”: single, multiple or open",
+   "message": "Line 7, question 1: the question needs a “Type:”: single, multiple or open"
+  },
+  {
+   "file": "test-type-unknown.txt",
+   "line": 9,
+   "question": 1,
+   "reason": "“choice” isn't a question type: single, multiple or open",
+   "message": "Line 9, question 1: “choice” isn't a question type: single, multiple or open"
+  },
+  {
+   "file": "test-points-zero.txt",
+   "line": 20,
+   "question": 2,
+   "reason": "“Points: 0” must be above 0",
+   "message": "Line 20, question 2: “Points: 0” must be above 0"
+  },
+  {
+   "file": "test-points-over-100.txt",
+   "line": 20,
+   "question": 2,
+   "reason": "“Points: 101” is more than 100, the most a question can have",
+   "message": "Line 20, question 2: “Points: 101” is more than 100, the most a question can have"
+  },
+  {
+   "file": "test-chapter-not-listed.txt",
+   "line": 11,
+   "question": 1,
+   "reason": "“Chapter: 7” isn't one of the header's chapters: 5 Replication; 6 Partitioning",
+   "message": "Line 11, question 1: “Chapter: 7” isn't one of the header's chapters: 5 Replication; 6 Partitioning"
+  },
+  {
+   "file": "test-no-prompt.txt",
+   "line": 7,
+   "question": 1,
+   "reason": "the question needs a “Prompt:”",
+   "message": "Line 7, question 1: the question needs a “Prompt:”"
+  },
+  {
+   "file": "test-no-options.txt",
+   "line": 7,
+   "question": 1,
+   "reason": "an a/b/c/d question needs “Options:”",
+   "message": "Line 7, question 1: an a/b/c/d question needs “Options:”"
+  },
+  {
+   "file": "test-one-option.txt",
+   "line": 12,
+   "question": 1,
+   "reason": "“Options:” has only 1 option; a question needs at least 2",
+   "message": "Line 12, question 1: “Options:” has only 1 option; a question needs at least 2"
+  },
+  {
+   "file": "test-eleven-options.txt",
+   "line": 23,
+   "question": 1,
+   "reason": "a question can have at most 10 options, a) to j)",
+   "message": "Line 23, question 1: a question can have at most 10 options, a) to j)"
+  },
+  {
+   "file": "test-options-out-of-order.txt",
+   "line": 14,
+   "question": 1,
+   "reason": "“c)” comes after “a)”: options are lettered in order, a), b), c)…",
+   "message": "Line 14, question 1: “c)” comes after “a)”: options are lettered in order, a), b), c)…"
+  },
+  {
+   "file": "test-option-twice.txt",
+   "line": 14,
+   "question": 1,
+   "reason": "options a) and b) are the same",
+   "message": "Line 14, question 1: options a) and b) are the same"
+  },
+  {
+   "file": "test-option-empty.txt",
+   "line": 14,
+   "question": 1,
+   "reason": "option b) has no text",
+   "message": "Line 14, question 1: option b) has no text"
+  },
+  {
+   "file": "test-options-on-open.txt",
+   "line": 35,
+   "question": 3,
+   "reason": "an open question can't have “Options:”",
+   "message": "Line 35, question 3: an open question can't have “Options:”"
+  },
+  {
+   "file": "test-sample-answer-on-choice.txt",
+   "line": 16,
+   "question": 1,
+   "reason": "an a/b/c/d question can't have “Sample answer:”",
+   "message": "Line 16, question 1: an a/b/c/d question can't have “Sample answer:”"
+  },
+  {
+   "file": "test-no-correct.txt",
+   "line": 7,
+   "question": 1,
+   "reason": "an a/b/c/d question needs “Correct:”, its right option",
+   "message": "Line 7, question 1: an a/b/c/d question needs “Correct:”, its right option"
+  },
+  {
+   "file": "test-correct-not-an-option.txt",
+   "line": 15,
+   "question": 1,
+   "reason": "“Correct: c”, but the options only go from a to b",
+   "message": "Line 15, question 1: “Correct: c”, but the options only go from a to b"
+  },
+  {
+   "file": "test-single-two-correct.txt",
+   "line": 15,
+   "question": 1,
+   "reason": "an a/b/c/d question has one right option, but “Correct: a, b” names 2",
+   "message": "Line 15, question 1: an a/b/c/d question has one right option, but “Correct: a, b” names 2"
+  },
+  {
+   "file": "test-multiple-none-correct.txt",
+   "line": 27,
+   "question": 2,
+   "reason": "“Correct: none”, but a multiple-choice question has at least one right option",
+   "message": "Line 27, question 2: “Correct: none”, but a multiple-choice question has at least one right option"
+  },
+  {
+   "file": "test-multiple-all-correct.txt",
+   "line": 27,
+   "question": 2,
+   "reason": "a multiple-choice question must leave at least one option wrong",
+   "message": "Line 27, question 2: a multiple-choice question must leave at least one option wrong"
+  },
+  {
+   "file": "test-no-sample-answer.txt",
+   "line": 29,
+   "question": 3,
+   "reason": "an open question needs a “Sample answer:”",
+   "message": "Line 29, question 3: an open question needs a “Sample answer:”"
+  },
+  {
+   "file": "test-key-point-line.txt",
+   "line": 39,
+   "question": 3,
+   "reason": "each key point is a line starting with “- ”, but “covers vowels” isn't",
+   "message": "Line 39, question 3: each key point is a line starting with “- ”, but “covers vowels” isn't"
+  },
+  {
+   "file": "answers-no-attempt-id.txt",
+   "line": 3,
+   "question": null,
+   "reason": "the header needs an “Attempt ID:”",
+   "message": "Line 3: the header needs an “Attempt ID:”"
+  },
+  {
+   "file": "answers-finished-before-started.txt",
+   "line": 10,
+   "question": null,
+   "reason": "“Finished:” is before “Started:”",
+   "message": "Line 10: “Finished:” is before “Started:”"
+  },
+  {
+   "file": "answers-time-spent.txt",
+   "line": 11,
+   "question": null,
+   "reason": "“Time spent: 5 min”, but “Started:” and “Finished:” are 4 min 30 s apart",
+   "message": "Line 11: “Time spent: 5 min”, but “Started:” and “Finished:” are 4 min 30 s apart"
+  },
+  {
+   "file": "answers-time-bracket.txt",
+   "line": 12,
+   "question": null,
+   "reason": "“Time bracket: green”, but 4 min 30 s against a 5 min target, yellow from 4 min, is yellow",
+   "message": "Line 12: “Time bracket: green”, but 4 min 30 s against a 5 min target, yellow from 4 min, is yellow"
+  },
+  {
+   "file": "answers-no-choice-scoring.txt",
+   "line": 3,
+   "question": null,
+   "reason": "the header needs “Choice scoring:”, because the test has choice questions",
+   "message": "Line 3: the header needs “Choice scoring:”, because the test has choice questions"
+  },
+  {
+   "file": "answers-choice-score.txt",
+   "line": 13,
+   "question": null,
+   "reason": "“Choice score: 3 / 3”, but the choice questions' scores add up to 2 / 3",
+   "message": "Line 13: “Choice score: 3 / 3”, but the choice questions' scores add up to 2 / 3"
+  },
+  {
+   "file": "answers-no-your-choice.txt",
+   "line": 15,
+   "question": 1,
+   "reason": "an a/b/c/d question needs “Your choice:”, a letter or none",
+   "message": "Line 15, question 1: an a/b/c/d question needs “Your choice:”, a letter or none"
+  },
+  {
+   "file": "answers-your-choice-on-multiple.txt",
+   "line": 37,
+   "question": 2,
+   "reason": "a multiple-choice question takes “Your choices:”, not “Your choice:”",
+   "message": "Line 37, question 2: a multiple-choice question takes “Your choices:”, not “Your choice:”"
+  },
+  {
+   "file": "answers-your-choice-not-an-option.txt",
+   "line": 23,
+   "question": 1,
+   "reason": "“Your choice: c”, but the options only go from a to b",
+   "message": "Line 23, question 1: “Your choice: c”, but the options only go from a to b"
+  },
+  {
+   "file": "answers-single-two-choices.txt",
+   "line": 23,
+   "question": 1,
+   "reason": "an a/b/c/d question takes one choice, but “Your choice: a, b” names 2",
+   "message": "Line 23, question 1: an a/b/c/d question takes one choice, but “Your choice: a, b” names 2"
+  },
+  {
+   "file": "answers-no-your-answer.txt",
+   "line": 41,
+   "question": 3,
+   "reason": "an open question needs “Your answer:”; a blank answer is “Your answer: none”",
+   "message": "Line 41, question 3: an open question needs “Your answer:”; a blank answer is “Your answer: none”"
+  },
+  {
+   "file": "answers-no-score.txt",
+   "line": 15,
+   "question": 1,
+   "reason": "an a/b/c/d question needs a “Score:”",
+   "message": "Line 15, question 1: an a/b/c/d question needs a “Score:”"
+  },
+  {
+   "file": "answers-score.txt",
+   "line": 39,
+   "question": 2,
+   "reason": "“Score: 2 / 2”, but “Your choices: a” scores 1 / 2 by the rule “right 2, wrong -1, floor -1”",
+   "message": "Line 39, question 2: “Score: 2 / 2”, but “Your choices: a” scores 1 / 2 by the rule “right 2, wrong -1, floor -1”"
+  },
+  {
+   "file": "answers-score-on-open.txt",
+   "line": 49,
+   "question": 3,
+   "reason": "an open question has no “Score:” in an answers file; the rater scores it",
+   "message": "Line 49, question 3: an open question has no “Score:” in an answers file; the rater scores it"
+  },
+  {
+   "file": "results-no-total.txt",
+   "line": 3,
+   "question": null,
+   "reason": "the header needs a “Total score:”",
+   "message": "Line 3: the header needs a “Total score:”"
+  },
+  {
+   "file": "results-total.txt",
+   "line": 6,
+   "question": null,
+   "reason": "“Total score: 7 / 7 (100.0%)”, but the questions' scores add up to 6 / 7 (85.7%)",
+   "message": "Line 6: “Total score: 7 / 7 (100.0%)”, but the questions' scores add up to 6 / 7 (85.7%)"
+  },
+  {
+   "file": "results-percentage.txt",
+   "line": 6,
+   "question": null,
+   "reason": "“Total score: 6 / 7 (85.0%)”, but 6 / 7 is 85.7%",
+   "message": "Line 6: “Total score: 6 / 7 (85.0%)”, but 6 / 7 is 85.7%"
+  },
+  {
+   "file": "results-score-left-open.txt",
+   "line": 23,
+   "question": 3,
+   "reason": "“Score: ? / 4” is still the template's: give the question its score",
+   "message": "Line 23, question 3: “Score: ? / 4” is still the template's: give the question its score"
+  },
+  {
+   "file": "results-score-over-max.txt",
+   "line": 23,
+   "question": 3,
+   "reason": "“Score: 5 / 4” is above the question's 4 points",
+   "message": "Line 23, question 3: “Score: 5 / 4” is above the question's 4 points"
+  },
+  {
+   "file": "results-no-score.txt",
+   "line": 11,
+   "question": 1,
+   "reason": "the question needs a “Score:”",
+   "message": "Line 11, question 1: the question needs a “Score:”"
+  },
+  {
+   "file": "results-against-question-count.txt",
+   "line": null,
+   "question": null,
+   "reason": "the results have 2 questions, but the answers have 3",
+   "message": "The results have 2 questions, but the answers have 3",
+   "against": "mini.answers.txt"
+  },
+  {
+   "file": "results-against-test-id.txt",
+   "line": 4,
+   "question": null,
+   "reason": "these results are for the test “other-test”, but the answers are for “mini-test”",
+   "message": "Line 4: these results are for the test “other-test”, but the answers are for “mini-test”",
+   "against": "mini.answers.txt"
+  },
+  {
+   "file": "results-against-attempt-id.txt",
+   "line": 5,
+   "question": null,
+   "reason": "these results are for the attempt 2026-12-09T11:00:00Z, but the answers are for 2026-12-09T10:00:00Z",
+   "message": "Line 5: these results are for the attempt 2026-12-09T11:00:00Z, but the answers are for 2026-12-09T10:00:00Z",
+   "against": "mini.answers.txt"
+  },
+  {
+   "file": "results-against-points.txt",
+   "line": 23,
+   "question": 3,
+   "reason": "“Score: 2 / 2” is out of 2, but the question has 4 points",
+   "message": "Line 23, question 3: “Score: 2 / 2” is out of 2, but the question has 4 points",
+   "against": "mini.answers.txt"
+  },
+  {
+   "file": "results-against-choice-score.txt",
+   "line": 13,
+   "question": 1,
+   "reason": "the results give 0 / 1, but your choice b was right, which scores 1 / 1",
+   "message": "Line 13, question 1: the results give 0 / 1, but your choice b was right, which scores 1 / 1",
+   "against": "mini.answers.txt"
+  },
+  {
+   "file": "results-against-open-negative.txt",
+   "line": 23,
+   "question": 3,
+   "reason": "“Score: -1 / 4”, but an open question scores from 0 to its points",
+   "message": "Line 23, question 3: “Score: -1 / 4”, but an open question scores from 0 to its points",
+   "against": "mini.answers.txt"
+  }
+ ],
+ "made_by_the_test": [
+  {
+   "make": "mini.test.txt with “A, E, I, O or U.” added to question 3's sample answer until the file is larger than 5 MB (5 × 1024 × 1024 bytes)",
+   "line": null,
+   "question": null,
+   "reason": "the file is larger than 5 MB, too large for a Notterizmus test file",
+   "message": "The file is larger than 5 MB, too large for a Notterizmus test file"
+  },
+  {
+   "make": "mini.test.txt with its question 3 copied as questions 4 to 201, each after a blank line",
+   "line": 1811,
+   "question": null,
+   "reason": "a file can have at most 200 questions",
+   "message": "Line 1811: a file can have at most 200 questions"
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+Mini Test
+============================================================
+Format: notterizmus-test/1
+Test ID: mini-test
+Target time: 5 min
+
+Instructions:
+Answer quickly.

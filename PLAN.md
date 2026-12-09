@@ -41,10 +41,12 @@ TopCoding is tried in assignment 2522, chapter 999 only.
 | 8 | Distribution and reach | R25, R26, R22, R19, R17, R18, R21, R20 | L | |
 | 9 | Code health, no change in behaviour | RV25–RV33 | L | when convenient |
 | 10 | Review assistant | R31 | L | after its spike |
+| 11 | Custom tests | R37 (its own phases 0–8) | L | 1.13.0, 1.14.0 |
 
 Phases 1–5 come first because they fix what can lose notes, then what you asked for,
 then what the review found broken. Phase 8's order is fixed by its own dependencies
-(the new app ID before any store). Phases 6 and 8 can alternate.
+(the new app ID before any store). Phases 6 and 8 can alternate. Phase 11 (custom tests)
+comes next, before phases 4–10: decided 2026-12-09.
 
 ---
 
@@ -331,6 +333,19 @@ When convenient, a few at a time between features.
 
 - [ ] **R31** Spike on the answers from phase 0: provider, where the key is kept, what is
   sent, cost. Then the panel, with each suggestion accepted as its own undo step.
+
+## Phase 11: Custom tests (L)
+
+Added 2026-12-08. Decided 2026-12-09: it comes next, before phases 4–10, with the skills
+first (R37's phases 1 and 2). R37's phase 0 is done: the formats are agreed and their
+golden files written.
+
+- [ ] **R37** Custom tests, in the nine phases of
+  [docs/requirements/R37-custom-tests.md](docs/requirements/R37-custom-tests.md): the
+  golden files of the agreed formats
+  ([docs/formats/custom-tests.md](docs/formats/custom-tests.md)), then the format module
+  and checker, the generator skill, import and links, taking a test against the clock,
+  exporting answers, the rater skill, importing results, and the chapter list.
 
 ## Not planned
 

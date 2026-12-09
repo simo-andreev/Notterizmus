@@ -1,0 +1,52 @@
+Replication and Partitioning (results)
+============================================================
+Format: notterizmus-results/1
+Test ID: replication-and-partitioning-7f3c9a2e
+Attempt ID: 2026-12-08T13:02:11Z
+Total score: 7.1 / 12 (59.2%)
+Rated: 2026-12-08 15:40 +02:00
+Rater: notterizmus-test-rater 1.0
+
+Summary:
+Replication lag is solid. What cost points is the detail that decides
+correctness. A failover can lose acknowledged writes, but not always;
+the risk of a short timeout is failing over a leader that is only slow.
+In quorums, version numbers are what let a reader pick the newest value,
+and stale reads have several causes besides sloppy quorums: concurrent
+writes, writes that partly failed, replicas restored from old data. In
+partitioning, hashing evens out the load of key ranges but not of one
+hot key; review how a hot key is split by adding a random suffix.
+Time: 6 min 40 s over the 15-minute target; question 4 alone took
+15 min 45 s against its suggested 10. Outline an open answer in two
+lines before writing it out.
+
+Question 1
+------------------------------------------------------------
+Score: 1 / 1
+
+Question 2
+------------------------------------------------------------
+Score: -0.5 / 1
+Feedback:
+a is wrong: a failover can lose writes the old leader acknowledged, but
+not always. The risk of a short timeout is b: a load spike or a network
+glitch delays a healthy leader past it, and the needless failover adds
+work just when the system is struggling.
+
+Question 3
+------------------------------------------------------------
+Score: 1 / 2
+Feedback:
+b is right, but c was missed: hashing spreads keys evenly, yet every
+request for one very hot key (a celebrity's user ID) still goes to a
+single partition.
+
+Question 4
+------------------------------------------------------------
+Score: 5.6 / 8
+Feedback:
+The overlap argument is right and clearly put, and the sloppy quorum is
+a valid stale case. Missing: how the reader picks the newest value
+(version numbers), and the second stale case the question asked for,
+such as concurrent writes or a write that succeeded on fewer than w
+replicas.

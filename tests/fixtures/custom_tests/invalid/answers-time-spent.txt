@@ -1,0 +1,50 @@
+Mini Test (answers)
+============================================================
+Format: notterizmus-answers/1
+Test ID: mini-test
+Attempt ID: 2026-12-09T10:00:00Z
+Attempt number: 1
+Target time: 5 min
+Choice scoring: right 2, wrong -1, floor -1
+Started: 2026-12-09 12:00:00 +02:00
+Finished: 2026-12-09 12:04:30 +02:00
+Time spent: 5 min
+Time bracket: yellow
+Choice score: 2 / 3
+
+Question 1
+------------------------------------------------------------
+Type: single
+Prompt:
+Which letter comes second?
+Options:
+a) A
+b) B
+Your choice: b
+Correct: b
+Score: 1 / 1
+
+Question 2
+------------------------------------------------------------
+Type: multiple
+Points: 2
+Prompt:
+Which letters are vowels? Select all that apply.
+Options:
+a) A
+b) B
+c) E
+Your choices: a
+Correct: a, c
+Score: 1 / 2
+
+Question 3
+------------------------------------------------------------
+Type: open
+Points: 4
+Prompt:
+Name a vowel.
+Your answer:
+E
+Sample answer:
+A, E, I, O or U.
