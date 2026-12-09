@@ -1,3 +1,12 @@
+notterizmus (1.13.0) resolute; urgency=medium
+
+  * Practice tests written by Claude, taken against the clock, rated by
+    Claude.
+  * Open and import a chapter's tests from the chapter list.
+  * Show a second assessment opened while one is open.
+
+ -- Simo Andreev <simeon.zlatanov.andreev@pm.me>  Wed, 09 Dec 2026 14:01:18 +0200
+
 notterizmus (1.12.0) resolute; urgency=medium
 
   * Show line numbers that count printed lines, with Go to Line.

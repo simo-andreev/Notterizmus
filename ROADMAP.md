@@ -32,8 +32,12 @@ Sizes: **S** one focused change · **M** several changes across modules ·
 
 ## Where things stand
 
-As of 2026-11-27:
+As of 2026-12-09:
 
+- 1.13.0 was uploaded to the PPA on 2026-12-09: practice tests (R37), written by the
+  `notterizmus-tests` plugin for Claude, taken against the clock, exported for the
+  rater skill and its results imported back; a chapter's tests from the chapter list.
+  1.9.0 to 1.12.0 are in CHANGELOG.md.
 - 1.8.2 was uploaded to the PPA on 2026-11-27, for Ubuntu 26.04 only: data safety
   (phase 1 of PLAN.md): a banner and retries when a save fails, a question before
   closing with changes not saved, saving at logout and on signals, conflict copies,

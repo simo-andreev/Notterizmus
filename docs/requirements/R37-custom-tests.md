@@ -619,7 +619,8 @@ Done when you've taken a generated test against the clock on the desktop.
 - [x] Export Answers… and Copy Answers (E1–E4), with the last folder kept in `state.json`.
 - [x] A unit test: the writer reproduces the golden answers file from its attempt. A UI
   test: export and copy, and the result passes `check`.
-- [ ] Release 1.13.0 with phases 3–5, through the release gate.
+- [x] Release 1.13.0 with phases 3–5, through the release gate. Released on 2026-12-09
+  together with phases 6–8, as nothing had been released in between.
 
 Done when an exported file passes `ntest.py check`, and Claude reads it, with or without
 the rater skill.
@@ -667,7 +668,8 @@ test page and in the list.
 - [x] Measure N5 with a 200-question test. 2026-12-09, `tests/ui/measure_tests.py` on the
   test display: Start Attempt until the page is shown 177 ms (200 ms settled), the test
   page 67 ms, the next question 0.6 ms, a clock tick 0.1 ms (median; 0.2 ms at most).
-- [ ] Release 1.14.0 with phase 7, through the release gate. Plugin 1.0.
+- [x] Release 1.14.0 with phase 7, through the release gate. Went out as 1.13.0 on
+  2026-12-09 (above). Plugin 1.0: still 0.2.0, until a real attempt's rating is checked.
 
 ## Later
 

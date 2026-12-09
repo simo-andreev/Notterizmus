@@ -36,6 +36,18 @@
   <url type="homepage">https://launchpad.net/~simeonandreev/+archive/ubuntu/ppa-library</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.13.0" date="2026-12-09">
+      <description>
+        <p>Practice tests: take a test that Claude wrote for your chapters, against the clock, and have Claude rate it.</p>
+        <ul>
+          <li>Import a test from the notterizmus-tests plugin for Claude. The Assessments window is now Tests and Assessments, and lists tests beside your TopCoding reports, by book, linked to the chapters they cover.</li>
+          <li>Start Attempt starts an exam clock in the header bar, in green, yellow and red. Answers are saved as you go; Finish scores the choice questions and shows a review with the right answers, explanations and sample answers.</li>
+          <li>Export Answers or Copy Answers gives a finished attempt to Claude's rater skill, and its results import back: each score, the feedback and what to learn show in the review.</li>
+          <li>A chapter's menu in the chapter list has Tests for This Chapter and Import Test for This Chapter.</li>
+          <li>Opening another assessment while one is open now shows it.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.12.0" date="2026-12-07">
       <description>
         <p>Line numbers and pages: a position to refer to in long chapters, and a sense of their size on paper.</p>
