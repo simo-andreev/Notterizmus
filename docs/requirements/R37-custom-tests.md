@@ -4,7 +4,9 @@ Requirements and development plan, written 2026-12-08. Status: **agreed** 2026-1
 the decisions, the defaults, the [file formats](../formats/custom-tests.md) and R37's
 place in PLAN.md ([Agreed answers](#agreed-answers)). Phase 0 is done, with the golden
 files in `tests/fixtures/custom_tests/`, and phase 1 (2026-12-09): the formats in
-`notterizmus/custom_test_txt.py`, and its checker. Roadmap entry:
+`notterizmus/custom_test_txt.py`, and its checker. Phase 2's generator skill is built
+(2026-12-09) and waits for you: installing it in both places, and your review of a test
+made from one of your chapters. Roadmap entry:
 [ROADMAP.md → R37](../../ROADMAP.md#practicing-assessments).
 
 ## Summary
@@ -526,18 +528,34 @@ golden files.
 
 ### Phase 2: The generator skill (M)
 
-- [ ] The plugin's skeleton (S1, S2): the marketplace and plugin files, the skill's
-  folder, `scripts/build-plugin.sh`, and `tests/test_plugin.py`.
-- [ ] `notz_text.py`, with tests on a fixture chapter that has headings, bullets, a table,
-  a drawing with text, and a kind from a newer version.
-- [ ] `SKILL.md`: when it triggers; the four sources and how each is found (S3); how it
+- [x] The plugin's skeleton (S1, S2): the marketplace and plugin files, the skill's
+  folder, `scripts/build-plugin.sh`, and `tests/test_plugin.py`. Done 2026-12-09, plugin
+  version 0.1.0. `claude plugin validate` passes for both files, and skill-creator's
+  check for the skill.
+- [x] `notz_text.py`, with tests on a fixture chapter that has headings, bullets, a table,
+  a drawing with text, and a kind from a newer version. Done 2026-12-09:
+  `tests/test_notz_text.py`, with the chapter and its outline in `tests/fixtures/notz/`.
+  It also lists the notes folder (`--list`), found from `user-dirs.dirs` as the app finds
+  it.
+- [x] `SKILL.md`: when it triggers; the four sources and how each is found (S3); how it
   sizes a test from your time and the material (S4); the question rules (S5); checking
-  and saving (S6); what it says in the chat.
-- [ ] Evals (S9), and the fixes they call for.
+  and saving (S6); what it says in the chat. Done 2026-12-09. In Claude Code it saves in
+  the folder `xdg-user-dir DOWNLOAD` gives, which is localized (`~/Свалени` here), rather
+  than a literal `~/Downloads`.
+- [x] Evals (S9), and the fixes they call for. Done 2026-12-09, except your review: five
+  prompts in the skill's `evals/evals.json` (your notes, a book chapter by name, an
+  attached Bulgarian text, the weak spots of a graded report, and a request without a
+  time), run by following `SKILL.md`. Every file passed `check` and `stats` (93–97% of
+  the target, the right letters spread). They called for four fixes to `SKILL.md`: "Select
+  all that apply" in the test's language; nothing asked about a term the notes only name,
+  and saying so when the notes are too thin for the time; the notes' `en_US` written
+  `en-US`; and checking that the right option isn't the longest. The test from your
+  chapter 3 waits for your review in `~/Свалени/Design a Rate Limiter - test.txt`.
 - [ ] Install it in Claude Code (`/plugin marketplace add ./claude`) and in the Claude
   app (upload the zip). Check there how the upload works, and that code execution is on,
-  so the skill's scripts can run.
-- [ ] README.md: a short section on installing and using the plugin.
+  so the skill's scripts can run. Yours: the commands are in README.md, and the install in
+  Claude Code was tried in a scratch settings folder on 2026-12-09.
+- [x] README.md: a short section on installing and using the plugin. Done 2026-12-09.
 
 Done when tests from each source pass `check`, and you have accepted a test made from one
 of your chapters.

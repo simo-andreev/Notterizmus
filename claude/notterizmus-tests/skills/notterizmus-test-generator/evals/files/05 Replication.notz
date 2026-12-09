@@ -1,0 +1,391 @@
+{
+ "format": "notterizmus/1",
+ "book": "Designing Data-Intensive Applications",
+ "chapter": {
+  "number": 5,
+  "title": "Replication"
+ },
+ "lang": "en_US",
+ "content": [
+  {
+   "kind": "bullet",
+   "id": "000000000001",
+   "runs": [
+    {
+     "t": "Chapter note: the notes on chapter 5 of the book"
+    }
+   ],
+   "marker": "dot"
+  },
+  {
+   "kind": "heading",
+   "id": "000000000012",
+   "runs": [
+    {
+     "t": "Leaders and followers"
+    }
+   ],
+   "children": [
+    {
+     "kind": "bullet",
+     "id": "000000000003",
+     "runs": [
+      {
+       "t": "Every write goes to the leader, which sends it to the followers"
+      }
+     ],
+     "marker": "dot",
+     "children": [
+      {
+       "kind": "bullet",
+       "id": "000000000002",
+       "runs": [
+        {
+         "t": "The followers apply the writes in the same order"
+        }
+       ],
+       "marker": "dot"
+      }
+     ]
+    },
+    {
+     "kind": "bullet",
+     "id": "000000000004",
+     "runs": [
+      {
+       "t": "Followers",
+       "b": true
+      },
+      {
+       "t": " can serve reads"
+      }
+     ],
+     "marker": "plus"
+    },
+    {
+     "kind": "bullet",
+     "id": "000000000005",
+     "runs": [
+      {
+       "t": "Reads from a follower may be "
+      },
+      {
+       "t": "stale",
+       "i": true
+      }
+     ],
+     "marker": "minus"
+    },
+    {
+     "kind": "heading",
+     "id": "00000000000c",
+     "runs": [
+      {
+       "t": "Synchronous and asynchronous replication"
+      }
+     ],
+     "children": [
+      {
+       "kind": "bullet",
+       "id": "000000000006",
+       "runs": [
+        {
+         "t": "A synchronous follower that stops blocks every write"
+        }
+       ],
+       "marker": "important"
+      },
+      {
+       "kind": "table",
+       "id": "000000000007",
+       "data": {
+        "header": true,
+        "rows": [
+         [
+          [
+           {
+            "t": "Replication"
+           }
+          ],
+          [
+           {
+            "t": "Durability"
+           }
+          ],
+          [
+           {
+            "t": "Write latency"
+           }
+          ]
+         ],
+         [
+          [
+           {
+            "t": "Synchronous"
+           }
+          ],
+          [
+           {
+            "t": "No loss on failover"
+           }
+          ],
+          [
+           {
+            "t": "Waits for the follower"
+           }
+          ]
+         ],
+         [
+          [
+           {
+            "t": "Asynchronous"
+           }
+          ],
+          [
+           {
+            "t": "Recent writes can be lost"
+           }
+          ],
+          [
+           {
+            "t": "Doesn't wait | at all"
+           }
+          ]
+         ],
+         [
+          [
+           {
+            "t": "Semi-synchronous"
+           }
+          ],
+          [],
+          [
+           {
+            "t": "Waits for one\nfollower"
+           }
+          ]
+         ]
+        ]
+       }
+      },
+      {
+       "kind": "heading",
+       "id": "00000000000b",
+       "runs": [
+        {
+         "t": "Semi-synchronous"
+        }
+       ],
+       "children": [
+        {
+         "kind": "bullet",
+         "id": "000000000008",
+         "runs": [
+          {
+           "t": "One follower is synchronous, the others asynchronous"
+          }
+         ],
+         "marker": "dot"
+        },
+        {
+         "kind": "heading",
+         "id": "00000000000a",
+         "runs": [
+          {
+           "t": "In practice"
+          }
+         ],
+         "children": [
+          {
+           "kind": "bullet",
+           "id": "000000000009",
+           "runs": [
+            {
+             "t": "Often called semi-synchronous configuration"
+            }
+           ],
+           "marker": "dot"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "heading",
+     "id": "00000000000f",
+     "runs": [
+      {
+       "t": "Failover"
+      }
+     ],
+     "children": [
+      {
+       "kind": "bullet",
+       "id": "00000000000d",
+       "runs": [
+        {
+         "t": "How long should the timeout be?"
+        }
+       ],
+       "marker": "question"
+      },
+      {
+       "kind": "bullet",
+       "id": "00000000000e",
+       "runs": [
+        {
+         "t": "Failover steps:\ndetect the failure,\nchoose a new leader,\nreconfigure the clients"
+        }
+       ],
+       "marker": "dot"
+      }
+     ]
+    },
+    {
+     "kind": "callout",
+     "id": "000000000010",
+     "runs": [
+      {
+       "t": "A block from a newer version"
+      }
+     ],
+     "children": [
+      {
+       "kind": "bullet",
+       "id": "000000000011",
+       "runs": [
+        {
+         "t": "Inside the newer block"
+        }
+       ],
+       "marker": "dot"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "heading",
+   "id": "00000000001d",
+   "runs": [
+    {
+     "t": "Problems with replication lag"
+    }
+   ],
+   "children": [
+    {
+     "kind": "drawing",
+     "id": "000000000019",
+     "data": {
+      "elements": [
+       {
+        "type": "text",
+        "id": "000000000013",
+        "x": 300,
+        "y": 120,
+        "text": "Follower 2",
+        "originalText": "Follower 2"
+       },
+       {
+        "type": "rectangle",
+        "id": "000000000014",
+        "x": 40,
+        "y": 100,
+        "width": 120,
+        "height": 60
+       },
+       {
+        "type": "text",
+        "id": "000000000015",
+        "x": 200,
+        "y": 10,
+        "text": "Leader",
+        "originalText": "Leader"
+       },
+       {
+        "type": "text",
+        "id": "000000000016",
+        "x": 0,
+        "y": 0,
+        "text": "Old note",
+        "originalText": "Old note",
+        "isDeleted": true
+       },
+       {
+        "type": "text",
+        "id": "000000000017",
+        "x": 100,
+        "y": 60,
+        "text": "Replication\nlog",
+        "originalText": "Replication\nlog",
+        "containerId": "arrow1"
+       },
+       {
+        "type": "text",
+        "id": "000000000018",
+        "x": 50,
+        "y": 120,
+        "text": "Follower 1",
+        "originalText": "Follower 1"
+       }
+      ],
+      "appState": {},
+      "files": {}
+     }
+    },
+    {
+     "kind": "bullet",
+     "id": "00000000001a",
+     "runs": [
+      {
+       "t": "Monotonic reads"
+      }
+     ],
+     "marker": "star"
+    },
+    {
+     "kind": "bullet",
+     "id": "00000000001b",
+     "runs": [
+      {
+       "t": ""
+      }
+     ],
+     "marker": "dot"
+    },
+    {
+     "kind": "bullet",
+     "id": "00000000001c",
+     "runs": [
+      {
+       "t": "Read-after-write consistency"
+      }
+     ],
+     "marker": "dot"
+    }
+   ]
+  },
+  {
+   "kind": "heading",
+   "id": "00000000001f",
+   "runs": [
+    {
+     "t": "Partitioning"
+    }
+   ],
+   "children": [
+    {
+     "kind": "drawing",
+     "id": "00000000001e",
+     "data": {
+      "elements": [],
+      "appState": {},
+      "files": {}
+     }
+    }
+   ]
+  }
+ ]
+}

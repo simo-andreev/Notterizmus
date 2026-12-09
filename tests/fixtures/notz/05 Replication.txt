@@ -1,0 +1,42 @@
+Designing Data-Intensive Applications, chapter 5: Replication
+============================================================
+Language: en_US
+
+• Chapter note: the notes on chapter 5 of the book
+
+Ⅰ) Leaders and followers
+    • Every write goes to the leader, which sends it to the followers
+        • The followers apply the writes in the same order
+    + Followers can serve reads
+    - Reads from a follower may be stale
+    Ⅰ.1) Synchronous and asynchronous replication
+        ! A synchronous follower that stops blocks every write
+        Table:
+            | Replication | Durability | Write latency |
+            |---|---|---|
+            | Synchronous | No loss on failover | Waits for the follower |
+            | Asynchronous | Recent writes can be lost | Doesn't wait \| at all |
+            | Semi-synchronous |  | Waits for one follower |
+        Ⅰ.1.a) Semi-synchronous
+            • One follower is synchronous, the others asynchronous
+            Ⅰ.1.a.ⅰ) In practice
+                • Often called semi-synchronous configuration
+    Ⅰ.2) Failover
+        ? How long should the timeout be?
+        • Failover steps:
+          detect the failure,
+          choose a new leader,
+          reconfigure the clients
+
+Ⅱ) Problems with replication lag
+    Drawing:
+        Leader
+        Replication
+        log
+        Follower 1
+        Follower 2
+    • Monotonic reads
+    • Read-after-write consistency
+
+Ⅲ) Partitioning
+    Drawing, with no text

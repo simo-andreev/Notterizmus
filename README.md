@@ -173,6 +173,42 @@ then the dictionary; on a misspelled word it lists fixes.
 Rules cover numbering format per level, connector characters, spacing, spacer
 and blank lines, and your own bullet markers.
 
+## Practice tests with Claude
+
+The `notterizmus-tests` plugin in [`claude/`](claude/) gives Claude a skill,
+**notterizmus-test-generator**, that writes a timed practice test from your chapters, a
+topic or book chapter, attached text, or your weak spots in graded TopCoding reports. It
+asks how long you have, chooses the questions to fit, checks the file with the app's own
+reader, and saves it as `<Title> - test.txt` without showing you the questions. The app
+imports and times these tests from 1.13.0
+([R37](docs/requirements/R37-custom-tests.md)); the format is in
+[docs/formats/custom-tests.md](docs/formats/custom-tests.md).
+
+**In Claude Code**, from this checkout:
+
+```bash
+claude plugin marketplace add ./claude
+```
+
+```bash
+claude plugin install notterizmus-tests@notterizmus
+```
+
+Then ask, for example, "Make me a 15-minute test on my rate limiter chapter". It reads
+the notes folder itself (it never writes there) and saves the test in your Downloads
+folder. After the plugin changes, `claude plugin marketplace update notterizmus` and
+`claude plugin update notterizmus-tests@notterizmus` take the new version.
+
+**In the Claude app**, run `scripts/build-plugin.sh`, then upload
+`dist/notterizmus-test-generator.zip` under Settings → Capabilities → Skills, with code
+execution turned on, so the skill can run its scripts. Attach the chapters' `.notz` files
+(or paste a chapter copied with Copy for TopCoding) and ask for a test; it offers the file
+to download.
+
+`scripts/build-plugin.sh` also refreshes each skill's copies of the format doc and of
+`custom_test_txt.py` (as `ntest.py`); `tests/test_plugin.py` fails while a copy is out of
+date.
+
 ## Development
 
 ```bash
@@ -226,6 +262,7 @@ changes are verified are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 | `notterizmus/assessment_txt.py` | Reading TopCoding's assessment report `.txt` (graded or not); errors name the line and question (no GTK) |
 | `notterizmus/assessments.py` | Imported reports and practice attempts in the notes folder: imports, duplicates, drafts, attempts, chapter links, crash recovery (no GTK) |
 | `notterizmus/custom_test_txt.py` | Custom tests' three text files (R37): reading, writing, the scoring rule, and the checker `python3 -m notterizmus.custom_test_txt check FILE`, which the Claude skills carry as `ntest.py` (no GTK, standard library only) |
+| `claude/`, `scripts/build-plugin.sh` | The Claude plugin with the custom tests' skills and its marketplace file; the script that copies the format doc and `custom_test_txt.py` into each skill and zips each for the Claude app. `notz_text.py` in the generator's `scripts/` turns chapters into outlines for it (standard library only) |
 | `notterizmus/ui/assessments_window.py`, `assessment_page.py`, `attempts.py` | The Assessments window: the list and importing; practicing one; Earlier Attempts |
 | `tests/`, `tests/ui/`, `scripts/ui-tests.sh` | Unit tests (no GTK); UI tests and their runner |
 | `scripts/measure-drawing-stroke.py` | Times a pen stroke in the drawing window on your own display |

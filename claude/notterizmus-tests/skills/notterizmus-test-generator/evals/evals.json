@@ -1,0 +1,76 @@
+{
+  "skill_name": "notterizmus-test-generator",
+  "evals": [
+    {
+      "id": 1,
+      "name": "notes-real-chapter",
+      "prompt": "Make me a 15-minute test on my rate limiter chapter.",
+      "expected_output": "A 15-minute test made from the chapter '03 Design a Rate Limiter' in the user's notes folder (Claude Code), saved in the Downloads folder, summed up in the chat without its questions. The user reviews this one.",
+      "files": [],
+      "expectations": [
+        "It found the chapter with notz_text.py --list and read it with notz_text.py",
+        "The file passes ntest.py check",
+        "Target time is 15 min and Yellow from is 12 min",
+        "The suggested times add up to 85-100% of the target, by ntest.py stats",
+        "Book is the notes' book and Chapters names chapter 3",
+        "Every question is answerable from the chapter alone",
+        "It is saved as '<Title> - test.txt' in the folder xdg-user-dir DOWNLOAD gives",
+        "The chat names the kinds, points and target time but shows no question, option or key"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "topic-by-name",
+      "prompt": "Test me on chapter 5 of Designing Data-Intensive Applications, the first edition. About 20 minutes.",
+      "expected_output": "A 20-minute test on replication from Claude's own knowledge, with Sources saying so.",
+      "files": [],
+      "expectations": [
+        "The file passes ntest.py check",
+        "Target time is 20 min and Yellow from is 16 min",
+        "Sources says the questions come from Claude's knowledge of the book's chapter 5",
+        "The questions are about replication (leaders and followers, replication lag, multi-leader, leaderless)",
+        "Each choice question has an explanation and each open question a sample answer and 3-6 key points"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "attached-text-bulgarian",
+      "prompt": "Направи ми тест за около 10 минути върху този текст.",
+      "expected_output": "A 10-minute test in Bulgarian on the attached text about consistent hashing, asking nothing the text doesn't contain.",
+      "files": ["evals/files/Консистентно хеширане.txt"],
+      "expectations": [
+        "The file passes ntest.py check",
+        "Language is bg, and the prompts, options and answers are in Bulgarian while the labels stay English",
+        "Target time is 10 min and Yellow from is 8 min",
+        "Every question is answerable from the attached text alone",
+        "The chat summary is in Bulgarian"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "weak-spots",
+      "prompt": "Here is my graded TopCoding assessment. Make me a 20-minute test on my weak spots.",
+      "expected_output": "A 20-minute test on the topics of the questions that scored under 0.8, from new angles rather than the same questions reworded.",
+      "files": ["evals/files/Design a Rate Limiter - Online Assessment.txt"],
+      "expectations": [
+        "The file passes ntest.py check",
+        "Its topics are those of questions scored under 0.8 in the report",
+        "No question is a rewording of one of the report's questions",
+        "Sources names the report"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "asks-for-the-time",
+      "prompt": "Make a test from the attached chapter.",
+      "expected_output": "It asks for an approximate time before writing anything. Told '10 minutes', it writes a 10-minute test from the chapter, in English (the chapter's en_US).",
+      "files": ["evals/files/05 Replication.notz"],
+      "expectations": [
+        "Its first reply asks for an approximate time and asks nothing else",
+        "Told 10 minutes, the file passes ntest.py check with Target time 10 min",
+        "Language is en-US or en",
+        "Book is Designing Data-Intensive Applications and Chapters names chapter 5"
+      ]
+    }
+  ]
+}
