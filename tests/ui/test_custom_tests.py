@@ -112,8 +112,8 @@ class CustomTestsBase(ui.UITestCase):
     def to_list(self):
         """Back to the list, with the toasts so far gone (a later one would wait behind them)."""
         self.aw.toasts.dismiss_all()
-        self.aw.nav.pop_to_tag("list")
-        ui.wait_for(lambda: self.aw.test_page is None and self.aw.nav.find_page("test") is None, "the list")
+        ui.pop_to(self.aw.nav, "list")
+        self.assertIsNone(self.aw.test_page)
         idle()
 
     def rows(self):

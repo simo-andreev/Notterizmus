@@ -9,6 +9,7 @@
 - **Import results**: the rater's results file imports like a test, checked against its attempt; the review shows the scores, the feedback and what to learn, and the totals show on the test's page and in the list. **Remove Results** takes them away, with **Undo**.
 - **The rater skill**: the `notterizmus-tests` plugin (0.2.0) adds **notterizmus-test-rater**, which rates an exported attempt for Claude: it keeps the app's choice scores, scores the open questions against their key points, and writes a results file with feedback and what to learn. Calibrated on graded TopCoding reports.
 - The formatting rules have a new `[tests]` section: `choice_scoring`, how right and wrong picks count in tests' choice questions.
+- Opening another assessment while one is open, from the chapter list or by importing it, now shows it; the window used to go back to the list instead.
 
 ## 1.12.0 — 2026-12-07
 

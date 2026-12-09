@@ -132,7 +132,9 @@ class PracticePage(Adw.NavigationPage):
     def __init__(self, window, assessment, chapter_label, chapter=None):
         """chapter: the library.Chapter it goes with (None: none found), whose language the
         answers are checked in."""
-        super().__init__(title=assessment.report.title, tag="practice")
+        # No tag: a practice page replaced by another is still sliding out as the next is
+        # pushed, and a tag may be in the stack only once (as for the test page).
+        super().__init__(title=assessment.report.title)
         self.win = window
         self.a = assessment
         self.spelling = Spelling()  # the answer editor's, in the chapter's language (set_chapter)

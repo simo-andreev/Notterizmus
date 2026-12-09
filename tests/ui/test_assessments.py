@@ -605,8 +605,7 @@ class AssessmentsTest(ui.UITestCase):
 
         # Opened again, the last attempt is read from its file
         folder = page.a.folder
-        self.aw.nav.pop_to_tag("list")
-        ui.wait_for(lambda: self.aw.nav.find_page("practice") is None, "the page to be gone")
+        ui.pop_to(self.aw.nav, "list")
         idle()
         self.aw.open_folder(folder)
         page = self.page()
@@ -614,6 +613,23 @@ class AssessmentsTest(ui.UITestCase):
         self.assertEqual(page.rows[2].last.get_label(), "Last time: left blank · revealed")
         self.assertFalse(hidden(1), "revealed in this attempt, which was saved")
         self.assertTrue(hidden(2))
+
+    def test_another_assessment_replaces_the_open_one(self):
+        """Opening a second assessment while one is open pops the first and shows the second
+        (the first is still sliding out when the second is pushed)."""
+        first = self.imported()
+        first.view.get_buffer().set_text("Token bucket")
+        other = Path(self.tmp.name) / "cache.txt"
+        other.write_text(GRADED.read_text(encoding="utf-8").replace(
+            "Design a Rate Limiter - Online Assessment", "Design a Cache - Online Assessment", 1), encoding="utf-8")
+        self.import_file(other)
+        self.respond("apply")
+        second = self.page()
+        self.assertIsNot(second, first)
+        self.assertEqual(second.a.report.title, "Design a Cache")
+        self.assertIs(self.aw.nav.get_visible_page(), second)
+        ui.wait_for(lambda: first.released, "the first page to be let go")
+        self.assertEqual(self.draft(first)["answers"]["1"]["text"], "Token bucket", "saved as it popped")
 
     def test_the_trash_button_moves_an_assessment_to_the_trash_and_undo_brings_it_back(self):
         """R35c: a row's trash button moves the assessment's folder, its draft too, to the
@@ -636,8 +652,8 @@ class AssessmentsTest(ui.UITestCase):
         page.view.get_buffer().set_text("Token bucket")
         self.saved(page)
         folder = page.a.folder
-        self.aw.nav.pop_to_tag("list")
-        ui.wait_for(lambda: self.aw.page is None and self.aw.nav.find_page("practice") is None, "the list")
+        ui.pop_to(self.aw.nav, "list")
+        self.assertIsNone(self.aw.page)
         idle()
         ui.wait_for(lambda: self.win.has_assessment(self.chapter), "the chapter to know its assessment")
 

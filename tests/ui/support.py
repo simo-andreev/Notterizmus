@@ -591,6 +591,16 @@ def cursor_in_view(view):
     return top is not None and top[1] >= 0 and top[1] + r.height <= sw.get_height()
 
 
+def pop_to(nav, tag):
+    """Pop the Adw.NavigationView nav back to the page tagged tag and wait until the pages
+    over it have slid out and are gone (the app's pages over the list have no tags)."""
+    stack = nav.get_navigation_stack()
+    pages = [stack.get_item(i) for i in range(stack.get_n_items())]
+    above = pages[pages.index(nav.find_page(tag)) + 1:]
+    nav.pop_to_tag(tag)
+    wait_for(lambda: all(p.get_parent() is None for p in above), f"the pages over “{tag}” to be gone")
+
+
 def walk(widget):
     yield widget
     c = widget.get_first_child()
