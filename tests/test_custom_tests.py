@@ -492,8 +492,8 @@ class AttemptTest(StoreTest):
         self.assertEqual((self.draft()["future"], self.draft()["answers"]["1"]["confidence"]), (1, "high"))
 
 
-class ExportTest(StoreTest):
-    """Export Answers (R37, E1–E3): an attempt written as an answers file."""
+class GoldenAttempt:
+    """The attempt the golden answers file is of."""
 
     def golden_attempt(self):
         """The attempt the golden answers file is of, as the app keeps it."""
@@ -508,6 +508,10 @@ class ExportTest(StoreTest):
             choice_score=str(golden.choice_score))
         attempt.number = golden.attempt_number
         return golden, attempt
+
+
+class ExportTest(GoldenAttempt, StoreTest):
+    """Export Answers (R37, E1–E3): an attempt written as an answers file."""
 
     def test_the_writer_reproduces_the_golden_answers_file(self):
         golden, attempt = self.golden_attempt()
@@ -530,6 +534,139 @@ class ExportTest(StoreTest):
         tz = attempt.started.astimezone(ct.parse_stamp("2026-12-08 15:02 +02:00").at.tzinfo).tzinfo
         self.assertEqual(store.answers_name("Replication: and / Partitioning", attempt, tz),
                          "Replication: and - Partitioning - answers 2026-12-08 1502.txt")
+
+
+RESULTS = (GOLDEN / "replication.results.txt").read_bytes()
+
+
+class ResultsTest(GoldenAttempt, StoreTest):
+    """Importing results (R37, G1–G4, G6): found by their test and attempt, checked
+    against the attempt, stored byte for byte, Replace keeping the earlier ones."""
+
+    def taken(self):
+        """The test, with the golden answers file's attempt finished on it."""
+        t = self.add()
+        _golden, attempt = self.golden_attempt()
+        path = t.folder / store.ATTEMPTS / "2026-12-08T13-02-11Z.json"
+        path.parent.mkdir()
+        path.write_text(json.dumps(attempt.to_json()), encoding="utf-8")
+        return store.load(t.folder)
+
+    def found(self, data=RESULTS):
+        return store.find_results_attempt(self.root, ct.parse(data))
+
+    def test_results_find_their_test_and_attempt_and_are_stored_byte_for_byte(self):
+        t = self.taken()
+        found = self.found()
+        self.assertEqual((found.test.folder, found.attempt.attempt_id, found.earlier), (t.folder, "2026-12-08T13:02:11Z",
+                                                                                         None))
+        kept = store.store_results(found.test, found.attempt, RESULTS, ct.parse(RESULTS), source="r.txt", now=NOW)
+        results = t.folder / "results"
+        self.assertEqual(sorted(p.name for p in results.iterdir()),
+                         ["2026-12-08T13-02-11Z.json", "2026-12-08T13-02-11Z.txt"])
+        self.assertEqual((results / "2026-12-08T13-02-11Z.txt").read_bytes(), RESULTS)
+        d = json.loads((results / "2026-12-08T13-02-11Z.json").read_text(encoding="utf-8"))
+        self.assertEqual((d["format"], d["attempt_id"], d["total"], d["source"], d["sha256"]),
+                         ("notterizmus-test-results/1", "2026-12-08T13:02:11Z", "7.1 / 12 (59.2%)", "r.txt",
+                          hashlib.sha256(RESULTS).hexdigest()))
+        self.assertEqual(str(kept.total), "7.1 / 12 (59.2%)")
+        [attempt] = store.list_attempts(store.load(t.folder))
+        self.assertEqual(str(attempt.rated), "7.1 / 12 (59.2%)")
+        self.assertEqual(str(store.load(t.folder).last_result), "7.1 / 12 (59.2%)")
+        again = store.read_results(t, attempt)
+        self.assertEqual([str(q.score) for q in again.doc.questions], ["1 / 1", "-0.5 / 1", "1 / 2", "5.6 / 8"])
+        self.assertTrue(again.doc.summary.startswith("Replication lag is solid."))
+        self.assertEqual(str(self.found().earlier), "7.1 / 12 (59.2%)")
+
+    def test_replace_keeps_the_earlier_results(self):
+        t = self.taken()
+        found = self.found()
+        store.store_results(found.test, found.attempt, RESULTS, ct.parse(RESULTS), now=NOW)
+        other = RESULTS.replace(b"Score: 5.6 / 8", b"Score: 6 / 8").replace(b"7.1 / 12 (59.2%)", b"7.5 / 12 (62.5%)")
+        store.store_results(found.test, found.attempt, other, ct.parse(other), now=NOW.replace(hour=13))
+        results = t.folder / "results"
+        self.assertEqual((results / "2026-12-08T13-02-11Z.txt").read_bytes(), other)
+        self.assertEqual(sorted(p.name for p in (results / "earlier").iterdir()),
+                         ["2026-12-08T13-02-11Z replaced 2026-12-09T13-00-00Z.json",
+                          "2026-12-08T13-02-11Z replaced 2026-12-09T13-00-00Z.txt"])
+        self.assertEqual((results / "earlier" / "2026-12-08T13-02-11Z replaced 2026-12-09T13-00-00Z.txt").read_bytes(),
+                         RESULTS)
+        self.assertEqual(str(store.load(t.folder).last_result), "7.5 / 12 (62.5%)")
+
+    def test_a_lost_json_is_read_again_from_the_results(self):
+        t = self.taken()
+        found = self.found()
+        store.store_results(found.test, found.attempt, RESULTS, ct.parse(RESULTS), now=NOW)
+        (t.folder / "results" / "2026-12-08T13-02-11Z.json").unlink()  # removed, then the .txt put back by Undo
+        self.assertEqual(str(store.list_attempts(store.load(t.folder))[0].rated), "7.1 / 12 (59.2%)")
+        self.assertTrue((t.folder / "results" / "2026-12-08T13-02-11Z.json").exists())
+        self.assertEqual(store.results_file(t, found.attempt), t.folder / "results" / "2026-12-08T13-02-11Z.txt")
+
+    def test_results_of_a_test_or_attempt_that_is_gone_say_which(self):
+        self.taken()
+        with self.assertRaises(store.Gone) as e:
+            self.found(RESULTS.replace(b"Test ID: replication-and-partitioning-7f3c9a2e", b"Test ID: other-test"))
+        self.assertEqual(str(e.exception), "these results are for the test “Replication and Partitioning” "
+                         "(other-test), which isn't imported")
+        with self.assertRaises(store.Gone) as e:
+            self.found(RESULTS.replace(b"Attempt ID: 2026-12-08T13:02:11Z", b"Attempt ID: 2026-12-07T09:00:00Z"))
+        self.assertRegex(str(e.exception), r"^these results are for an attempt at “Replication and Partitioning” "
+                         r"started \d+ Dec \d\d:\d\d, which isn't there: it was moved to the Trash, or taken on "
+                         r"another computer$")
+
+    def test_results_that_dont_fit_the_attempt_are_refused_naming_the_question(self):
+        self.taken()
+        cases = {
+            "a question left out": (RESULTS[:RESULTS.index(b"Question 4")].rstrip() + b"\n").replace(
+                b"7.1 / 12 (59.2%)", b"1.5 / 4 (37.5%)"),
+            "a question out of other points": RESULTS.replace(b"Score: 5.6 / 8", b"Score: 5.6 / 9").replace(
+                b"7.1 / 12 (59.2%)", b"7.1 / 13 (54.6%)"),
+            "an open question below 0": RESULTS.replace(b"Score: 5.6 / 8", b"Score: -1 / 8").replace(
+                b"7.1 / 12 (59.2%)", b"0.5 / 12 (4.2%)"),
+            "a choice score that isn't the app's": RESULTS.replace(b"Score: -0.5 / 1", b"Score: 0 / 1").replace(
+                b"7.1 / 12 (59.2%)", b"7.6 / 12 (63.3%)"),
+        }
+        reasons = {
+            "a question left out": "The results have 3 questions, but the answers have 4",
+            "a question out of other points": "Line 46, question 4: “Score: 5.6 / 9” is out of 9, but the question "
+                                              "has 8 points",
+            "an open question below 0": "Line 46, question 4: “Score: -1 / 8”, but an open question scores from 0 "
+                                        "to its points",
+            "a choice score that isn't the app's": "Line 29, question 2: the results give 0 / 1, but your choice a "
+                                                   "was wrong (the answer is b), which scores -0.5 / 1",
+        }
+        for name, data in cases.items():
+            with self.subTest(name):
+                with self.assertRaises(ct.TestFileError) as e:
+                    self.found(data)
+                self.assertEqual(str(e.exception), reasons[name])
+        with self.assertRaises(ct.TestFileError):  # totals that don't add up: the file alone refuses it
+            self.found(RESULTS.replace(b"7.1 / 12 (59.2%)", b"8 / 12 (66.7%)"))
+
+    def test_results_for_an_attempt_on_an_earlier_version_of_the_test(self):
+        t = self.taken()
+        store.replace_test(t, changed(), ct.parse(changed()), source="new.txt", now=NOW)
+        self.assertEqual(self.found().attempt.attempt_id, "2026-12-08T13:02:11Z")
+
+    def test_dates_are_in_english_whatever_the_locale(self):
+        import locale
+        saved = locale.setlocale(locale.LC_TIME)
+        self.addCleanup(locale.setlocale, locale.LC_TIME, saved)
+        try:
+            locale.setlocale(locale.LC_TIME, "bg_BG.UTF-8")
+        except locale.Error:
+            pass  # (the words are the same without it)
+        when = datetime(2026, 12, 8, 15, 2, 11)
+        self.assertEqual(store.day_and_time(when), "8 Dec 15:02")
+        self.assertEqual(store.day_and_time(when, time=False), "8 Dec")
+        self.assertEqual(store.day_and_time(when, comma=True), "8 Dec, 15:02")
+
+    def test_the_colors_of_scores(self):
+        self.assertEqual([store.score_category(ct.parse_score(s)) for s in ("4 / 5", "3.9 / 5", "1 / 2", "-0.5 / 1")],
+                         ["good", "partial", "partial", "poor"])
+        self.assertEqual([store.total_category(ct.parse_score(s, total=True, name="Total score"))
+                          for s in ("8 / 10 (80.0%)", "7.1 / 12 (59.2%)", "13 / 20", "12.9 / 20")],
+                         ["good", "poor", "partial", "poor"])
 
 
 class WordsTest(unittest.TestCase):

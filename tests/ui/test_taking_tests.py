@@ -15,7 +15,9 @@ from .test_freeing import Watch
 START = datetime(2026, 12, 8, 13, 2, 11, tzinfo=timezone.utc)
 
 
-class TakingTestsTest(CustomTestsBase):
+class TakingBase(CustomTestsBase):
+    """An attempt on a made-up clock, and its helpers."""
+
     def setUp(self):
         from notterizmus.ui import attempt_page
         self.now = START
@@ -92,7 +94,8 @@ class TakingTestsTest(CustomTestsBase):
         module.trash_path, module.restore_from_trash = to_trash, restore
         return trash
 
-    # -- tests ------------------------------------------------------------------------
+
+class TakingTestsTest(TakingBase):
 
     def test_start_writes_the_draft_and_shows_question_1_without_the_key(self):
         page = self.started()

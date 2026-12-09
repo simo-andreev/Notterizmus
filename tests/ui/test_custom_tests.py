@@ -222,9 +222,9 @@ class CustomTestsTest(CustomTestsBase):
         self.assertEqual(self.stored()["link"]["book"], BOOK, "the link stays")
         self.assertIn(f"Replaced “{TITLE}”", self.toasts())
 
-    def test_answers_and_results_files_are_explained_and_not_imported(self):
+    def test_answers_are_explained_and_results_without_their_test_refused(self):
         for name, heading, words in (("replication.answers.txt", "This Is an Attempt's Answers", "rater skill"),
-                                     ("replication.results.txt", "Results Can't Be Imported Yet", "results")):
+                                     ("replication.results.txt", "Couldn't Import the Results", "isn't imported")):
             with self.subTest(name):
                 self.import_file(self.file((GOLDEN / name).read_bytes(), name))
                 dlg = self.dialog()

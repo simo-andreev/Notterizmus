@@ -27,6 +27,7 @@ from .answer_view import AnswerView, DraftBuffer
 from .assessment_page import LIST_MIN, LIST_WIDTH, SAVE_DELAY, _language_hints
 from .helpers import WORKER, set_class, weak_handler
 from .richtext import Spelling
+from .test_page import show_total
 
 KINDS = {"single": "a/b/c/d", "multiple": "multiple choice", "open": "open"}
 BRACKET_CLASS = {"green": "result-good", "yellow": "result-partial", "red": "result-poor"}
@@ -556,13 +557,17 @@ class AttemptPage(Adw.NavigationPage):
 
 class ReviewPage(Adw.NavigationPage):
     """A finished attempt and the key (A7): each question's answer, marked against the
-    right options, the explanation and the score, or the sample answer and key points."""
+    right options, the explanation and the score, or the sample answer and key points;
+    with its results, once imported (G5): the total, each score, the feedback and what to
+    learn."""
     __gtype_name__ = "NtzReviewPage"
 
-    def __init__(self, test, attempt):
-        """test: the custom_test_txt.Test the attempt was taken on; attempt: a finished TestAttempt."""
-        super().__init__(title=f"{test.title}: Attempt {attempt.number or ''}".rstrip(), tag="review")
-        self.test, self.attempt = test, attempt
+    def __init__(self, test, attempt, results=None):
+        """test: the custom_test_txt.Test the attempt was taken on; attempt: a finished
+        TestAttempt; results: its custom_tests.StoredResults, or None."""
+        # No tag: a review replaced by another is still sliding out as the next comes in.
+        super().__init__(title=f"{test.title}: Attempt {attempt.number or ''}".rstrip())
+        self.test, self.attempt, self.results = test, attempt, results
         self.released = False
         tv = Adw.ToolbarView()
         header = Adw.HeaderBar()
@@ -570,7 +575,10 @@ class ReviewPage(Adw.NavigationPage):
         header.set_title_widget(self.title)
         if attempt.path is not None:
             menu = Gio.Menu()
-            for label, action in (("Export Answers…", "win.export-answers"), ("Copy Answers", "win.copy-answers")):
+            items = [("Export Answers…", "win.export-answers"), ("Copy Answers", "win.copy-answers")]
+            if results is not None:
+                items.append(("Remove Results", "win.remove-results"))
+            for label, action in items:
                 item = Gio.MenuItem.new(label, None)
                 item.set_action_and_target_value(action, GLib.Variant.new_string(str(attempt.path)))
                 menu.append_item(item)
@@ -579,15 +587,22 @@ class ReviewPage(Adw.NavigationPage):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=18, margin_bottom=24,
                       margin_start=18, margin_end=18)
         self.summary = Gtk.Box(spacing=12)
+        self.total_label = Gtk.Label(css_classes=["numeric", "result-score"], visible=False)
         self.time_label = Gtk.Label(css_classes=["numeric", "result-score"])
         self.summary_label = Gtk.Label(xalign=0, wrap=True, hexpand=True)
+        self.summary.append(self.total_label)
         self.summary.append(self.time_label)
         self.summary.append(self.summary_label)
         box.append(self.summary)
         self._fill_summary()
+        self.learn = None
+        if results is not None and results.doc.summary:
+            self.learn = _block("What to Learn", results.doc.summary)
+            box.append(self.learn)
+        rated = {q.number: q for q in results.doc.questions} if results is not None else {}
         self.sections = []
         for q in test.questions:
-            section = _review_section(q, attempt)
+            section = _review_section(q, attempt, rated.get(q.number), results is not None)
             self.sections.append(section)
             box.append(section)
         tv.set_content(Gtk.ScrolledWindow(child=Adw.Clamp(maximum_size=860, child=box),
@@ -610,7 +625,15 @@ class ReviewPage(Adw.NavigationPage):
             parts[0] += f" · {bracket}"
         if a.choice_score:
             parts.append(f"choices {a.choice_score}")
-        if any(not q.is_choice for q in test.questions):
+        if self.results is not None:
+            total, doc = self.results.total, self.results.doc
+            self.total_label.set_label(str(total))
+            show_total(self.total_label, total)
+            rated = f"Rated {total}" + (f" on {store.day_and_time(doc.rated.at.astimezone(), time=False)}" if doc.rated is not None else "")
+            self.total_label.set_tooltip_text(rated)
+            self.total_label.update_property([Gtk.AccessibleProperty.DESCRIPTION], [rated])
+            parts.append("rated" + (f" {store.day_and_time(doc.rated.at.astimezone(), time=False)}" if doc.rated is not None else ""))
+        elif any(not q.is_choice for q in test.questions):
             parts.append("not rated")
         self.summary_label.set_label(" · ".join(parts))
 
@@ -620,19 +643,24 @@ class ReviewPage(Adw.NavigationPage):
         self.released = True
         self.set_child(None)
         self.sections = []
-        self.summary = self.time_label = self.summary_label = self.title = None
+        self.summary = self.time_label = self.summary_label = self.title = self.total_label = self.learn = None
 
 
-def _review_section(q, attempt):
-    """One question in the review."""
+def _review_section(q, attempt, rated=None, has_results=False):
+    """One question in the review; rated: its part of the results (a
+    custom_test_txt.ResultQuestion), if any."""
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=["assessment-details"])
     points = ct.format_number(q.points)
     head = Gtk.Box(spacing=12)
     head.append(Gtk.Label(label=f"Question {q.number} · {KINDS[q.type]} · {points} point{'' if points == '1' else 's'}",
                           xalign=0, hexpand=True, css_classes=["heading"]))
-    score = attempt.scores.get(q.number)
-    if q.is_choice and score is not None:
-        head.append(Gtk.Label(label=f"Score {score} / {points}", css_classes=["numeric"]))
+    score = rated.score if rated is not None else None
+    if score is None and q.is_choice and attempt.scores.get(q.number) is not None:
+        score = ct.Score(ct.parse_number(attempt.scores[q.number]), q.points)
+    if score is not None:
+        label = Gtk.Label(label=f"Score {score}", css_classes=["numeric", "result-score",
+                                                               f"result-{store.score_category(score)}"])
+        head.append(label)
     box.append(head)
     took = attempt.times.get(q.number)
     if took is not None or q.suggested_time:
@@ -673,13 +701,18 @@ def _review_section(q, attempt):
             box.append(Gtk.Label(label="No answer", xalign=0, css_classes=["dim-label"]))
         if q.explanation:
             box.append(_block("Explanation", q.explanation))
+        if rated is not None and rated.feedback:
+            box.append(_block("Feedback", rated.feedback))
     else:
         box.append(_block("Your Answer", answer.text if answer.text.strip() else None, "No answer"))
         if q.sample_answer:
             box.append(_block("Sample Answer", q.sample_answer))
         if q.key_points:
             box.append(_block("Key Points", "\n".join(f"• {p}" for p in q.key_points)))
-        box.append(Gtk.Label(label="Not rated yet", xalign=0, css_classes=["dim-label"]))
+        if rated is not None and rated.feedback:
+            box.append(_block("Feedback", rated.feedback))
+        elif not has_results:
+            box.append(Gtk.Label(label="Not rated yet", xalign=0, css_classes=["dim-label"]))
     return box
 
 

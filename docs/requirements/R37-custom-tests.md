@@ -646,12 +646,13 @@ pass `check --against`, and you agree with the scores.
 
 ### Phase 7: Importing results (M)
 
-- [ ] In `custom_tests.py`: attaching results to an attempt, the checks of G2, Replace
+- [x] In `custom_tests.py`: attaching results to an attempt, the checks of G2, Replace
   keeping the earlier results, and removing. Unit tests with the golden files and one
-  invalid results file per check.
-- [ ] Import…, drops and Paste route results files (G1); the confirmation (G3); showing
-  the results (G5); Remove Results (G6).
-- [ ] UI tests for each of these.
+  invalid results file per check. Done 2026-12-09 (`ResultsTest`).
+- [x] Import…, drops and Paste route results files (G1); the confirmation (G3); showing
+  the results (G5); Remove Results (G6). Done 2026-12-09. The list row says
+  "last 59.2%" once an attempt is rated; Remove Results is in the review's menu.
+- [x] UI tests for each of these (`tests/ui/test_test_results.py`).
 
 Done when a results file from the rater imports, and its scores show in the review, on the
 test page and in the list.

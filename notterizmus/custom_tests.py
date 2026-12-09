@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
 import re
 import shutil
 import uuid
@@ -60,6 +61,10 @@ class InProgress(ValueError):
 
 class NotImportable(ValueError):
     """A file that is neither of the custom tests' kinds nor a TopCoding report."""
+
+
+class Gone(ValueError):
+    """The test or the attempt a results file is for isn't there (R37, G1)."""
 
 
 @dataclass
@@ -151,6 +156,7 @@ class CustomTest:
     attempts: int = 0          # finished attempts (counted when read, not stored)
     has_draft: bool = False    # an attempt is in progress (the same)
     draft_started: datetime | None = None  # when it started, if its draft can be read (the same)
+    last_result: object = None  # the total of the newest attempt with results (ct.Score; the same)
 
     @property
     def id(self):
@@ -282,7 +288,10 @@ def load(folder):
                     _write_json(folder / TEST_JSON, t.to_json())
                 except OSError as e:  # read again next time
                     log.warning("can't update %s: %s", folder / TEST_JSON, e)
-    t.attempts = len(assessments._attempt_names(folder))
+    names = assessments._attempt_names(folder)
+    t.attempts = len(names)
+    t.last_result = next((total for total in (_results_total(folder, Path(n).stem) for n in
+                                              sorted(names, reverse=True)) if total is not None), None)
     t.has_draft = (folder / DRAFT).is_file()
     t.draft_started = None
     if t.has_draft:
@@ -447,6 +456,7 @@ class TestAttempt:
     merged_in: dict = field(default_factory=dict, compare=False, repr=False)
     path: Path | None = field(default=None, compare=False, repr=False)
     number: int | None = field(default=None, compare=False, repr=False)
+    rated: object = field(default=None, compare=False, repr=False)  # its results' total (ct.Score), if imported
 
     @property
     def attempt_id(self):
@@ -643,6 +653,7 @@ def list_attempts(t):
             log.warning("can't read %s: %s", path, e)
             continue
         attempt.path = path
+        attempt.rated = _results_total(t.folder, path.stem)
         out.append(attempt)
     out.sort(key=lambda a: a.started)
     for i, attempt in enumerate(out, 1):
@@ -681,6 +692,164 @@ def answers_name(title, attempt, tz=None):
     """'<Title> - answers <YYYY-MM-DD HHMM>.txt' (E1), by the attempt's start; only "/" is
     replaced, as file names can't have it."""
     return f"{title.replace('/', '-')} - answers {attempt.started.astimezone(tz):%Y-%m-%d %H%M}.txt"
+
+
+# -- results (G) ---------------------------------------------------------------------------
+
+RESULTS_FORMAT = "notterizmus-test-results/1"  # results/<attempt>.json
+EARLIER = "earlier"
+_RESULTS_FIELDS = ("format", "attempt_id", "imported", "source", "sha256", "total", "scores", "rated", "rater")
+
+
+@dataclass
+class ResultsFound:
+    """A results file's test and attempt (G1), checked against it (G2): earlier is the
+    total of the results the attempt has already, which Replace puts aside."""
+    test: CustomTest
+    attempt: TestAttempt
+    earlier: object = None  # ct.Score
+
+
+@dataclass
+class StoredResults:
+    """An attempt's imported results: the file as read, and how it came."""
+    doc: object  # custom_test_txt.Results
+    path: Path
+    imported: datetime | None = None
+    source: str = ""
+    sha256: str = ""
+
+    @property
+    def total(self):
+        return self.doc.total_score
+
+
+def find_results_attempt(root, doc):
+    """The test and attempt the results doc is for (G1), after checking it against the
+    attempt as the rater's check --against does (G2, D11). Raises Gone, or
+    custom_test_txt.TestFileError naming the line and question that don't fit."""
+    tests, _broken = list_all(root)
+    t = next((t for t in tests if t.test_id == doc.test_id), None)
+    if t is None:
+        raise Gone(f"these results are for the test “{doc.title}” ({doc.test_id}), which isn't imported")
+    attempt = next((a for a in list_attempts(t) if a.attempt_id == doc.attempt_id), None)
+    if attempt is None:
+        try:
+            started = datetime.strptime(doc.attempt_id, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+            when = f" started {day_and_time(started.astimezone())}"
+        except ValueError:
+            when = f" {doc.attempt_id}"
+        raise Gone(f"these results are for an attempt at “{t.title}”{when}, which isn't there: it was moved to the "
+                   "Trash, or taken on another computer")
+    test = test_version(t, attempt.test_sha256)
+    ct.check_against(doc, answers_doc(test, attempt, exported=attempt.finished or attempt.started, app=""))
+    return ResultsFound(t, attempt, attempt.rated)
+
+
+def results_file(t, attempt):
+    """results/<attempt>.txt: where an attempt's results are kept (G4)."""
+    return Path(t.folder) / RESULTS / f"{attempt.path.stem}.txt"
+
+
+def store_results(t, attempt, data, doc, source="", now=None):
+    """Keep data, results checked by find_results_attempt(), as the attempt's: byte for
+    byte as results/<attempt>.txt, then what was read as its .json (G4). Results the
+    attempt had already go to results/earlier/ first (Replace). Returns StoredResults."""
+    path = results_file(t, attempt)
+    path.parent.mkdir(exist_ok=True)
+    now = assessments._now(now)
+    if path.exists():
+        earlier = path.parent / EARLIER
+        earlier.mkdir(exist_ok=True)
+        aside = f"{path.stem} replaced {now.astimezone(timezone.utc):{assessments._STAMP}}Z"
+        old_json = path.with_suffix(".json")
+        if old_json.exists():
+            os.replace(old_json, earlier / f"{aside}.json")
+        os.replace(path, earlier / f"{aside}.txt")
+        sync_folder(earlier)
+    with atomic_write(path, binary=True) as f:
+        f.write(data)
+    stored = StoredResults(doc, path, now, source, hashlib.sha256(data).hexdigest())
+    _write_json(path.with_suffix(".json"), _results_json(stored, attempt.attempt_id))
+    return stored
+
+
+def read_results(t, attempt):
+    """The attempt's results (StoredResults), or None if it has none. Raises OSError or
+    custom_test_txt.TestFileError for results that can't be read."""
+    path = results_file(t, attempt)
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        return None
+    stored = StoredResults(ct.parse(data), path, sha256=hashlib.sha256(data).hexdigest())
+    try:
+        d = assessments._read_json(path.with_suffix(".json"))
+        if d.get("sha256") == stored.sha256:
+            stored.imported, stored.source = _when(d.get("imported")), _str(d.get("source"))
+    except (OSError, ValueError, AttributeError):
+        pass
+    return stored
+
+
+def _results_json(stored, attempt_id):
+    doc = stored.doc
+    return {"format": RESULTS_FORMAT, "attempt_id": attempt_id, "imported": _iso(stored.imported),
+            "source": stored.source, "sha256": stored.sha256, "total": str(doc.total_score),
+            "scores": {str(q.number): str(q.score) for q in doc.questions},
+            "rated": None if doc.rated is None else doc.rated.at.isoformat(), "rater": doc.rater}
+
+
+def _results_total(folder, stem):
+    """The total of the results kept for the attempt named stem (a ct.Score), or None.
+    From results/<stem>.json, or else read from the .txt, whose .json is written again
+    (the .txt back from the Trash by Undo, or a write that stopped in between)."""
+    path = Path(folder) / RESULTS / f"{stem}.txt"
+    if not path.is_file():
+        return None
+    try:
+        d = assessments._read_json(path.with_suffix(".json"))
+        return ct.parse_score(d["total"], total=True, name="Total score")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    try:
+        data = path.read_bytes()
+        stored = StoredResults(ct.parse(data), path, assessments._modified(path), "", hashlib.sha256(data).hexdigest())
+    except (OSError, ValueError) as e:
+        log.warning("can't read %s: %s", path, e)
+        return None
+    try:
+        _write_json(path.with_suffix(".json"), _results_json(stored, stored.doc.attempt_id))
+    except OSError as e:
+        log.warning("can't write %s: %s", path.with_suffix(".json"), e)
+    return stored.total
+
+
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def day_and_time(when, time=True, comma=False):
+    """'8 Dec 15:02' (or '8 Dec', or '8 Dec, 15:02'), in English as the app's words are,
+    whatever the locale's month names: strftime's %b follows LC_TIME, which GTK sets."""
+    day = f"{when.day} {_MONTHS[when.month - 1]}"
+    return day if not time else f"{day}{',' if comma else ''} {when:%H:%M}"
+
+
+def score_category(score):
+    """GOOD, PARTIAL or POOR for a question's score (ct.Score), in TopCoding's colors
+    (assessments.result_category's thresholds)."""
+    share = Fraction(score.got) / Fraction(score.max)
+    return (assessments.GOOD if share >= assessments.GOOD_FROM else
+            assessments.PARTIAL if share >= assessments.PARTIAL_FROM else assessments.POOR)
+
+
+def total_category(score):
+    """GOOD, PARTIAL or POOR for a total (ct.Score), by its percentage to one decimal, as
+    assessments.final_category colors a report's."""
+    percent = (Fraction(score.percent) if score.percent is not None
+               else Fraction(int(Fraction(score.got) / Fraction(score.max) * 1000 + Fraction(1, 2)), 10))
+    return (assessments.GOOD if percent >= assessments.FINAL_GOOD_FROM else
+            assessments.PARTIAL if percent >= assessments.FINAL_PARTIAL_FROM else assessments.POOR)
 
 
 def test_version(t, sha256):

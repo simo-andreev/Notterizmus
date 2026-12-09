@@ -12,6 +12,7 @@ Files are read and written by helpers.WORKER, never on the main loop: listing, i
 one to the Trash and back, and the practice page's saves."""
 from __future__ import annotations
 
+import logging
 import weakref
 from dataclasses import dataclass
 from pathlib import Path
@@ -29,7 +30,9 @@ from .assessment_page import PracticePage
 from .helpers import WORKER, assessments_root, custom_tests_root, notes_root, restore_from_trash, save_state, trash_path
 from . import attempt_page
 from .attempt_page import AttemptPage, ReviewPage
-from .test_page import TestPage, in_progress, link_dialog
+from .test_page import TestPage, in_progress, percent, link_dialog
+
+log = logging.getLogger(__name__)
 
 PRACTICE_ACTIONS = ("prev-question", "next-question", "sidebar", "finish", "attach", "attempts", "highlights",
                    "scores")
@@ -75,6 +78,20 @@ class TestImport:
     book: library.Book | None           # the book to offer: its Book field's, or the chapter's it is imported for
     chapters: list                      # its chapters to tick: its Chapters field's, or that chapter
     found: tuple = (None, [])           # the duplicate's book and chapters, as its link finds them
+
+
+@dataclass
+class ResultsImport:
+    """A results file read for importing, its test and attempt found and checked (G1, G2)."""
+    name: str                           # the file's name, or PASTED
+    data: bytes
+    doc: object                         # custom_test_txt.Results
+    found: custom_tests.ResultsFound
+    resolved: tuple = (None, [])        # the test's book and chapters, as its link finds them
+
+
+class ResultsRefused(ValueError):
+    """A results file that doesn't fit its attempt (G2): the checker's reason."""
 
 
 PASTED = "The pasted text"
@@ -198,8 +215,9 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         a = Gio.SimpleAction.new("remove-attempt", GLib.VariantType.new("s"))
         a.connect("activate", lambda _a, path: self.remove_attempt(Path(path.get_string())))
         self.add_action(a)
-        # A finished attempt's Export Answers… and Copy Answers (E1, E2)
-        for name, method in (("export-answers", self.export_answers), ("copy-answers", self.copy_answers)):
+        # A finished attempt's Export Answers… and Copy Answers (E1, E2), and Remove Results (G6)
+        for name, method in (("export-answers", self.export_answers), ("copy-answers", self.copy_answers),
+                             ("remove-results", self.remove_results)):
             a = Gio.SimpleAction.new(name, GLib.VariantType.new("s"))
             a.connect("activate", lambda _a, path, m=method: m(Path(path.get_string())))
             self.add_action(a)
@@ -557,15 +575,15 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         page = self.test_page
         if page is None or page.t.has_draft:
             return
-        WORKER.run(lambda t=page.t: store_version(t, attempt), done=lambda test: self._show_review(page, test, attempt),
+        WORKER.run(lambda t=page.t: _review(t, attempt), done=lambda r: self._show_review(page, *r, attempt),
                    failed=lambda e: self.toast(f"Couldn't open the attempt: {getattr(e, 'strerror', None) or e}"))
 
-    def _show_review(self, page, test, attempt):
+    def _show_review(self, page, test, results, attempt):
         if self.released or page is not self.test_page or self.attempt_page is not None:
             return
         if self.review_page is not None:
             self.nav.pop_to_page(page)
-        self.review_page = ReviewPage(test, attempt)
+        self.review_page = ReviewPage(test, attempt, results)
         self.nav.push(self.review_page)
 
     def discard_attempt(self):
@@ -674,7 +692,10 @@ class AssessmentsWindow(Adw.ApplicationWindow):
             self.toast(f"Something is in its place again, so {what} was left in the Trash")
         elif result == "missing":
             self.toast(f"{what[:1].upper() + what[1:]} wasn't found in the Trash")
-        self.refresh_test()
+        if what == "the results":
+            self._results_changed()
+        else:
+            self.refresh_test()
 
     def open_test_row(self, row):
         self.open_test(row.test, row.book, row.chapters)
@@ -782,6 +803,9 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         if isinstance(imp, TestImport):
             self._ask_test(imp)
             return
+        if isinstance(imp, ResultsImport):
+            self._ask_results(imp)
+            return
         if imp.duplicate is not None:
             self._ask_replace(imp)
             return
@@ -854,6 +878,10 @@ class AssessmentsWindow(Adw.ApplicationWindow):
             body = f"{name} can't be read: {error.strerror or error}."
         elif isinstance(error, custom_tests.InProgress):
             heading, body, end = "Couldn't Replace the Test", f"{error}.", " Nothing was replaced."
+        elif isinstance(error, custom_tests.Gone):  # (G1)
+            heading, body = "Couldn't Import the Results", f"{str(error)[:1].upper()}{str(error)[1:]}."
+        elif isinstance(error, ResultsRefused):  # (G2)
+            heading, body = "Couldn't Import the Results", f"{name}: these results don't fit the attempt. {error}."
         else:  # custom_test_txt.TestFileError, assessment_txt.ReportError: says where in the file
             body = f"{name}: {error}."
             if isinstance(error, ReportError):
@@ -863,19 +891,84 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         dlg.present(self)
 
     def _explain(self, found):
-        """An answers or results file was imported: say what it is for."""
+        """An answers file was imported: say what it is for."""
         title = found.doc.title
         if found.kind == "answers":
             heading = "This Is an Attempt's Answers"
             body = (f"This file holds the answers of an attempt at “{title}”, exported to be rated. Give it to the "
                     "rater skill in Claude, then import the results file it returns.")
-        else:
-            heading = "Results Can't Be Imported Yet"
-            body = (f"This file holds the rated results of an attempt at “{title}”. This version of Notterizmus can't "
-                    "import results yet: they come with taking tests in the app.")
         dlg = Adw.AlertDialog(heading=heading, body=body + " Nothing was imported.")
         dlg.add_response("ok", "OK")
         dlg.present(self)
+
+    def _ask_results(self, imp):
+        """What the results say, before anything is stored (G3); Replace when the attempt
+        has results already (G4)."""
+        f = imp.found
+        body = (f"{imp.doc.total_score} for your attempt of {custom_tests.day_and_time(f.attempt.started.astimezone(), comma=True)} "
+                f"(attempt {f.attempt.number}) at “{f.test.title}”.")
+        if f.earlier is not None:
+            dlg = Adw.AlertDialog(heading="Replace the Results?",
+                                  body=body + f" It is rated already, {f.earlier}. Replace puts these results in "
+                                              "their place, and keeps the earlier ones in the test's folder.")
+            action, label = "replace", "Replace"
+        else:
+            dlg = Adw.AlertDialog(heading="Import These Results?", body=body)
+            action, label = "import", "Import"
+        dlg.add_response("cancel", "Cancel")
+        dlg.add_response(action, label)
+        dlg.set_response_appearance(action, Adw.ResponseAppearance.SUGGESTED)
+        dlg.set_default_response(action)
+        dlg.set_close_response("cancel")
+        dlg.connect("response", lambda _d, response: response == action and self._store_results(imp))
+        dlg.present(self)
+
+    def _store_results(self, imp):
+        f = imp.found
+        WORKER.run(lambda: custom_tests.store_results(f.test, f.attempt, imp.data, imp.doc,
+                                                      "" if imp.name == PASTED else imp.name),
+                   done=lambda _r: self._results_stored(imp),
+                   failed=lambda e: self.released or self.toast(
+                       f"Couldn't keep the results: {getattr(e, 'strerror', None) or e}"))
+
+    def _results_stored(self, imp):
+        """The results are in: show them in the attempt's review (G5), unless an attempt is
+        in progress (D5)."""
+        if self.released:
+            return
+        self.toast("Results imported")
+        self.refresh()
+        f = imp.found
+        if self.attempt_page is not None:  # (taking a test: it stays as it is)
+            self.refresh_test()
+            return
+        self.open_test(f.test, *imp.resolved)
+        if not self.test_page.t.has_draft:
+            self.open_review(f.attempt)
+
+    def remove_results(self, path):
+        """Remove Results (G6): the attempt's results to the Trash, with Undo; it is "not
+        rated" again."""
+        page = self.test_page
+        if page is None:
+            return
+        results = Path(page.t.folder) / custom_tests.RESULTS / f"{Path(path).stem}.txt"
+        WORKER.run(lambda: _trash_results(results), done=lambda _r: self._results_removed(results),
+                   failed=lambda e: self.released or self.toast(
+                       f"Couldn't move the results to Trash: {getattr(e, 'message', None) or getattr(e, 'strerror', None) or e}"))
+
+    def _results_removed(self, results):
+        if self.released:
+            return
+        self.toast("Results moved to Trash", "Undo", lambda: self._restore_file(results, "the results"))
+        self._results_changed()
+
+    def _results_changed(self):
+        """The test page's attempts, the list and an open review, read again."""
+        self.refresh()
+        self.refresh_test()
+        if self.review_page is not None:
+            self.open_review(self.review_page.attempt)
 
     def _ask_test(self, imp):
         title = imp.test.title
@@ -1072,9 +1165,16 @@ def _prepare(name, root, tests_root, notes, chapter=None, path=None, text=None):
     """What import_file() and import_text() ask about: an Import for a report, a
     TestImport for a test, or the custom_tests.Found of an answers or results file."""
     found = custom_tests.read_import(path) if path is not None else custom_tests.read_import_text(text)
-    if found.kind in ("answers", "results"):
+    if found.kind == "answers":
         return found
     books = library.scan(notes)
+    if found.kind == "results":
+        try:
+            attempt = custom_tests.find_results_attempt(tests_root, found.doc)
+        except ct.TestFileError as e:
+            raise ResultsRefused(str(e)) from e
+        return ResultsImport(name if path is not None else PASTED, found.data, found.doc, attempt,
+                             custom_tests.resolve(attempt.test.link, books, notes))
     if found.kind == "report":
         assessments, _broken = store.list_all(root)
         duplicate = store.find_duplicate(assessments, found.doc)
@@ -1142,6 +1242,23 @@ def _write_text(path, text):
 
 def store_version(t, attempt):
     return custom_tests.test_version(t, attempt.test_sha256)
+
+
+def _review(t, attempt):
+    """(the test the attempt was taken on, its results or None) for its review. Results
+    that can't be read are left out, and said so in the log."""
+    test = store_version(t, attempt)
+    try:
+        return test, custom_tests.read_results(t, attempt)
+    except (OSError, ValueError) as e:
+        log.warning("can't read the results of %s: %s", attempt.path, e)
+        return test, None
+
+
+def _trash_results(path):
+    """The results' .txt to the Trash; its .json goes, as it is read from the .txt again."""
+    trash_path(path)
+    path.with_suffix(".json").unlink(missing_ok=True)
 
 
 def _test_link(t, notes):
@@ -1255,6 +1372,8 @@ def _test_subtitle(t, book, chapters):
         parts.append(ct.format_duration(f.target))
     if t.attempts:
         parts.append(f"{t.attempts} attempt{'s' if t.attempts != 1 else ''}")
+    if t.last_result is not None and not t.has_draft:
+        parts.append(f"last {percent(t.last_result)}")
     if t.has_draft:
         parts.append(in_progress(t, attempt_page.NOW()))
     return " · ".join(parts)

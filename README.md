@@ -186,7 +186,7 @@ then the dictionary; on a misspelled word it lists fixes.
 | Warnings and errors (Earlier Versions or settings that couldn't be written, and the like) | The journal, as the app's standard error: `journalctl --user -g notterizmus`, or the terminal it was started from; `NOTTERIZMUS_DEBUG=1` logs more |
 | Edits that couldn't be saved (a read-only folder, a full disk), written here when the window closes or another chapter opens | `~/.local/share/notterizmus/unsaved/<Book>/<NN> <Title> <UTC time>Z.notz` |
 | Imported assessment reports and your practice on them: each report's `.txt` as downloaded, what was read from it and its chapter (`report.json`), the attempt in progress (`draft.json`) and finished attempts (`attempts/<UTC time>Z.json`) | `<Documents>/Notterizmus/.assessments/<title>_<completed>/` (hidden, so it isn't listed as a book; the trash button in the Tests and Assessments window moves one to the Trash) |
-| Imported practice tests: each test's `.txt` as imported (`test.txt`), what was read from it, its book and chapters (`test.json`), earlier versions replaced by a changed one (`versions/<sha256>.txt`), the attempt in progress (`draft.json`) and finished attempts (`attempts/<started, UTC>Z.json`) | `<Documents>/Notterizmus/.custom-tests/<test id>/` (hidden; the trash button in the Tests and Assessments window moves one to the Trash) |
+| Imported practice tests: each test's `.txt` as imported (`test.txt`), what was read from it, its book and chapters (`test.json`), earlier versions replaced by a changed one (`versions/<sha256>.txt`), the attempt in progress (`draft.json`), finished attempts (`attempts/<started, UTC>Z.json`), and their imported results (`results/<attempt>.txt` byte for byte and `.json`, earlier ones in `results/earlier/`) | `<Documents>/Notterizmus/.custom-tests/<test id>/` (hidden; the trash button in the Tests and Assessments window moves one to the Trash) |
 
 Rules cover numbering format per level, connector characters, spacing, spacer
 and blank lines, and your own bullet markers.
@@ -223,8 +223,10 @@ claude plugin install notterizmus-tests@notterizmus
 Then ask, for example, "Make me a 15-minute test on my rate limiter chapter". It reads
 the notes folder itself (it never writes there) and saves the test in your Downloads
 folder. For a rating, give it the answers file: "How did I do? ~/Свалени/<Title> -
-answers <stamp>.txt"; it saves the results beside it. After the plugin changes, `claude plugin marketplace update notterizmus` and
-`claude plugin update notterizmus-tests@notterizmus` take the new version.
+answers <stamp>.txt"; it saves the results beside it, and the app imports them (menu →
+**Import Test or Report…**) into the attempt's review. After the plugin changes,
+`claude plugin marketplace update notterizmus` and `claude plugin update
+notterizmus-tests@notterizmus` take the new version.
 
 **In the Claude app**, run `scripts/build-plugin.sh`, then upload
 `dist/notterizmus-test-generator.zip` and `dist/notterizmus-test-rater.zip` under

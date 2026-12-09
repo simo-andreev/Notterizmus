@@ -8,6 +8,9 @@ with the clock running, and the finished attempts, newest first, each opening it
 (attempt_page.ReviewPage). While an attempt is in progress, the reviews wait (D5)."""
 from __future__ import annotations
 
+from decimal import Decimal
+from fractions import Fraction
+
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from .. import custom_test_txt as ct, custom_tests as store, library
@@ -84,7 +87,7 @@ class TestPage(Adw.NavigationPage):
             self.start.set_label("Resume Attempt")
             started = self.t.draft_started
             self.start.set_tooltip_text("Back to the attempt in progress: its clock is running" if started is None
-                                        else f"Back to the attempt started {started.astimezone():%-d %b %H:%M}: its "
+                                        else f"Back to the attempt started {store.day_and_time(started.astimezone())}: its "
                                              "clock is running")
         else:
             self.start.set_label("Start Attempt")
@@ -100,7 +103,7 @@ class TestPage(Adw.NavigationPage):
             self.attempt_group.remove(row)
         self._rows = []
         for a in attempts:
-            row = AttemptRow(a, title=f"{a.number}   {a.started.astimezone():%-d %b %H:%M}",
+            row = AttemptRow(a, title=f"{a.number}   {store.day_and_time(a.started.astimezone())}",
                              subtitle=attempt_summary(a, test.facts), activatable=True, use_markup=False)
             spent = a.time_spent() or 0
             bracket = ct.bracket(spent, test.facts.target, test.facts.yellow)
@@ -110,6 +113,12 @@ class TestPage(Adw.NavigationPage):
             set_class(time, "result-score", bracket in BRACKET_CLASS)
             time.set_tooltip_text(f"Time spent{'' if bracket == 'none' else ', ' + bracket}")
             row.add_prefix(time)
+            total = Gtk.Label(valign=Gtk.Align.CENTER, css_classes=["numeric", "result-score"])
+            if a.rated is not None:
+                total.set_label(percent(a.rated))
+                total.set_tooltip_text(f"Rated {a.rated}")
+            show_total(total, a.rated)
+            row.add_suffix(total)
             export = Gtk.Button(icon_name="document-save-symbolic", tooltip_text="Export Answers…",
                                 valign=Gtk.Align.CENTER, css_classes=["flat"], action_name="win.export-answers",
                                 action_target=GLib.Variant.new_string(str(a.path)))
@@ -161,9 +170,27 @@ def attempt_summary(attempt, facts):
     parts = [time]
     if attempt.choice_score:
         parts.append(f"choices {attempt.choice_score}")
-    if facts.open:
+    if attempt.rated is not None:
+        parts.append(f"rated {attempt.rated}")
+    elif facts.open:
         parts.append("not rated")
     return " · ".join(parts)
+
+
+def percent(score):
+    """'59.2%': a total's percentage, to one decimal (custom_test_txt.Score)."""
+    if score.percent is not None:
+        return f"{ct.format_number(score.percent)}%"
+    share = Fraction(score.got) / Fraction(score.max) * 100
+    return f"{ct.format_number(Decimal(int(share * 10 + Fraction(1, 2))) / 10)}%"
+
+
+def show_total(label, score):
+    """A total in its color (TopCoding's, custom_tests.total_category), or hidden (None)."""
+    label.set_visible(score is not None)
+    category = store.total_category(score) if score is not None else None
+    for c in ("good", "partial", "poor"):
+        set_class(label, f"result-{c}", c == category)
 
 
 def in_progress(test, now):

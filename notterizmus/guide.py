@@ -224,7 +224,10 @@ def build(rules=None):
             "against the right ones, the explanations, and how long each question took. Discard Attempt in the "
             "menu drops an attempt you won't finish; Undo brings it back."),
           b("Export Answers in the review's menu, or the save button on an attempt, saves your answers as a file "
-            "to give Claude for rating; Copy Answers puts the same text on the clipboard, to paste into a chat.")),
+            "to give Claude for rating; Copy Answers puts the same text on the clipboard, to paste into a chat."),
+          b("Import the results file Claude returns as you import a test. After it says the total, the review "
+            "shows each question's score, the feedback and what to learn, and the attempt's total shows on the "
+            "test's page and in the list. Remove Results in the review's menu takes them away again.")),
 
         h("More",
           b((key("Ctrl+N"), " creates a chapter and ", key("Ctrl+O"), " opens one. Each chapter of a book is "
