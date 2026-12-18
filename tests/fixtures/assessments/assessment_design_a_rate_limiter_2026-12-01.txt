@@ -1,0 +1,363 @@
+Design a Rate Limiter - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 1.12.2026 г., 17:31:34 ч.
+Time allocated: 90 min
+Time spent: 50 min
+Attempt: 3 of 3
+Final result: 15.35 / 19 (80.8%)
+
+Question 1
+------------------------------------------------------------
+Q: What is the purpose of a rate limiter in a distributed system?
+
+Your answer:
+Limit the number of actions processed in a certain amount of time.
+
+block DoS & brute-force attacks, enforce subscriptions, avoid system being overwhelmed by traffic spike. 
+
+Sample answer:
+A rate limiter controls how frequently users or systems can perform certain actions within a given timeframe. It helps prevent abuse (like API overuse), ensures fair resource distribution, and maintains system stability under high load.
+
+Score: 0.95 / 1
+Feedback:
+You nailed the core idea: a rate limiter caps how many actions get processed in a set period of time. Your examples are strong too, since blocking DoS and brute force attacks, enforcing subscription tiers, and protecting the system from traffic spikes all reflect real world uses. To make it even more complete, you could mention that rate limiters also help distribute resources fairly among users, so no single client can monopolize the system. Great answer overall!
+
+Question 2
+------------------------------------------------------------
+Q: At what levels can a rate limiter be implemented, and what are the pros and cons of each?
+
+Your answer:
+Networking/Transport: iptables:
+ + stops traffic before TLS termination and data processed, making it cheap
+ -  cant access application context
+
+LB/API Gateway/Another forward deployed reverse proxy
+ + has access to some app data
+ + already has visibility to APIs _and_ requests pass through it 
+ - chokepoint
+ - might not have access to all app data
+
+In-application
+ + fast
+ + simple
+ - local
+ - costly: request already processed
+
+In store
+ + last line of defense
+ - most expensive
+
+Client
+ + cheap
+ - skippable
+
+Sample answer:
+Client-side: simple and responsive but unreliable against malicious users. API Gateway: centralized and easy to manage but adds latency. Application level: allows business-specific logic but increases code complexity. Database level: ensures strict consistency but is inefficient and expensive.
+
+Score: 0.85 / 1
+Feedback:
+You covered a wide range of levels and gave clear pros and cons for each, which shows solid understanding. Your points on the gateway or proxy layer being a central place with good API visibility, but also a chokepoint, match the key idea well. You also correctly noted that client side limiting is cheap but easy to bypass, and that the store level is the most expensive. You added a useful network layer option that goes beyond the expected answer, which is a nice touch. To strengthen your answer, you could mention that in application limiting lets you apply business specific logic (for example, different limits per user tier or action) at the cost of added code complexity, and that database level limiting offers strict consistency. Your note about the application level being costly because the request is already processed is a good insight, but the flexibility of custom rules is the main advantage worth highlighting.
+
+Question 3
+------------------------------------------------------------
+Q: What is the difference between Fixed Window and Sliding Window algorithms in rate limiting?
+
+Your answer:
+Fixed window tracks actions in a set, discrete time span, then resets for the next one.
+
+Sliding window algos check over a period of time relative to 'now'
+
+Fixed is simpler and faster but overalows around window boundaries.
+
+Sliding is more expensive (keep counts for longer, or track timestamps, extra calcs), but is more accurate.
+
+Sample answer:
+Fixed Window resets counters at fixed intervals, making it simple but vulnerable to burst traffic at window boundaries. Sliding Window smooths traffic by calculating limits based on a moving time range, offering more accurate enforcement but higher computational overhead.
+
+Score: 1 / 1
+Feedback:
+You nailed this one. You explained that fixed window tracks a discrete time span and then resets, while sliding window evaluates over a period relative to the current moment. You also covered the key tradeoffs: fixed is simpler and faster but can let bursts through around window boundaries, whereas sliding is more accurate but costs more because of extra storage and calculations. Your mention of tracking timestamps is a great practical detail. Nothing important is missing, so keep up the strong work.
+
+Question 4
+------------------------------------------------------------
+Q: How does the Token Bucket algorithm work in rate limiting?
+
+Your answer:
+Bucket is refilled with predefined number of tokens every period up to a preset max number of tokens.
+
+Actions are allowed through if enough tokens in bucket to pay their cost. Payed tokens are subtracted when action accepted. Can be 1 for simple bucket or varying for weighted bucket.
+
+IRL refill is usually done lazily @ action arrival by calculating how may tokens should've refiled since last refill which is tracked via TS.
+
+If not enough tokens action is dropped/rate-limited/429d
+
+Gives some burst allowance. Difficult to tune well via the 3 nobs available.
+
+Sample answer:
+Tokens accumulate in a bucket at a constant rate. Each request consumes one token. If the bucket is empty, requests are rejected or delayed. This approach allows short bursts while maintaining an average rate over time.
+
+Score: 0.95 / 1
+Feedback:
+You nailed the core mechanics: tokens refill over time up to a maximum, each action spends tokens, and requests get rejected (for example with a 429) when the bucket runs short. You also made the burst allowance clear, which is the main benefit of this algorithm. Your extra points go beyond the basics: weighted costs per request, lazy refill calculated from a timestamp at arrival, and the tuning difficulty of the capacity, refill rate, and cost parameters. The one small thing to tighten is that you mentioned dropping requests but not delaying them, since some implementations queue requests instead of rejecting them. Overall this is a thorough and practical explanation.
+
+Question 5
+------------------------------------------------------------
+Q: How does the Leaky Bucket algorithm differ from Token Bucket?
+
+Your answer:
+Fixed size queue holds pending actions. Actions are processed at a predefined (target) rate.
+
+Outputs smooth stream of work, which can safeguard sensitive systems from overload. When filled creates back pressure and latency due to requests staying in Q for a while.
+
+Sample answer:
+The Leaky Bucket enforces a fixed outflow rate, effectively smoothing out bursts by queuing incoming requests. Token Bucket allows temporary bursts as long as tokens are available, making it more flexible for varying workloads.
+
+Score: 0.7 / 1
+Feedback:
+You described the Leaky Bucket really well. The fixed size queue, the predefined processing rate, the smooth output that protects sensitive systems, and the back pressure and latency when the queue fills are all solid points. What's missing is the comparison itself: you didn't explain how Token Bucket differs. Token Bucket lets bursts through as long as tokens are available, which makes it more flexible for varying workloads, while Leaky Bucket always enforces a steady outflow. Adding that contrast would make your answer complete.
+
+Question 6
+------------------------------------------------------------
+Q: What happens if the cache instance (e.g., Redis) used for rate limiting fails?
+
+Your answer:
+Trip circuit breakers to avoid useless round trips to a dead system adding latency.
+
+Local counters have to cove until another instance routed to or back up.
+
+Local counters can be given 1/n of the total allowance where n i number of nodes along hash ring. Alternatively each can have the full quota, overallowing, but avoiding over-limiting.
+
+Non-local  systems ca fail-open or fail-close, first lets all traffic through second lets nothing through. First can allow non-dangerous APIs to continue functioning. Latter blocks APIs like authentication from being brute-forced or brought down.
+
+Sample answer:
+If the cache fails, the system may either allow all traffic (fail-open) or block all traffic (fail-closed). A robust design uses local in-memory fallback counters or circuit breakers to maintain partial functionality until recovery.
+
+Score: 0.95 / 1
+Feedback:
+You covered the core ideas very well. You explained that circuit breakers prevent wasted round trips and added latency to a dead system, and that local counters can act as a fallback until recovery or rerouting. You also gave a thoughtful detail on splitting the quota across nodes versus giving each node the full quota, showing you understand the tradeoff between over-allowing and over-limiting. Your explanation of fail-open versus fail-closed was accurate, and linking the choice to the type of API (non-critical APIs versus authentication endpoints) is a strong practical insight. The only small addition would be to state explicitly at the start that the cache failure forces this fail-open or fail-closed decision, but your answer clearly shows you understand it.
+
+Question 7
+------------------------------------------------------------
+Q: How can you ensure rate limiting consistency across multiple servers or regions?
+
+Your answer:
+Use centralized memory stores for the counters
+
+Use atomic operations or scripts in store to prevent race conditions
+
+Designate a home region that owns a user's counters.
+
+Accept some inaccuracy and use distributed quotas synced in the background
+
+Sample answer:
+Use distributed storage like Redis or DynamoDB to share counters, apply sharding based on user IDs, and consider eventual consistency models. For global systems, implement regional limits combined with local enforcement.
+
+Score: 0.9 / 1
+Feedback:
+You covered the core ideas well. Using centralized memory stores for counters matches the shared storage approach, and your point about atomic operations or scripts is a strong addition that directly addresses race conditions. Designating a home region for each user is a smart way to handle ownership across regions, and accepting some inaccuracy with distributed quotas synced in the background reflects the eventual consistency trade off. To make your answer even more complete, you could name specific tools like Redis or DynamoDB and mention sharding by user ID to spread the load across nodes.
+
+Question 8
+------------------------------------------------------------
+Q: What are some strategies for handling rate limiter synchronization in distributed environments?
+
+Your answer:
+Fast central in mem stores give performant single source of truth
+
+Memory efficient algos and approx counters lower contention, making synchronization faster.
+
+atomic operations avoid race conditions
+
+Allocating token quotas helps lower trip count
+
+Sample answer:
+Use atomic operations (e.g., Redis INCR), distributed locks, or approximate counters like Count-Min Sketch. For high-scale systems, probabilistic algorithms can reduce contention and improve performance.
+
+Score: 0.9 / 1
+Feedback:
+You covered the main strategies well. Using a fast central in memory store as a single source of truth is the right idea, and it lines up with the Redis based approach. You also correctly pointed out that approximate counters reduce contention and speed up synchronization, and that atomic operations prevent race conditions. Your point about allocating token quotas to cut down on round trips is a smart addition that goes beyond the expected answer. The one thing you could add is distributed locks as another option, along with a short note on their tradeoffs, such as higher latency and contention. Overall, this is a strong and well rounded response.
+
+Question 9
+------------------------------------------------------------
+Q: What are common edge cases to consider when implementing a rate limiter?
+
+Your answer:
+fixed window boundary issues
+legitimate bursts
+shared networks
+simultaneous multi-client behavior for single user
+region hopping
+counter race conditions
+
+Sample answer:
+Clock drift between servers, retry storms after resets, inconsistent key distribution in sharded caches, and traffic bursts caused by window resets are common pitfalls to account for in production designs.
+
+Score: 0.7 / 1
+Feedback:
+You've put together a solid list of real world edge cases. Your points on fixed window boundary issues and legitimate bursts line up well with the idea of traffic spikes at window resets, and counter race conditions is a sharp catch that matters a lot in concurrent systems. Shared networks and multi client behavior for a single user show good thinking about identity and fairness. To round this out, consider adding clock drift between servers, retry storms after limits reset, and inconsistent key distribution in sharded caches. You're clearly on the right track, and expanding on how these distributed system concerns interact would make your answer even stronger.
+
+Question 10
+------------------------------------------------------------
+Q: How can you monitor and debug rate limiter performance?
+
+Your answer:
+track alarms
+monitor dashboards
+track latency
+track rejection count keyed by user/api/time/system load
+
+Sample answer:
+Collect metrics such as hit/miss ratios, rejection rates, and latency. Use structured logging and alerts for anomalies. Visual dashboards and tracing can reveal hotspots and underutilized resources.
+
+Score: 0.85 / 1
+Feedback:
+You covered the main ideas well. Tracking latency, rejection counts, alarms, and dashboards lines up closely with what's needed, and breaking rejections down by user, API, time, and system load is a smart way to spot hotspots. To make it even stronger, you could also mention hit and miss ratios, structured logging for investigating anomalies, and distributed tracing to find underutilized resources or bottlenecks.
+
+Question 11
+------------------------------------------------------------
+Q: What is a 'grace period' or 'soft limit' in rate limiting, and when is it useful?
+
+Your answer:
+a grace period is a limited time window when over-stepping limit is allowed
+
+soft limit is a limit that doesn't outright block the user - it warns, throttles or bills overages
+
+Sample answer:
+A grace period temporarily allows users to exceed their limit by a small amount before strict enforcement resumes. It helps smooth over minor traffic spikes and improves user experience in low-risk scenarios.
+
+Score: 0.7 / 1
+Feedback:
+You captured the core idea well: a grace period lets you go past the limit for a short time, and a soft limit warns, throttles, or bills overages instead of blocking outright. Nice job separating those two related concepts. What is missing is the second half of the question, which asks when this approach is useful. It helps smooth over minor traffic spikes and improves user experience in low risk situations, such as a legitimate user briefly bursting past their quota. Adding a use case like that would round out your answer.
+
+Question 12
+------------------------------------------------------------
+Q: How can you prevent unfair throttling of legitimate users in shared environments?
+
+Your answer:
+limit by user id not IP
+use separate ques per client and take actions round robin (possibly wighted by subscription level for payed services) to give access to every client ion s shared IP
+
+Sample answer:
+Implement per-user or per-tenant quotas, apply weighted limits based on plan tiers, and isolate heavy users from shared pools using fair queueing algorithms.
+
+Score: 0.9 / 1
+Feedback:
+You captured the core ideas really well. Limiting by user ID instead of IP is a smart way to avoid penalizing people who share an address, and your use of separate queues per client with round robin scheduling is a solid form of fair queueing. Weighting access by subscription tier also matches the idea of plan based limits. To make your answer complete, you could also mention explicit per user or per tenant quotas, and the idea of isolating heavy users so they cannot drain the shared pool for everyone else. Great work overall!
+
+Question 13
+------------------------------------------------------------
+Q: What’s the role of approximate counting algorithms like Bloom filters or Count-Min Sketch in rate limiting?
+
+Your answer:
+Cheap, probabilistic answers.
+
+Bloom filters for hard no soft yes on blocked/blacklisted clients.
+Count-Min for cheap approx counts in non-sensitive limits due to overestimate possibility
+
+Sample answer:
+They allow efficient rate limiting for large-scale systems by approximating request frequencies with small memory usage and acceptable error margins, trading off precision for scalability.
+
+Score: 0.85 / 1
+Feedback:
+You nailed the core idea: these structures give you cheap, probabilistic answers instead of exact ones. Your point about Bloom filters giving a firm no and a soft yes is spot on, and so is noting that Count-Min can overestimate, which is why you tie it to non-sensitive limits. To make it complete, state the main purpose directly: they let rate limiting scale to huge numbers of clients by using very little memory, accepting a small error margin in exchange for that scalability.
+
+Question 14
+------------------------------------------------------------
+Q: How would you test and validate a rate limiter implementation?
+
+Your answer:
+Chaos test for stability. 
+Simulate component faliures for same.
+Simulate burst traffic.
+ Clock swaps for long-term limiting.
+
+Sample answer:
+Use load testing to simulate bursts, concurrency tests for atomicity, and chaos testing to validate fault tolerance. Also verify limit resets, distributed sync, and fallback behavior under failure.
+
+Score: 0.7 / 1
+Feedback:
+You covered several key ideas here. Chaos testing with simulated component failures is a good way to check fault tolerance, and simulating burst traffic is exactly the right way to see how the limiter behaves under load. Your point about clock manipulation for long term limiting is a strong addition, since it helps you verify that limits reset properly over time. To make your answer more complete, consider adding concurrency tests to confirm that counters stay atomic when many requests arrive at once, and checks on distributed synchronization if the limiter runs across multiple nodes. It would also help to mention verifying fallback behavior when the limiter's backing store fails, such as whether requests fail open or fail closed.
+
+Question 15
+------------------------------------------------------------
+Q: What metrics indicate that a rate limiter is effective?
+
+Your answer:
+Depends on definition of effective in particular context.
+
+Low or high block rate, depending on whether it is limiting general use or sitting in-front of a system under DDoS.
+
+Allocated vs actual observed limits is a good metric.
+
+Sample answer:
+Low rejection rate under normal conditions, consistent latency, smooth traffic distribution, predictable response to spikes, and stable system performance without cascading failures.
+
+Score: 0.5 / 1
+Feedback:
+You make a thoughtful point that effectiveness depends on context, and you're right that block rate matters in different ways depending on whether you face normal use or a DDoS scenario. Comparing allocated limits against observed limits is also a useful metric for checking that the limiter enforces what it should. To strengthen your answer, consider adding the system health indicators that show a limiter is doing its job: consistent latency, smooth traffic distribution, predictable behavior during spikes, and the absence of cascading failures downstream. These show the protected system stays stable, which is the ultimate goal of rate limiting.
+
+Question 16
+------------------------------------------------------------
+Q: How can a rate limiter support different APIs or tenants with varying limits?
+
+Your answer:
+Have rules keyed by tenant and or API.
+Can be tiered or lowest-wins.
+
+
+Sample answer:
+Use dynamic configuration where limits are defined per API key, user, or service plan. Store configurations in a database or config service and load them into the limiter at runtime.
+
+Score: 0.7 / 1
+Feedback:
+You've captured the core idea well. Keying rules by tenant and API is exactly how a limiter can apply different limits to different callers, and mentioning tiers fits nicely with the idea of service plans. To make your answer stronger, add where these rules live and how they get applied. For example, you could store the configuration in a database or config service and load it into the limiter at runtime, so limits can change dynamically without redeploying. Your note on a lowest wins policy is a thoughtful touch for cases where multiple rules overlap.
+
+Question 17
+------------------------------------------------------------
+Q: What are common performance bottlenecks in rate limiter systems and how can they be mitigated?
+
+Your answer:
+Central stores and excessive locking
+
+use atomic operations, token quotas, efficient alogs, and other contention mitigation approaches
+
+
+
+Sample answer:
+Bottlenecks often come from centralized data stores (e.g., Redis contention) or excessive locking. Mitigate with sharding, pipelining, caching, and local counters synced asynchronously.
+
+Score: 0.75 / 1
+Feedback:
+You correctly pinpointed the two main bottlenecks: centralized stores and excessive locking. Your mitigation ideas, like atomic operations, token quotas, and efficient algorithms, are solid and show you understand how to reduce contention. To strengthen your answer, you could mention more specific techniques such as sharding the data store, pipelining requests, caching, and keeping local counters that sync asynchronously. Adding a concrete example, like Redis contention, would also make your answer more complete.
+
+Question 18
+------------------------------------------------------------
+Q: What’s the difference between global and local rate limits?
+
+Your answer:
+Global apply across system. Local is kept locally on server.
+
+Sample answer:
+Global limits apply across all instances or regions (useful for APIs and shared services). Local limits are enforced per instance for lightweight control. Many systems combine both to balance precision and performance.
+
+Score: 0.7 / 1
+Feedback:
+You've got the core distinction: global limits cover the whole system, while local limits live on an individual server. To strengthen your answer, mention why this matters: global limits give you precise, shared control across all instances or regions (great for APIs and shared services), while local limits are lightweight and fast since each instance enforces its own. It's also worth noting that many systems combine both to balance precision and performance.
+
+Question 19
+------------------------------------------------------------
+Q: How would you handle dynamic scaling of rate-limited services (e.g., auto-scaling up or down)?
+
+Your answer:
+Wound-down gracefully, letting local traffic dye out while not sending new to servers being dropped for downscaling.
+
+Register new servers with limiters when scaling up
+
+Sync counters on scale.
+
+Sample answer:
+Ensure each new instance registers itself with the distributed limiter backend, synchronize counters, and possibly rehash user keys to maintain balanced rate enforcement during scaling events.
+
+Score: 0.8 / 1
+Feedback:
+You covered the core of this well. Registering new servers with the limiters on scale up and syncing counters during scaling are exactly the right ideas, and your point about draining traffic gracefully before removing servers is a thoughtful addition that shows real operational awareness. To make your answer even stronger, mention how user keys get redistributed or rehashed across instances, for example with consistent hashing, so that rate enforcement stays balanced and users do not get unfairly extra or reduced quota when the number of instances changes.

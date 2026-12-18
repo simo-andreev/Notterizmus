@@ -1,0 +1,277 @@
+Design a URL Shortener - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 22.11.2026 г., 19:07:20 ч.
+Time allocated: 90 min
+Time spent: 60 min
+Attempt: 1 of 1
+Final result: 11.85 / 15 (79.0%)
+
+Question 1
+------------------------------------------------------------
+Q: What is the core goal of a URL shortener system?
+
+Your answer:
+Take a URL and provide a unique short URL that leads to the same web address.
+
+The short URL needs to be _short_, but not necessarily short*er*.
+
+Since the system might be used not only for it's shortening, but also to mask original domain, e.g. for rick-rolling, sometimes a longer link for a very short original might still be of use to the user. Alternatively, links that wouldn't actual get shorter can be rejected with a corresponding message.
+
+Sample answer:
+To map long URLs to short, unique identifiers that can be easily shared and redirected to the original URL when accessed, while maintaining scalability, reliability, and low latency.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You clearly understand the core goal: creating a unique short URL that redirects to the original address. Your point about masking the original domain is insightful and shows you're thinking about real world use cases like link obfuscation. The distinction you make about short versus shorter is interesting, though in practice most URL shorteners do aim to reduce length for sharing convenience. Your idea about rejecting links that don't get shorter is creative but not typically part of the core goal. Overall, you've captured the essence very well.
+
+Question 2
+------------------------------------------------------------
+Q: What should the key components of a basic URL shortener be?
+
+Your answer:
+Short URL generator:
+    - API servers
+    - Conversion or hash function to create 
+Short URL to Long URL converter.
+
+Sample answer:
+A basic design includes: 1) An API service to create short URLs. 2) A data store to map short codes to original URLs. 3) A redirect service that resolves the short URL. 4) Optional analytics or expiration services for tracking and cleanup.
+
+Score: 0.75 / 1
+Feedback:
+You correctly identified the core components: an API server for generating short URLs and a conversion mechanism to map short to long URLs. However, you missed a few important pieces like the data store for persisting the mappings and the redirect service that actually handles resolving and redirecting users. Including these would make your answer more complete.
+
+Question 3
+------------------------------------------------------------
+Q: What are common ways to generate a unique short URL key?
+
+Your answer:
+Hashing the source URL, with a collision resolution strategy, eg appending some predefined characters and rehashing.
+
+Base conversion - re-encode the URL, treating the symbols as a Base `n` number, depending on accepted symbol range 
+e.g.: [a-zA-Z0-9%-/$] = base 26*2+10+4+n for Punycode, where n is the chars I've missed but are accepted by both puny-code and web URL standards)
+
+Store the URL under [auto-increment ID | UID-generator string]
+
+Sample answer:
+Common approaches include Base62 encoding of an auto-increment ID, hashing the original URL (e.g. MD5/SHA256), or using random strings with collision detection.
+
+Score: 0.95 / 1
+Feedback:
+Excellent answer! You covered all three major approaches: hashing with collision resolution, base conversion (which is essentially the same as Base62 encoding), and using auto-increment IDs or unique identifiers. Your explanation of base conversion with the character set example shows strong understanding. You also correctly mentioned collision resolution strategies like appending characters and rehashing. The only minor point is that the Punycode example is a bit tangential (Punycode is specifically for internationalized domain names), but your core concept of base conversion is spot on. Great work!
+
+Question 4
+------------------------------------------------------------
+Q: Why is Base62 encoding commonly used for short URLs?
+
+Your answer:
+I would assume some higher base would actually be used, since URLs can include non-alphanumeric symbols, but the Base 62 noted in the book is 26 letters in ASCII, times 2 for capitalization + 10 digits = 26*2+10 = 52+10 = 62 
+
+Sample answer:
+Base62 uses [0-9, A-Z, a-z], providing 62 possible characters per position. It maximizes character density while keeping the URL human-friendly and compatible across browsers and systems.
+
+Score: 0.7 / 1
+Feedback:
+You correctly calculated how Base62 gets its 62 characters (26 lowercase + 26 uppercase + 10 digits). However, you missed the key reason why Base62 is preferred: while URLs technically support more characters, Base62 strikes the optimal balance between compactness and safety. Higher bases using special characters can cause issues with URL encoding, readability, and compatibility across different systems. Base62 maximizes density while staying alphanumeric only, making URLs reliable and easy to share.
+
+Question 5
+------------------------------------------------------------
+Q: What are potential collision issues and how do you prevent them?
+
+Your answer:
+A hash function that reduces that length of a URL could produce the same hash value for 2 different URLs.
+
+In that case, when saving, the DB is checked for that hash. if it exists and does not point to the same URL, a padding string can be appended to the URL and then it is rehashed. That is repeated until a new unique hash is hit. (the stored long URL does not change, just the hashed string)
+The appended string is preferably something unlikely to appear in a URL, to avoid encoutering collisions with the normal hash of a URL that actually is "{URL1}{appended_string}".
+
+Sample answer:
+Hash-based or random short code generation can lead to collisions (duplicate keys). To prevent this, use a uniqueness check in the database, maintain a hash-to-ID mapping, or append random bits to ensure uniqueness.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified the collision problem with hash functions and described a solid resolution strategy: checking the database for duplicates and appending a padding string before rehashing. Your point about choosing an unlikely padding string to avoid further collisions is a nice touch. One small addition: some systems use pregenerated unique keys or counters instead of rehashing, but your approach is perfectly valid and commonly used in practice.
+
+Question 6
+------------------------------------------------------------
+Q: How can the system handle high read traffic efficiently?
+
+Your answer:
+Oft read and new URLs can be placed in a cache.
+
+When the client supports it - the redirect can be cached client-side, skipping any server work.
+
+Sample answer:
+Since redirections are read-heavy, caching (e.g., Redis or CDN edge cache) can be used to store recently accessed mappings, reducing database load and improving response times.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified caching as the key solution and mentioned both server side caching for frequently accessed URLs and client side caching via HTTP headers. This covers the main strategies effectively. To make it even stronger, you could mention specific technologies like Redis or CDN edge caching, but your core understanding is solid.
+
+Question 7
+------------------------------------------------------------
+Q: What database would you use for storing short-to-long URL mappings and why?
+
+Your answer:
+Access is on ShortURL, so that needs to be fast.
+
+If it needs to store and check relation to other data, e.g. the user who created the Short URL or visit/load count - a RDBMS indexed on ShortURL, e.g. PostgreSQL or MSSQL. Well established, time-proven and ACID-y
+
+If relational data is not needed, but traffic is substantial - a key-value store like Cassandra could provide low latency and good scalability. Bloom-filters can help with duplicate/contains checks.
+
+Sample answer:
+A key-value store like Redis, DynamoDB, or Cassandra is ideal for this use case due to their ability to provide fast lookups and high scalability. A relational DB with proper indexing also works for smaller-scale systems.
+
+Score: 0.95 / 1
+Feedback:
+Excellent answer! You correctly identified that fast lookups on the short URL are critical and suggested appropriate solutions for different scenarios. Your mention of indexing for RDBMS, the benefits of key value stores like Cassandra for high traffic, and even the clever addition of Bloom filters for duplicate checks shows strong system design thinking. You covered both relational and non relational options with solid reasoning for when each makes sense.
+
+Question 8
+------------------------------------------------------------
+Q: How can you make sure that the same long URL generates the same short link?
+
+Your answer:
+- Either storing the URLs and checking if present
+- Or using an encoding, like the Base(>)62 approach which will always result in the same output for the same input.
+
+Hashing also should produce the same result if not salted, so covers reqmnt as stated, but without the store check mentioned it might also _make sure that *diffrent* long URLs generate the same short link_ - and with it, it is a subset of the store-and-check path anyway.
+
+Sample answer:
+You can store a hash of the original URL and check for existing entries before generating a new one. This ensures idempotency and avoids creating duplicate short links for the same long URL.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified both main approaches: storing URLs with a lookup check and using deterministic encoding like Base62. Your point about hashing is insightful too, noting that unsalted hashes are deterministic but could lead to collisions without additional checks. The only minor gap is that the question specifically asks about ensuring the same long URL maps to the same short link (idempotency), and while you covered this well, the collision concern is more about different URLs potentially mapping to the same short link, which is a separate (though related) issue. Overall, you demonstrated strong understanding of the tradeoffs involved.
+
+Question 9
+------------------------------------------------------------
+Q: How can you scale the system horizontally when handling millions of URLs?
+
+Your answer:
+Decouple web tier and DB tier.
+
+Use caches where appropriate.
+
+From there scale horizontally and across DC zones.
+
+Sample answer:
+You can partition data across servers using consistent hashing, shard based on the short code, and use load balancers to distribute traffic evenly. Replication ensures fault tolerance.
+
+Score: 0.7 / 1
+Feedback:
+You correctly identified key horizontal scaling strategies: decoupling tiers, using caches, and scaling across data centers. These are solid foundational approaches. However, you missed the specific data partitioning strategy (like sharding by short code or consistent hashing) which is crucial for distributing millions of URLs across servers. Also mentioning load balancers would strengthen your answer. Overall, you captured the main scaling principles well.
+
+Question 10
+------------------------------------------------------------
+Q: What are some strategies to ensure fault tolerance and data durability?
+
+Your answer:
+Multi-DC support (and use)
+
+Data replication across said DCs.
+
+In case of base encoding, since 
+
+Sample answer:
+Use replication across multiple nodes or data centers, asynchronous backups, and write-ahead logs (WAL) for durability. Employ retry mechanisms and distributed consensus (like Raft) for write consistency.
+
+Score: 0.7 / 1
+Feedback:
+You correctly identified two key strategies: multi data center support and data replication across those DCs. These are fundamental for fault tolerance and durability. However, your answer was incomplete (it cuts off mid sentence about base encoding). You missed other important mechanisms like write ahead logs, backups, retry logic, and consensus protocols that provide additional layers of protection. Still, you captured the core distributed architecture concepts.
+
+Question 11
+------------------------------------------------------------
+Q: How can you prevent abuse or malicious usage of a URL shortener service?
+
+Your answer:
+In terms of content - blacklists, rejection of unexpected/unwanted schemas, certificate mismatch checks. 
+The latter requires extra work to load destination certificate and check validity, issuer, etc. it also checks 'now' but once stored those might change.
+
+In terms of malice towards the shrotner - rate limiting and external DDoS protections like Captcha or Cloudflare checks.
+Preliminary check of LongURL content - safeguard for SQL injection, or other suspicious formatting. 
+
+In terms of malice towards users - avoid sequential IDs or otherwise scrapable generation order.
+
+If users registered, whole separate set of data safety considerations come up, but I think they are outside of this scope.
+
+Sample answer:
+Implement rate limiting per user/IP, validate destination URLs, use CAPTCHA for anonymous users, and flag malicious domains via a blacklist or security scan.
+
+Score: 0.95 / 1
+Feedback:
+Excellent answer! You covered all the core prevention strategies: blacklists, schema validation, rate limiting, DDoS protections like CAPTCHA and Cloudflare, and input sanitization against SQL injection. You also went beyond the basics by mentioning certificate validation (though as you noted, it adds complexity and certificates can change), non sequential ID generation to prevent scraping, and even acknowledged the broader scope of user data safety. Your response shows deep understanding of both content filtering and infrastructure protection. Very thorough and well organized.
+
+Question 12
+------------------------------------------------------------
+Q: How can you add analytics features (like click tracking) to the system?
+
+Your answer:
+Don't cache in browser, to avoid redirects skipping visiting the site.
+
+Perform API call for meter service when a ShortURL page loads or is generated.
+
+Sample answer:
+Store metadata such as timestamp, referrer, user agent, and geolocation on each redirect. Aggregate and analyze this data asynchronously using queues (Kafka/SQS) and a data warehouse (BigQuery/Redshift).
+
+Score: 0.3 / 1
+Feedback:
+You identified an important point about not caching redirects in the browser to ensure tracking happens, which shows good understanding of a potential pitfall. However, the main question asks how to add analytics features like click tracking. The expected approach involves capturing metadata (timestamp, referrer, user agent, geolocation) during each redirect and processing this data asynchronously using message queues and data warehouses. Your answer focuses more on preventing cache issues and mentions a meter service API call, but doesn't explain what data to collect, how to store it, or how to analyze it for meaningful analytics. Consider describing the full pipeline: capture event data, queue it for processing, store in a data warehouse, and enable analysis.
+
+Question 13
+------------------------------------------------------------
+Q: How can you handle expired or inactive short URLs?
+
+Your answer:
+Inactive or expired Short URLs could be pointed to a static "dead link" page with appropriate message and a cute picture.
+
+Reusing short URLs is to be avoided if possible, since the URL might be present in a message, post or resource and if reused and up sending users to an unexpected page.
+
+Expiry can be checked by a validity (or last activity) timestamp (or calculated validity over a created-on timestamp) and a housekeeping job in quiet hours.
+
+Sample answer:
+Add an expiration timestamp to entries and use a background cleanup process to delete old records or move them to cold storage.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified using a timestamp for expiry checking and a background housekeeping job for cleanup, which are the core mechanisms. Your point about redirecting to a dead link page is a valid user experience consideration. The caution about reusing URLs is thoughtful, though the question focuses more on the technical handling of expiry rather than reuse policy. Overall, you captured the essential approach with good practical insights.
+
+Question 14
+------------------------------------------------------------
+Q: What caching strategies can be used to improve performance?
+
+Your answer:
+Recent and hot Short-Long pairs can be placed in a Redis cache.
+
+Most URLs are small, even huge large ones are only up to about 2MB, so many pairs can fit in even a small memory cache.
+The stored records are (presumably) immutable, so updates messing with consistency is not a concern.
+
+Once a 301 (or 308) redirect is served for a ShortURL, the client can cache it, skipping load on servers if reused within cache life, but also skipping metrics.
+
+If base encoding (or another easily reversible encoding) is used and metadata is not needed - storage could be entirely excluded and actual en/de-coding done in the client, while the server only has to ship some JS code to do the encoding and HTML for page layout.
+
+Sample answer:
+Use an in-memory cache like Redis to store popular short-long URL mappings. You can apply TTLs to reduce stale data and ensure cache consistency with the database.
+
+Score: 0.85 / 1
+Feedback:
+Excellent answer! You correctly identified Redis caching for hot URL pairs and recognized the immutability advantage for consistency. Great insight about client side caching with 301/308 redirects and the tradeoff with metrics tracking. Your point about stateless encoding to eliminate storage entirely is creative and shows deep thinking. Minor note: while technically possible, the stateless approach changes the system fundamentally and may not fit all URL shortener requirements (like custom aliases or analytics). Overall, very strong response covering multiple caching layers.
+
+Question 15
+------------------------------------------------------------
+Q: What are some bottlenecks in a URL shortener and how would you optimize them?
+
+Your answer:
+System has few flows with little internal complexity - 1 write and 1 read, excluding options for metrics, edits, etc
+
+Hashing functions are relatively fast, so on write - the likely bottlenecks are hash collision resolution and DB write speed.
+A MQ can be added to handle bursts of URL shortening or DB delays.
+
+On read - only DB read speed is left as a possible bottleneck.
+That can be improved with indexing & caching to skip DB hits in the first place.
+
+Sample answer:
+Bottlenecks include: 1) Database write contention — solved via sharding or batch writes. 2) Redirect latency — solved with caching/CDN. 3) Key generation — improved using distributed ID generators like Snowflake or UUID.
+
+Score: 0.75 / 1
+Feedback:
+You correctly identified DB write speed as a bottleneck and proposed a message queue for bursts, which is a solid approach. You also recognized DB read speed as an issue and suggested caching and indexing, both excellent optimizations. However, you focused on hash collision resolution which is less of a real bottleneck compared to key generation strategies or redirect latency at scale. You also missed mentioning sharding or distributed ID generation techniques that help with write contention. Overall, you captured the core read/write bottlenecks and proposed practical solutions.

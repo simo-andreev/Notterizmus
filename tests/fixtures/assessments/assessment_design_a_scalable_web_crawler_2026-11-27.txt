@@ -1,0 +1,269 @@
+Design a Scalable Web Crawler - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 27.11.2026 г., 20:20:35 ч.
+Time allocated: 90 min
+Time spent: 60 min
+Attempt: 1 of 1
+Final result: 11.05 / 15 (73.7%)
+
+Question 1
+------------------------------------------------------------
+Q: What is the goal of a web crawler?
+
+Your answer:
+Gather data form a network, usually the Internet.
+
+Data can be used for indexing a search engine, LLM training, data archiving and other applications that benefit from large data and its connection graphs.
+
+Sample answer:
+A web crawler systematically browses and downloads web pages from the Internet for indexing, data collection, or analysis. Its goal is to efficiently discover and retrieve new or updated content while respecting website policies and avoiding overload.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You correctly identified the core goal of gathering data from the Internet and provided strong examples of practical applications including search engine indexing, LLM training, and data archiving. You also showed good understanding by mentioning connection graphs, which relates to how crawlers map relationships between web pages. Well done!
+
+Question 2
+------------------------------------------------------------
+Q: What are the core components of a web crawler?
+
+Your answer:
+ - Seed URLs: seed data to start from. Can determine what and in what order gets inspected. Beware closed graphs and regionalisms.
+
+ - URL Frontier: data structure that holds the pending URLs and decides which ones to pass on for processing. Responsible for politeness and prioritization.
+
+ - Data Parser: extracts relevant data, flagging malformed, broken or malicious items. Depending on needs could be one or multiple parsers handling different media types, eg one for HTML, one for images.
+ 
+ - Page Store & Page dedupe - data that has been crawled and hasn't changed since, should be skipped to avoid resource waste. Store parsed data or just a hash or checksum of it and check if newly submitted pages match a stored one.  
+
+ - URL Parser: using the parsed page data - extracts, normalizes, filters URLs, checks for spider traps and unwanted extensions (e.g. {url}.png if crawler does not process images)
+
+ - URL Store & URL de-dupe - track and skip visited URLs, to avoid cycles in the network
+
+Sample answer:
+Key components include: 1) URL frontier (queue of URLs to visit), 2) Fetcher (HTTP client), 3) Parser (extracts links and metadata), 4) URL deduplicator, 5) Storage for fetched data, and 6) Scheduler for crawl prioritization.
+
+Score: 0.85 / 1
+Feedback:
+Excellent answer! You covered all the essential components with great detail: URL frontier with politeness and prioritization, fetcher/parser for data extraction, deduplication for both URLs and pages, and storage. You also added valuable considerations like seed URLs, spider trap detection, normalization, and handling different media types. The distinction between page deduplication (using hashes/checksums) and URL deduplication shows solid understanding. Minor point: you could have explicitly mentioned the HTTP fetcher/downloader component, though it's implied in your parser description. Overall, very comprehensive response that goes beyond the basics.
+
+Question 3
+------------------------------------------------------------
+Q: What is the role of the URL frontier in a web crawler?
+
+Your answer:
+Sends URLs for processing, providing prioritization and politeness.
+
+Prioritization is important for making sure high-value pages are crawled sooner and recrawled more often.
+
+Politeness is important to avoid being locked out, rate limited, blacklisted (or in general considered a public (Internet) nuisance).
+
+Sample answer:
+The URL frontier manages the list of URLs to crawl, ensuring that the system follows politeness policies, avoids duplicate requests, and prioritizes important or frequently updated pages.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You correctly identified the two core functions of the URL frontier: prioritization and politeness. Your explanation of why prioritization matters (high value pages crawled sooner and more frequently) is spot on, and your understanding of politeness (avoiding rate limits, blacklisting, and being a good Internet citizen) shows strong grasp of the practical considerations. You also captured the frontier's role in sending URLs for processing. Well done!
+
+Question 4
+------------------------------------------------------------
+Q: How can a web crawler detect and avoid duplicate pages?
+
+Your answer:
+1) Store visited URLs and don't revisit them (unless re-crawling)
+
+2) Handle pages with same content but different URLs:
+   - When a page is processed, depending on needs, resources and accuracy constraints - store either its content, a hash of it or a checksum over the content (listed in decreasing size, but increasing risk of collision)
+   - When a new page is being processed - check if the content/hash/checksum is already stored in DB. Skip if it is, consume otherwise
+
+Sample answer:
+Use hashing (e.g., MD5/SHA1) of page content or normalized URLs to detect duplicates. Additionally, store crawled URLs in a Bloom Filter or hash set for quick existence checks.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified the two main strategies: tracking visited URLs to prevent revisits and using content hashing or checksums to detect duplicate content across different URLs. You also thoughtfully mentioned the tradeoff between storage size and collision risk when choosing between full content, hashes, or checksums. To make this even stronger, you could mention specific data structures like Bloom Filters or hash sets for efficient URL lookups, and specific hashing algorithms like MD5 or SHA1. Overall, you demonstrated a solid understanding of the core concepts.
+
+Question 5
+------------------------------------------------------------
+Q: How can a web crawler respect website policies like robots.txt?
+
+Your answer:
+Read the `http://{domain}.{tld}/robots.txt` file if present.
+
+Follow the "allow" and "disallow" rules listed there under "User-Agent: *" + under your "User-Agent" if present.
+
+Don't visit pages listed under "disallow". Visit pages under "allow" if relevant to your business needs.
+
+Sample answer:
+Before crawling a domain, fetch and parse its `robots.txt` file to determine which paths are allowed or disallowed. Cache these rules and enforce them for every request to ensure compliance with web standards.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified the key steps: fetching robots.txt from the right location, parsing both the wildcard and specific user agent rules, and respecting the disallow directives. You also mentioned allow rules which is good. To make it even stronger, consider mentioning caching the rules to avoid repeated fetches and honoring the Crawl delay directive if present. Overall, you clearly understand how to respect robots.txt policies.
+
+Question 6
+------------------------------------------------------------
+Q: What is the concept of 'politeness' in web crawling?
+
+Your answer:
+Politeness is the avoidance of brining harm to pages being crawled.
+
+Follow "robots.txt". Do send burst traffic that could overload or DoS a page while crawling, setting reasonable time between requests and back-off times if response times climb or page returns errors and/or Retry-After headers.
+
+Sample answer:
+Politeness ensures that a crawler does not overload a website by sending too many requests too quickly. It enforces rate limiting and delays between requests to the same host.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified the core concept: avoiding harm to the crawled sites by respecting robots.txt, preventing overload through rate limiting, and backing off when needed. You captured all the essential elements of politeness in web crawling. Minor note: the standard answer emphasizes rate limiting and delays as the primary mechanism, which you covered well with your mention of reasonable time between requests and backoff strategies.
+
+Question 7
+------------------------------------------------------------
+Q: How can you design the crawler to scale horizontally?
+
+Your answer:
+To scale the design horizontally: 
+  - Decouple storage and processing, to allow separate scaling.
+  - Scale data by sharding the DB servers.
+  - Add more workers for the processing.
+
+Sample answer:
+Partition the URL frontier by domain or hash-based sharding across multiple crawler instances. Use distributed coordination systems like Kafka, Redis, or ZooKeeper to manage tasks and avoid duplicate work.
+
+Score: 0.75 / 1
+Feedback:
+You correctly identified key horizontal scaling principles: decoupling storage from processing, sharding the database, and adding more workers. These are solid foundational strategies. However, you missed the crawler specific challenge of coordinating URL distribution across workers to avoid duplicate crawling and respect domain politeness. Consider how you would partition the URL frontier (by domain or hash) and use distributed coordination tools like Kafka, Redis, or ZooKeeper to manage task assignment across your workers.
+
+Question 8
+------------------------------------------------------------
+Q: What are strategies for prioritizing which pages to crawl next?
+
+Your answer:
+Depends on business needs, but pages could be prioritized based on Page rank, historic frequency of updates, premade priority lists, visitor counts (if available)
+
+Sample answer:
+Pages can be prioritized based on metrics like domain authority, link depth, update frequency, historical crawl data, or user-defined importance scores (e.g., from a sitemap).
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified several key strategies: PageRank (a form of link analysis similar to domain authority), update frequency, predefined priority lists (like sitemaps), and visitor counts (user engagement metrics). These all align well with the core concepts. You also wisely noted that business needs drive the choice, showing good practical understanding. The only minor point is that the reference answer mentions a couple of additional technical factors like link depth and historical crawl data, but your response captures the main ideas very well.
+
+Question 9
+------------------------------------------------------------
+Q: How does a crawler handle infinite link loops or traps?
+
+Your answer:
+Can set a limit for path depth and for repeating segments. Detect repeating page content. Use per-host page count limits.
+
+Sample answer:
+Detect repeated URLs, enforce crawl depth limits, apply timeouts, and avoid dynamically generated URLs with session IDs or infinite parameters. Heuristics and canonical URL detection help prevent traps.
+
+Score: 0.75 / 1
+Feedback:
+Good answer! You correctly identified depth limits and detecting repetition as key strategies. Recognizing repeating content and per host limits are solid additions. You could strengthen your answer by mentioning URL deduplication (tracking visited URLs) and handling session IDs or dynamic parameters that create fake unique URLs, but you captured the core concepts well.
+
+Question 10
+------------------------------------------------------------
+Q: What are some techniques to optimize crawling speed and efficiency?
+
+Your answer:
+Bloom filters help for cheap checks when determining of a page has been visited.
+
+Parse only data relevant to your use-case.
+
+If system is regionally distributed, aim to check pages in the closest viable servers, to lower network latency.
+
+Set strict time-out limits to avoid waiting on stuck or slow pages.
+
+Use DNS caches, to help with the unusually high DNS lookup count that a web crawler needs to do.
+
+Keeping more often encountered pages/page-hashes and URLs in memory cache can speed up duplicate checks.
+
+Prioritize, eg via a Weighted Randomizer in the URL frontier, more valuable URLs over less important ones.
+
+Keep blacklist of malicious or problematic sites. A Bloom Filter can help here aswell.
+
+Sample answer:
+Use asynchronous or multi-threaded fetching, DNS caching, persistent connections, compression (gzip), and content deduplication. Parallelize across multiple nodes while balancing load per domain.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You covered many excellent optimization techniques including Bloom filters for duplicate detection, DNS caching, timeout limits, memory caching, URL prioritization, and regional distribution for lower latency. These are all practical and effective strategies. The reference answer also mentions asynchronous/multi-threaded fetching, persistent connections, compression, and content deduplication which would further strengthen your response, but you clearly understand the core concepts of crawler optimization very well.
+
+Question 11
+------------------------------------------------------------
+Q: How can a crawler store and manage large-scale fetched data?
+
+Your answer:
+If raw pages are stored, they can be in a compressed blob storage, like Amazon S3.
+
+For URLs and metadata, a Key-Value store fits the need for storing and retrieving large amounts of data quickly and can partition along with regional services and scale along with server scaling.
+
+Sample answer:
+Store raw pages in distributed storage systems like HDFS, S3, or GCS. Index metadata (URL, crawl date, checksum) in a database like Cassandra, Elasticsearch, or PostgreSQL for quick lookups and deduplication.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified compressed blob storage like S3 for raw pages and a Key Value store for URLs and metadata, which aligns well with the core concepts. You also mentioned important aspects like quick retrieval, partitioning, and scalability. To make it even stronger, you could have explicitly mentioned indexing capabilities for deduplication and lookups, or named specific systems like HDFS, GCS, Cassandra, or Elasticsearch as examples of distributed storage and indexing solutions.
+
+Question 12
+------------------------------------------------------------
+Q: How can you ensure fault tolerance and reliability in a large-scale crawler?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Use a distributed task queue with retry logic, checkpoint progress periodically, and employ idempotent operations. Implement worker health monitoring and automatic job rebalancing on failure.
+
+Score: 0 / 1
+
+Question 13
+------------------------------------------------------------
+Q: What is the role of a scheduler in a web crawler?
+
+Your answer:
+No answer provided
+
+Sample answer:
+The scheduler decides which URLs to fetch next based on priority, freshness, politeness rules, and crawl rate limits. It manages balancing between domains and ensures even resource utilization.
+
+Score: 0 / 1
+
+Question 14
+------------------------------------------------------------
+Q: How can you keep crawled data up to date?
+
+Your answer:
+Add a recrawl mechanism and invalidate stale data via TTLs.
+ 
+Craw time can be stored as metadata along with the URL (or in an auxiliary DB), along with how long it should be considered fresh.
+Pages that get more updates need more frequent re-craws. Pages that never get updates, need only very occasional rechecks.
+When no longer fresh, push the URLs to the URL frontier for recrawl.
+
+Sample answer:
+Maintain a recrawl policy that revisits pages based on historical change frequency or HTTP headers like `Last-Modified` and `ETag`. Schedule periodic refreshes for dynamic or frequently changing sites.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified the core strategies: recrawl mechanisms, TTL-based invalidation, storing crawl timestamps as metadata, and prioritizing pages based on update frequency. Your mention of pushing stale URLs back to the frontier shows solid understanding of the workflow. To make it even stronger, you could briefly mention using HTTP headers like Last-Modified or ETag to detect changes more efficiently, but your response captures the essential concepts very well.
+
+Question 15
+------------------------------------------------------------
+Q: What are common challenges in building a distributed web crawler?
+
+Your answer:
+Handing the varied and often broken, malformed or malicious contents of the wider internet.
+
+Balancing depth vs breadth in craw algorithm.
+
+Storing and handling the data parsed efficiently.
+
+Good page prioritization could be challenging due to limited knowledge of it's .
+
+Sample answer:
+Key challenges include avoiding duplicate URLs across workers, handling failures gracefully, managing crawl politeness per domain, efficiently storing petabytes of data, and ensuring real-time coordination across nodes.
+
+Score: 0.75 / 1
+Feedback:
+You identified several valid challenges: handling malformed or malicious content is indeed a real world issue, balancing depth vs breadth is a core crawling strategy decision, and efficient data storage matters at scale. Page prioritization is also relevant. However, you missed some key distributed system challenges like avoiding duplicate URLs across workers, coordinating politeness policies per domain, and handling failures across nodes. These coordination and consistency issues are central to distributed crawlers specifically.

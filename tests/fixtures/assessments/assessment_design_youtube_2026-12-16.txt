@@ -1,0 +1,190 @@
+Design YouTube - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 16.12.2026 г., 12:18:22 ч.
+Time allocated: 90 min
+Time spent: 90 min
+Attempt: 1 of 1
+Final result: 0.35 / 15 (2.3%)
+
+Question 1
+------------------------------------------------------------
+Q: Why is video upload handled asynchronously?
+
+Your answer:
+Upload and related tasks - transcoding, distributing to CDNs, 
+
+Sample answer:
+Transcoding is expensive and time-consuming, requiring significant CPU/GPU resources and processing time that would block the upload response if done synchronously.
+
+Score: 0.35 / 1
+Feedback:
+You listed the tasks but not the reason: transcoding takes heavy CPU/GPU time, so doing it synchronously would block the upload response.
+
+Question 2
+------------------------------------------------------------
+Q: What is the role of a CDN in video delivery?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Reduce latency by serving content from edge locations closer to users and reduce bandwidth costs by caching content at the edge instead of serving from origin servers.
+
+Score: 0 / 1
+
+Question 3
+------------------------------------------------------------
+Q: Why is video chunking important?
+
+Your answer:
+No answer provided
+
+Sample answer:
+It enables efficient buffering and adaptive bitrate streaming, allows for easier retries of failed segments without re-downloading the entire video, and supports seeking to specific timestamps.
+
+Score: 0 / 1
+
+Question 4
+------------------------------------------------------------
+Q: How does adaptive bitrate streaming work?
+
+Your answer:
+No answer provided
+
+Sample answer:
+It dynamically adjusts video quality based on network conditions by encoding the video at multiple bitrates and resolutions, then the client selects the appropriate quality level based on available bandwidth.
+
+Score: 0 / 1
+
+Question 5
+------------------------------------------------------------
+Q: Why separate metadata from video files?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Metadata is small and frequently accessed for operations like search, recommendations, and feed generation, while video files are large binary blobs accessed only during playback, so different storage and caching strategies are optimal.
+
+Score: 0 / 1
+
+Question 6
+------------------------------------------------------------
+Q: How do you handle a viral video spike?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Rely on CDN caching to absorb most traffic at the edge, auto-scaling origin servers to handle cache misses, pre-warming CDN caches for trending content, and possibly rate limiting or queuing non-critical operations.
+
+Score: 0 / 1
+
+Question 7
+------------------------------------------------------------
+Q: What storage system fits video content best?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Object storage (like S3, GCS, or Azure Blob Storage) optimized for large blobs, offering high durability, scalability, and cost-effectiveness for infrequently modified write-once-read-many content.
+
+Score: 0 / 1
+
+Question 8
+------------------------------------------------------------
+Q: Why is eventual consistency acceptable for view counts?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Minor delays in view count updates do not affect user experience or system correctness significantly, and strong consistency would add unnecessary latency and complexity for this non-critical metric.
+
+Score: 0 / 1
+
+Question 9
+------------------------------------------------------------
+Q: How do you prevent duplicate uploads?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Use content hashing (like MD5, SHA-256) to generate unique fingerprints of video files, check against existing hashes before processing, and implement deduplication to store only one copy while allowing multiple references.
+
+Score: 0 / 1
+
+Question 10
+------------------------------------------------------------
+Q: How do recommendations affect system design?
+
+Your answer:
+No answer provided
+
+Sample answer:
+They require heavy read workloads to serve personalized feeds, ML inference workloads for real-time scoring, offline batch processing for model training, and caching layers to avoid recomputing recommendations.
+
+Score: 0 / 1
+
+Question 11
+------------------------------------------------------------
+Q: How do you handle copyright enforcement?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Use content fingerprinting (like audio/video hashing) and Content ID systems during upload and post-processing to match against a database of copyrighted material, then block, monetize, or track matches based on policies.
+
+Score: 0 / 1
+
+Question 12
+------------------------------------------------------------
+Q: What happens if transcoding fails?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Retry the transcoding job with exponential backoff, use dead letter queues for persistent failures, optionally fall back to serving the original format if compatible, and alert operations for manual intervention.
+
+Score: 0 / 1
+
+Question 13
+------------------------------------------------------------
+Q: How do you optimize startup latency?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Preload initial video chunks, use nearby CDN nodes through intelligent DNS routing or anycast, optimize initial segment size, implement HTTP/2 or QUIC for faster connection establishment, and cache manifest files aggressively.
+
+Score: 0 / 1
+
+Question 14
+------------------------------------------------------------
+Q: Why is monitoring QoE important?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Quality of Experience (QoE) metrics like buffering ratio, startup time, and playback failures directly impact user retention, engagement, and satisfaction, making them critical business metrics beyond pure system health.
+
+Score: 0 / 1
+
+Question 15
+------------------------------------------------------------
+Q: What is the hardest problem in video platforms?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Serving massive concurrent streams reliably at scale while maintaining low latency, high quality, and cost efficiency across diverse network conditions and global geographic distribution.
+
+Score: 0 / 1

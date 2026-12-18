@@ -1,0 +1,287 @@
+Design a News Feed System - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 4.12.2026 г., 14:35:01 ч.
+Time allocated: 90 min
+Time spent: 89 min
+Attempt: 2 of 2
+Final result: 12.00 / 15 (80.0%)
+
+Question 1
+------------------------------------------------------------
+Q: What are the core read and write patterns in a news feed system?
+
+Your answer:
+Reads on feed build or feed inflation/hydrate.
+Writes on post create or post update.
+
+Sample answer:
+Writes occur when users post content; reads happen frequently when users load feeds. The read-to-write ratio is typically very high (often 100:1 or more), making the system read-heavy.
+
+Score: 0.5 / 1
+Feedback:
+You name the right operations, but add that reads vastly outnumber writes, often 100:1 or more, which is what makes a news feed system read-heavy.
+
+Question 2
+------------------------------------------------------------
+Q: Why is fan-out-on-write problematic for celebrities?
+
+Your answer:
+Every post event has to be fanned out to many feeds, causing a load and storage spike processing all the feeds that have to be updated and storing the update.
+
+Sample answer:
+It causes massive write amplification - when a celebrity with millions of followers posts, the system must write that post to millions of individual feed timelines, leading to high latency, resource consumption, and potentially overwhelming the database.
+
+Score: 0.8 / 1
+Feedback:
+You captured the core issue of load and storage spikes from updating many feeds; adding that this write amplification causes high latency and can overwhelm the database would complete it.
+
+Question 3
+------------------------------------------------------------
+Q: When would you choose fan-out-on-read instead?
+
+Your answer:
+For posts by celebrity users, where every post event has to be fanned out to many feeds, causing a load and storage spike processing all the feeds that have to be updated and storing the update.
+
+Define celebrity users by setting a delimiting follower count under which followers get fan-out on write and over it switches to fan-out on read.
+
+Sample answer:
+For users with extremely large follower counts (celebrities, influencers) where the cost of writing to millions of timelines exceeds the cost of aggregating posts at read time. Also useful when write latency requirements are strict.
+
+Score: 0.95 / 1
+Feedback:
+You nailed the celebrity case and the hybrid follower-count threshold; to round it out, mention that strict write latency requirements also favor fan-out-on-read.
+
+Question 4
+------------------------------------------------------------
+Q: How would you design a hybrid feed strategy?
+
+Your answer:
+Define celebrity users by setting a delimiting follower count under which followers get fan-out on write and over it switches to fan-out on read.
+For posts by celebrity users, where every post event has to be fanned out to many feeds, causing a load and storage spike processing all the feeds that have to be updated and storing the update - use fan-out on read instead.
+
+When building a users's feed, read their connection graph, take the celebrity users, take their last `N` posts' IDs and interleave them with cached feed before inflating/hydrating it. 
+
+For users who've been inactive for a while (again - predetermine appropriate cutoff or use a dynamic heuristic to determine period) - use fanout on read, to avoid processing and storing updates for users that won't utilize them.
+
+Sample answer:
+Use fan-out-on-write for normal users (pre-compute their feeds) and fan-out-on-read for high-follower users (fetch their posts at read time and merge). Define a follower threshold (e.g., 1M followers) to switch strategies. At read time, merge pre-computed feeds with posts from celebrities.
+
+Score: 0.95 / 1
+Feedback:
+You covered the threshold split, the read time merge of celebrity posts with the cached feed, and inactive users; adding that celebrity posts are cached or indexed per author would strengthen it.
+
+Question 5
+------------------------------------------------------------
+Q: How do you handle feed pagination efficiently?
+
+Your answer:
+Use PostID or a timestamp for the pagination offset point, to avoid new posts messing with the pagination.
+
+Keep about 1 to 3 pages cached for active users.
+
+Sample answer:
+Use cursor-based pagination with timestamps or post IDs (e.g., 'fetch posts older than timestamp T'). This avoids offset-based pagination issues like inconsistency when new posts arrive and poor performance with large offsets.
+
+Score: 0.85 / 1
+Feedback:
+You nailed the cursor idea; to improve, also mention that large offsets get slow in the database, which is the other reason cursors beat offsets.
+
+Question 6
+------------------------------------------------------------
+Q: What caching strategies work best for feeds?
+
+Your answer:
+Keep a couple of pages of the feed in a cache store with an appropriate TTL for active users.
+Use cache-aside - i.e. write in cache after DB read on cache miss - to keep requested data fast for subsequent reads.
+
+Update caches on writes - adding new postIDs or dropping deleted posts or posts with changed visibility.
+
+Media and public feeds can be added to CDNs.
+
+Sample answer:
+Cache recent feed pages per user (typically the first 1-3 pages) in Redis/Memcached with TTL. Use cache-aside pattern: check cache first, fetch from DB on miss. Invalidate or update cache incrementally when new posts arrive from followed users. Consider CDN caching for public feeds.
+
+Score: 0.95 / 1
+Feedback:
+You covered every key point, so to go further, say when to update the cache incrementally versus simply invalidating it, since that choice drives feed freshness and write cost.
+
+Question 7
+------------------------------------------------------------
+Q: What consistency guarantees does a feed system need?
+
+Your answer:
+Feed items usually can be Eventual Consistency, since some stale data is usually acceptable.
+
+If comments or replies are allowed, those might require at-least Causal Consistency, to maintain order for related items.
+
+Sample answer:
+Eventual consistency is acceptable - users can tolerate slight delays (seconds to minutes) in seeing new posts. Strong consistency is not required since feeds are not mission-critical. However, user's own posts should appear immediately in their feed (read-your-writes consistency).
+
+Score: 0.7 / 1
+Feedback:
+Good grasp of eventual consistency; to be complete, add that users should see their own new posts immediately, which is read-your-writes consistency.
+
+Question 8
+------------------------------------------------------------
+Q: How would you support ranking instead of chronological order?
+
+Your answer:
+Pick some set of heuristics that make a post less or important.
+Examples include: clicks and "read more"s, likes and reactions, comments, connection degree w/t user, engagement by the user's close connections, interest matching, etc
+To keep the feed fresh, those have to be weighted by age, so that newer posts rank higher and older posts are deprioritized with exponential decay over time.
+To allow for a more adoptable and more complex/in-depth ranking, a ML model can be trained to provide the ranking.
+
+Ranking has to be near real-time (some caching is fine, but TTLs have to be limited), since it depends on mutable states like interaction count, to determine rank.
+To help keep things scalable, a roughly chronological feed can be maintained (using fan-out-on-write where practical and completed via fan-out-on-read for the cases described in more detail in previous questions' answers and pasted below*) and used as the candidate pool for the ranking.
+The pregenerated candidate pool can help with maintaining stable paging.
+
+
+*Relevant answer about the hybrid fan-out approach from a previous question:
+How would you design a hybrid feed strategy?
+Define celebrity users by setting a delimiting follower count under which followers get fan-out on write and over it switches to fan-out on read.
+For posts by celebrity users, where every post event has to be fanned out to many feeds, causing a load and storage spike processing all the feeds that have to be updated and storing the update - use fan-out on read instead.
+
+When building a users's feed, read their connection graph, take the celebrity users, take their last `N` posts' IDs and interleave them with cached feed before inflating/hydrating it. 
+
+For users who've been inactive for a while (again - predetermine appropriate cutoff or use a dynamic heuristic to determine period) - use fanout on read, to avoid processing and storing updates for users that won't utilize them.
+
+Sample answer:
+Introduce a ranking/scoring service that uses machine learning models with relevance signals (user engagement history, post popularity, content type, recency, social graph strength). Compute scores either at write time (fan-out-on-write) or read time (fan-out-on-read), then sort by score instead of timestamp.
+
+Score: 0.9 / 1
+Feedback:
+You covered scoring signals, time decay, an ML option, and a candidate pool; to improve, say explicitly that ranking runs as a separate scoring service sorting by score, not timestamp.
+
+Question 9
+------------------------------------------------------------
+Q: How do you prevent hot partitions in feed storage?
+
+Your answer:
+Partition by composite (user_id, bucket_id) partitioning key's hash.
+Distribute the partitions using weighted consistent hashing, where more capable physical nodes get more virtual nodes, to level out utilization %s.
+The user_id is unlikely to have any strong correlation to post read or write traffic, so it should almost give the needed flat distribution across servers.
+The bucket component is a predetermined post count 'bucket', added so that a few more active users don't overfill a single store, crowding out less active users.
+If hot partitions still arise -> rebalance so those keys get dedicated stores/shards and more replicas to help in read-heavy systems like the usual news-feed.
+
+Sample answer:
+Shard by user ID using consistent hashing to distribute load evenly. For high-traffic users (celebrities), use dedicated shards, replicate their data across multiple nodes, or employ cache-heavy strategies. Monitor partition metrics and rebalance as needed.
+
+Score: 0.85 / 1
+Feedback:
+Strong answer with composite keys, weighted consistent hashing, and dedicated shards; to be complete, also mention caching for celebrity feeds and ongoing partition metric monitoring to detect hot spots early.
+
+Question 10
+------------------------------------------------------------
+Q: What happens when a post is deleted?
+
+Your answer:
+Add a deletion/tombstone flag. 
+The actual data deletion is done later by a housekeeping job. Data might be archived or preserved for long periods for audit or analytics.
+For fan-out-on-write - begin async updates of affected feeds.
+For fan-out-on-read, invalidated caches will handle it, the next time the post read.
+
+Either was some users might see the deleted post, except for the usrer/client pair that did the deletion, where a read-your-writes consistency is implemented to avoid the unpleasant UX of seeing a post you just deleted which can lead to distrust int he system.
+
+Sample answer:
+Mark the post as deleted with a tombstone/soft delete flag rather than physically removing it immediately. Asynchronously propagate deletion to all user feeds (fan-out-on-write) or filter at read time (fan-out-on-read). Clean up storage through background garbage collection jobs.
+
+Score: 0.95 / 1
+Feedback:
+You covered the tombstone flag, deferred cleanup, and both fan-out strategies well; to be fully precise, make explicit that read-time filtering of tombstoned posts, not just cache invalidation, hides them in fan-out-on-read.
+
+Question 11
+------------------------------------------------------------
+Q: How would you support real-time updates in feeds?
+
+Your answer:
+Server-Sent Events provide a fast, low-weight update channel.
+When a session starts, the client opens a SSE channel by sending a HTTP request with appropriate headers (Content-Type: text/event-stream; Cache-Control: no-cache; Connection: keep-alive;). A persistent one-way message channel is then opened and UTF-8 text messages can be sent form the server to the client in real-time.
+
+When a user publishes new content, a small message bearing the post ID and some extra metadata is fanned-out to their online followers' clients.
+The clients check if the post is already loaded, if not - if it should be loaded by the client (e.g. is user is not on top of their feed the post shouldn't just pop-up and shift older posts, but a notification dot can be shown somewhere)
+
+For offline users, use desktop, mobile, & browser push notifications when appropriate .
+
+Sample answer:
+Push updates via WebSocket for bidirectional persistent connections, Server-Sent Events (SSE) for server-to-client streaming, or long polling as fallback. Use a pub-sub system (Kafka, Redis Pub/Sub) to notify connected clients when new posts arrive. Consider mobile push notifications for offline users.
+
+Score: 0.8 / 1
+Feedback:
+Good use of SSE and push for offline users; to improve, name the backend pub-sub layer (Kafka or Redis Pub/Sub) that routes new-post events to the right connected servers.
+
+Question 12
+------------------------------------------------------------
+Q: Why is precomputing feeds expensive?
+
+Your answer:
+Precomputing feeds is expensive due to underutilized results and load spikes.
+
+Because it is impossible to predict which users will actually read the pregerated data, some of the compute and storage already used will never actually get read. When computing on-demand, that % is much lower, but latency is higher and load might be harder to spread out without disrupting UX.
+Precomuting only data deemed liekly to be read (e.g. for active users or read by many clients) can help mitigate the described drawbacks.
+
+The Celebrity problem relates to the load spikes - when a single source has to be fanned-out to a large number of consumers/readers/feeds/etc each event generated by the Celebrity requires unusually high compute and writes, many of which will not be utilized immediate, but can still impact performance for active clients.
+
+Sample answer:
+It increases storage costs (must store materialized feeds for all users) and write amplification costs (every post triggers writes to all followers' feeds). For a user with N followers, one write becomes N writes. This consumes significant database write throughput and storage capacity.
+
+Score: 0.8 / 1
+Feedback:
+You captured wasted storage and the celebrity fan-out spike well; add that each post causes N writes for N followers, which is the write amplification driving the cost.
+
+Question 13
+------------------------------------------------------------
+Q: How do you measure feed quality?
+
+Your answer:
+Track engagement metrics: user retention, DAU & MAU, post interactions, per-user post frequencies.
+Check time spent on the feed and posts scrolled or passed. 
+Track click-through rates.
+Generate histograms of the gathered data for easy visualization of trends. 
+
+Track latency spikes, alerts, error logs, uptime and latency for overall application quality.
+
+A/B testing can give a comparative view on the quality of different implementation approaches for the feed or the effect of certain elements.
+
+Well designed user surveys, prompted to known users in selected demographics give some approximate data on user satisfaction.
+
+Sample answer:
+Track engagement metrics: click-through rate (CTR), likes, comments, shares, dwell time (time spent viewing), scroll depth, and session duration. Also measure business metrics: daily active users (DAU), user retention, and time spent on platform. Use A/B testing to compare ranking algorithms.
+
+Score: 0.9 / 1
+Feedback:
+You covered engagement, retention, CTR, and A/B testing well; to improve, name explicit ranking quality signals like dwell time and negative feedback (hides, reports) rather than only system health metrics.
+
+Question 14
+------------------------------------------------------------
+Q: How would you backfill feeds for new users?
+
+Your answer:
+If "backfill feeds for new users" is taken to mean, once a user establishes connections - populate feeds with posts from before the connection.
+
+An initial fan-out-on-read pass can populate the feed up-to some acceptable size and add the result in the cache for further updates via the normal flow for feed update.
+
+If we take "backfill feeds for new users" to mean "don't show an empty feed to new users":
+Depends of business and design decision.
+A new user's feed could show locally popular posts & news, some suggested connections, buttons to add more data or "flesh out" their profile and a box for publishing their own posts. Popular posts can be kept in a locale specific cache or CDN, since those are likely to be similar for new users without much data to base a filter on.
+
+Sample answer:
+Generate feeds on-demand at read time using popular/trending content, posts from suggested users to follow, or content from broad categories matching user interests. Alternatively, pre-populate with curated onboarding content. As user builds their social graph, transition to personalized feeds.
+
+Score: 0.9 / 1
+Feedback:
+You covered both readings well, popular content and a fan-out-on-read pass that seeds the cache; adding curated onboarding content and a planned shift to personalized feeds would complete it.
+
+Question 15
+------------------------------------------------------------
+Q: What is the hardest problem in feed systems?
+
+Your answer:
+Balancing consistency and availability
+
+Sample answer:
+Balancing the three-way tradeoff between scalability (handling billions of posts/users), freshness (showing recent content quickly), and relevance (showing personalized, engaging content). Additionally, handling the skewed distribution of followers (celebrities vs. regular users) while maintaining consistent performance.
+
+Score: 0.2 / 1
+Feedback:
+Consistency versus availability is a general distributed systems tradeoff, but the core feed challenge is balancing scalability, freshness, and relevance while handling skewed follower counts like celebrities.

@@ -1,0 +1,270 @@
+Interview Framework Fundamentals - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 22.11.2026 г., 20:41:27 ч.
+Time allocated: 90 min
+Time spent: 40 min
+Attempt: 1 of 1
+Final result: 11.25 / 14 (80.4%)
+
+Question 1
+------------------------------------------------------------
+Q: What are functional requirements when designing a system? Give a few examples of them.
+
+Your answer:
+Things that the system _achieves_.
+
+eg:
+ - Convert ODF and DOCX files to PDF and provide a download link for the result. 
+ - Onboard users, by going through KYC input and SCA initiation flows.
+ - Take a URL and output a new, unique, fixed-size URL that when visited redirects to the original.
+
+Sample answer:
+Functional requirements define the specific behaviors, features, and functions that a system must perform to meet its intended purpose. They describe what the system should do, such as user registration, payment processing, data calculation, or search functionality. Examples include user authentication mechanisms, ability to generate reports, processing online transactions, managing user profiles, and handling specific business logic or computational tasks.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You clearly understand that functional requirements describe what the system achieves or accomplishes. Your examples are concrete, specific, and demonstrate real world functionality like file conversion, user onboarding with compliance steps, and URL shortening with redirection. This shows a strong grasp of the concept.
+
+Question 2
+------------------------------------------------------------
+Q: What are non-functional requirements when designing a system? Give a few examples of them.
+
+Your answer:
+Things the the system _is_.
+
+eg:
+ - Consistency & Availability (and Partition tolerance) requirements, e.g. mandatory strong consistency or eventual consistency with high availablity
+ - SLA / min uptime requirements
+ - Scalable and/or _auto_scalable
+ - End-to-end encryption (tho can depend on how specific the reqmnt is)
+  
+
+Sample answer:
+Non-functional requirements are system-wide design constraints that define the overall quality attributes and performance characteristics of a software system. Examples include performance (response time, throughput), scalability (ability to handle increasing workloads), reliability (system uptime and error handling), security (data protection, access controls), and maintainability (ease of system updates and modifications). Other key non-functional requirements include availability, disaster recovery, compliance with industry standards, and resource utilization efficiency.
+
+Score: 0.75 / 1
+Feedback:
+You captured several important non-functional requirements like consistency, availability, SLA/uptime, scalability, and encryption. Your framing of 'things the system is' shows you understand these are qualities rather than features. However, you missed some other common categories like performance metrics (response time, throughput), maintainability, reliability, and resource efficiency. Your examples are solid and practical, especially mentioning CAP theorem tradeoffs and autoscaling, which shows good depth in distributed systems thinking.
+
+Question 3
+------------------------------------------------------------
+Q: What is the first step from the 4-step framework for system design interviews? How long it should take on average?
+
+Your answer:
+Ⅰ) Step 1: Understand the problem & establish design scope 
+
+Discuss the needs and requirements until the task is clear,
+until you know what the system must achieve, and what it's core properties and limitations should be.
+
+Make, discuss and write-down assumptions needed. 
+If relevant - ask if any specific preexisting systems available for reuse.
+
+Time-table: approx 5 - 10 minutes.
+
+Sample answer:
+The first step is to understand the problem, establish the scope e.g. is it a app, web app, or both, clarify the functional and non functional requirements, specify the features that are required for the design, define the scale e.g. DAU, SLA, traffic estimates. It should be 10mins max.
+
+Score: 0.95 / 1
+Feedback:
+Excellent answer! You correctly identified Step 1 as understanding the problem and establishing design scope. You captured all the essential elements: clarifying requirements, understanding what the system must achieve, discussing core properties and limitations, and making assumptions. Your time estimate of 5 to 10 minutes is spot on. The mention of discussing preexisting systems for reuse shows good practical thinking. Very thorough response overall.
+
+Question 4
+------------------------------------------------------------
+Q: What is the second step from the 4-step framework for system design interviews? How long it should take on average?
+
+Your answer:
+Ⅱ) Step 2: High-level design & get buy-in
+
+Do BOTE calculations for design params, where necessary.
+Propose and draw overall systems structure,
+starting form most critical components, 
+explaining and discussing reasoning and trade-offs behind key choices made.
+
+Time-table: approx 10 - 30 minutes.
+
+Sample answer:
+In the second step, we aim to develop a high-level design and reach an agreement with the interviewer on the design. We should ask for feedback and collaborate with the interviewer. We should draw a diagram of the system with all key components. We might even add API endpoints and database schemas if the interviewer would like to see it. It should take between 10-15mins.
+
+Score: 0.85 / 1
+Feedback:
+You captured the core idea well: proposing a high level design, drawing the system structure, discussing key components and trade offs, and collaborating with the interviewer. Your time estimate of 10 to 30 minutes is reasonable, though the typical range is closer to 10 to 15 minutes. Mentioning back of the envelope calculations is a nice touch, though that often happens in step 1. Overall, solid understanding of this step.
+
+Question 5
+------------------------------------------------------------
+Q: What is the third step from the 4-step framework for system design interviews? How long it should take on average?
+
+Your answer:
+Ⅲ) Step 3: Design deep dive
+
+Continuing the discussion, go into more detail on important decisions,
+on any components that the Interviewer shows interest in,
+on potential risks, bottlenecks and failure-modes,
+on scaling, CAP, system future, 
+etc depending on requirements
+
+Time-table: approx 10 - 20 minutes.
+
+Sample answer:
+The third step is the design deep dive. You shall work with the interviewer to identify and prioritize components in the architecture. It is worth stressing that every interview is different and you should work with them to understand which parts of the system the discussuon should be focused on. It should take between 10-25mins - this is the core of the discussion of the interview.
+
+Score: 0.95 / 1
+Feedback:
+Excellent answer! You correctly identified the third step as the design deep dive and captured the essential aspects: discussing important decisions, components of interest, risks, bottlenecks, failure modes, and scaling considerations. Your time estimate of 10 to 20 minutes is spot on. The only minor point is that you could have explicitly mentioned working collaboratively with the interviewer to prioritize which components to focus on, but overall you demonstrated a strong understanding of this critical interview phase.
+
+Question 6
+------------------------------------------------------------
+Q: What is the forth step from the 4-step framework for system design interviews? How long it should take on average?
+
+Your answer:
+Ⅳ) Step 4: Wrap-up
+
+Note considerations that didn't fit into the previous chapters, eg
+Scaling, extending this or that, data sec, etc
+
+Answer any questions that the Interviewer has.
+
+Time-table: approx 2 - 8 minutes.
+
+Sample answer:
+The final step is to wrap up the system design interview. It should focus on identify the system bottlenecks, discuss potential improvements, talk about error cases (server failures, network loss, etc), operational issues and monitoring, how to scale up 10x - no design is ever perfect and it can always be improved - this is a great opportunity to showcase critical thinking and high standards. It could be useful to give the interviewer a recap of your design. It should take between 3-5mins.
+
+Score: 0.85 / 1
+Feedback:
+You captured the essence of the wrap up step very well, mentioning scaling, extensions, and other considerations like data security. You also correctly noted that this is the time to address interviewer questions. Your time estimate of 2 to 8 minutes is slightly broader than the typical 3 to 5 minutes, but it shows flexibility and awareness that timing can vary. Overall, solid understanding of this final step.
+
+Question 7
+------------------------------------------------------------
+Q: Why is it important to clarify assumptions in the first step of a system design interview?
+
+Your answer:
+Every design makes trade-offs based on some set of parameters.
+The Interviewer and Interviewee have to have the same set of established parameters,
+to asses the decisions made in the same context. 
+
+Further assumptions might be needed later on. Having an written-down and agreed-on base, makes those easier to narrow down.
+
+Sample answer:
+Clarifying assumptions helps avoid misalignment with the interviewer and ensures you’re solving the right problem. It sets the stage for an efficient and relevant design, especially when details like target users, traffic scale, platform (web/mobile), and priorities (latency vs consistency) aren't fully specified in the prompt.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You clearly understand that clarifying assumptions ensures both you and the interviewer are aligned on the context and constraints, which is essential for evaluating design decisions fairly. Your point about establishing a shared foundation that makes later refinements easier is insightful and shows depth of understanding. Well done!
+
+Question 8
+------------------------------------------------------------
+Q: What kind of questions should you ask during the first step of the system design interview?
+
+Your answer:
+Clarify main flows and goals of the system - what it has to actually achieve?
+
+Clarify priorities - availability, consistency, scale, cost-effectiveness, etc.
+
+Resource requirements: expected QPS, peak QPS, growth over 3-6-12 months, data retention policy, etc.
+
+Sample answer:
+You should ask questions to understand the scope, such as: Who are the users? What’s the expected traffic/load? What are the functional and non-functional requirements? Is this system real-time or batch? Do we need data persistence, and how long should data be stored? These help define clear design goals.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You covered the essential areas: understanding the system's core functionality and goals, identifying key priorities and tradeoffs (like availability vs consistency), and gathering concrete resource requirements including traffic patterns and data retention. This comprehensive approach sets a strong foundation for the design phase.
+
+Question 9
+------------------------------------------------------------
+Q: How should you approach drawing the high-level design diagram in the second step?
+
+Your answer:
+Start from the most critical components, since they often set the parameter for the rest of the system.
+
+Expand from there, drawing and describing key components and their interactions. 
+
+Do not go into too much detail or specifics, unless asked to. Systems have almost fractal-like complexity and time is limited.
+
+
+Sample answer:
+Start with the client and work your way to the backend. Include main components like load balancers, application servers, databases, cache, and external services. Keep it clean and modular, label all parts clearly, and highlight communication flows. This serves as the foundation for the deeper technical discussion.
+
+Score: 0.75 / 1
+Feedback:
+You captured the essential idea of starting with critical components and expanding outward while avoiding excessive detail, which is smart given time constraints. However, the reference answer emphasizes a specific client to backend flow and explicitly naming standard components like load balancers, databases, caches, and external services. Your approach is valid but less structured. Including those concrete building blocks and mentioning clear labeling and communication flows would make your diagram more complete and easier to discuss.
+
+Question 10
+------------------------------------------------------------
+Q: What should you do if the interviewer disagrees with your high-level design in step 2?
+
+Your answer:
+Give argumentation on why that decision was made.
+
+Assuming I still consider the choice I made good, discuss trade-offs b/w this and alternatives.
+
+Otherwise - think of (and propose) a more fitting approach. 
+
+Sample answer:
+System design interviews are collaborative, so treat it as an opportunity to adapt and improve. Ask clarifying questions, be open to suggestions, and adjust your design. It shows flexibility, humility, and a willingness to iterate—traits that are just as valuable as technical knowledge.
+
+Score: 0.75 / 1
+Feedback:
+You captured the core idea of defending your design with reasoning and discussing tradeoffs, which is important. You also mentioned being open to alternatives if needed. However, the ideal answer emphasizes collaboration, asking clarifying questions to understand the interviewer's concerns, and showing flexibility and humility. Your response leans more toward defending your position first rather than treating it as a collaborative dialogue. Still, your understanding of justifying decisions and considering alternatives is solid.
+
+Question 11
+------------------------------------------------------------
+Q: How do you choose which component to deep dive into during step 3?
+
+Your answer:
+If Interviewer has shown particulate interest in any section - start there.
+
+Otherwise - most critical components in terms of task requirements and any that have unusual specifics for the problem.
+
+Sample answer:
+Choose the component that is either the most complex, most critical, or most interesting. For example, a real-time messaging system might require a deep dive into message delivery guarantees, storage layer, or notification infrastructure. Ask the interviewer if they have a preference before diving in.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified two key strategies: following the interviewer's interest (which shows good communication skills) and focusing on critical components that address the core requirements. You also mentioned unusual or problem specific aspects, which is valuable. The main answer additionally emphasizes choosing the most complex or interesting component, which can help demonstrate your technical depth. Overall, you captured the essential approach well.
+
+Question 12
+------------------------------------------------------------
+Q: What are some ways to structure your deep dive in the third step?
+
+Your answer:
+No answer provided
+
+Sample answer:
+You can structure it by focusing on one layer at a time (e.g., API layer → application logic → storage), or by walking through a request’s lifecycle (end-to-end data flow). Cover data models, scaling strategies, failure scenarios, and trade-offs in your chosen component.
+
+Score: 0 / 1
+
+Question 13
+------------------------------------------------------------
+Q: What are common mistakes candidates make in the fourth step of system design interviews?
+
+Your answer:
+- Assuming interview is over before it actually is
+- Be overly-defensive (or overly critical) of the design made
+
+Sample answer:
+Common mistakes include skipping this step entirely, not identifying bottlenecks, ignoring monitoring/observability, and failing to discuss trade-offs or improvement opportunities. Wrapping up with a thoughtful summary and potential enhancements shows maturity and big-picture thinking.
+
+Score: 0.7 / 1
+Feedback:
+You captured two valid behavioral pitfalls: assuming the interview is done prematurely and being too defensive or critical about your design. These are indeed mistakes candidates make. However, you missed the technical aspects mentioned in the reference answer, such as not identifying bottlenecks, skipping monitoring and observability discussions, and failing to explore trade-offs or improvement opportunities. The wrap-up phase is about demonstrating technical maturity through reflection and optimization, not just avoiding behavioral missteps. Consider including both the technical and interpersonal dimensions next time.
+
+Question 14
+------------------------------------------------------------
+Q: Why is it important to talk about trade-offs in each step of the system design interview?
+
+Your answer:
+Because showing that:
+ - you can reason (about systemic interactions specifically, but also just reason in general)
+ - you can work with human beings (in this case with the Interviewer - the book specifically suggests treating them somewhat as a teammate)
+ - you have depth of understanding regarding the systems described is the overall goal of the interview.
+ - you aren't just reciting from a catalogue of memorized solutions to common Interview problems 
+
+System design is, as the SDI book often reminds, an open ended process and each decision has pros and cons which must fit into the task context for it to be a decent design.
+
+Sample answer:
+Every design decision comes with trade-offs—performance vs cost, consistency vs availability, simplicity vs flexibility. Highlighting these shows you understand real-world constraints and can make informed decisions based on context, which is a key skill in system design.
+
+Score: 0.85 / 1
+Feedback:
+Excellent answer! You captured the core reasons beautifully: demonstrating reasoning ability, showing collaborative skills with the interviewer, proving depth of understanding, and avoiding rote memorization. Your point about system design being open ended and context dependent is spot on. You could have briefly mentioned the specific nature of trade-offs (like performance vs cost or consistency vs availability) to make it even more concrete, but your answer shows strong understanding of why discussing trade-offs matters in the interview setting.

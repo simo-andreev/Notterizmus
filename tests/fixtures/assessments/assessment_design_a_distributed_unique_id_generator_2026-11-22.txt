@@ -1,0 +1,270 @@
+Design a Distributed Unique ID Generator - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 22.11.2026 г., 21:48:40 ч.
+Time allocated: 90 min
+Time spent: 59 min
+Attempt: 1 of 1
+Final result: 11.80 / 15 (78.7%)
+
+Question 1
+------------------------------------------------------------
+Q: What is the purpose of a unique ID generator in distributed systems?
+
+Your answer:
+Some things need a unique identifier, notably DB entries, bu which the system references them.
+
+RDBMSs auto-increment isn't unique between servers and is unavailable in most NoSQL DBs anyway.
+
+UUIDs can be too large or might not fit other requirements asked of the ID a specific design.
+
+Sample answer:
+A unique ID generator ensures that each entity (e.g., user, transaction, or message) in a distributed environment receives a distinct identifier without central coordination. It prevents collisions and supports scalability across multiple nodes or data centers.
+
+Score: 0.75 / 1
+Feedback:
+You correctly identified that unique IDs are needed for database entries and system references, and you explained why traditional solutions like auto increment and UUIDs have limitations in distributed systems. However, you focused more on what doesn't work rather than clearly stating the core purpose: ensuring distinct identifiers across multiple nodes without collisions or central coordination. Your understanding is solid, but articulating the main goal more directly would strengthen your answer.
+
+Question 2
+------------------------------------------------------------
+Q: Why is generating unique IDs challenging in distributed systems?
+
+Your answer:
+The ID generation must have high throughput and peak availability, to avoid creating a bottleneck that is hit by many or most flows.
+
+Throughput can be achieved by scaling, but vertical scaling has hard limits and adds latency to Geo-distributed systems, further from the generator.
+Horizontal scaling runs into CAP limitations - the ID must remain unique, without having to get strong consistency, as waiting for quorum significantly slows generation.
+
+That means the ID generation would, optimally, not require sync b/w all the ID generators and could run independently, while preserving (effective) uniqueness, but without overextending in size.
+
+Sample answer:
+In a distributed setup, there’s no single global counter. Ensuring uniqueness without introducing a single point of failure, maintaining ordering, and handling clock drift or network delays adds complexity.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You captured the core challenges well: avoiding bottlenecks through high throughput and availability, the tension between horizontal scaling and maintaining uniqueness without strong consistency, and the need for independent generators. You also touched on important practical concerns like latency in geo distributed systems and keeping ID size reasonable. The main idea from the reference answer about no single global counter, clock drift, and ordering is implicitly covered in your discussion of CAP limitations and independent operation. Well done overall!
+
+Question 3
+------------------------------------------------------------
+Q: What are the key requirements for an ID generation system?
+
+Your answer:
+Extremely high availability - IDs are a dependency of many flows and ID gen outage can cripple the whole system.
+
+ID uniqueness - generally IDs would be unique per scope.
+
+Fault tolerance - network partitions, system failures, etc - should not bring down overall ID generation.
+
+Sample answer:
+Key requirements include uniqueness, scalability, high availability, low latency, and optional order preservation (time-ordered or lexicographically sortable IDs).
+
+Score: 0.75 / 1
+Feedback:
+You nailed the most critical aspects: extremely high availability and uniqueness are absolutely essential for ID generation systems. Your point about fault tolerance is also spot on, as the system must handle failures gracefully. However, you missed a couple of other important requirements like scalability (handling growing request volumes), low latency (fast ID generation), and sometimes order preservation (time sortable IDs). These are often key considerations in real world systems. Overall, solid understanding of the core reliability concerns.
+
+Question 4
+------------------------------------------------------------
+Q: What are common strategies for generating unique IDs?
+
+Your answer:
+Auto-increment || auto-generate - sequential or otherwise auto-generated IDs provided by the DBMS.
+
+UUIDs (universally unique identifiers) - 128 bit effectively-unique string. Can be generated everywhere, has reliable implementations most platforms and chance of collision, while non-0, is _almost_ negligible.  
+
+Snowflake ID - chrono-sorbale, sectioned 64 bit integer, introduced by Twitter 
+
+Tickets - A single server gives out sequential IDs (Ticketmaster? Ticketer? Ticket server? can't quite remember the name) 
+
+Sample answer:
+Common strategies include: 1) Database auto-increment counters, 2) UUIDs, 3) Ticket servers, 4) Snowflake-like time-based generators, and 5) Hash-based or random ID schemes.
+
+Score: 0.95 / 1
+Feedback:
+Excellent answer! You covered all the major strategies: database auto increment, UUIDs with their key characteristics (128 bit, low collision probability), Snowflake IDs (noting they are time sortable and 64 bit), and ticket servers for centralized sequential ID generation. You demonstrated strong understanding of the trade offs and properties of each approach. The only minor point is the name uncertainty (it is indeed 'ticket server'), but this doesn't detract from your solid grasp of the concepts.
+
+Question 5
+------------------------------------------------------------
+Q: What are the drawbacks of using database auto-increment IDs in a distributed system?
+
+Your answer:
+Generated IDs are only unique within the DB server that issues them. (possibly not even that, in case resharding happened and the ID col isn't uniq for some reason ig)
+
+Sample answer:
+They create a single point of contention, don’t scale horizontally, and require synchronization across database replicas, which can cause bottlenecks or conflicts in high-throughput systems.
+
+Score: 0.7 / 1
+Feedback:
+You correctly identified the core issue: auto increment IDs are only unique per database server, which breaks down in distributed systems where multiple servers generate IDs independently. This is the fundamental problem. However, you missed some important operational drawbacks like the single point of contention, lack of horizontal scalability, and synchronization challenges across replicas that make auto increment IDs impractical at scale. Your mention of resharding is a valid edge case concern, though less central to the main distributed systems challenge.
+
+Question 6
+------------------------------------------------------------
+Q: What is a UUID and what are its pros and cons?
+
+Your answer:
+UUIDs (universally unique identifiers):
+  • 128 bit effectively-unique string generated using a specific function/algo
+  + Can be generated everywhere
+  + has reliable implementations for most platforms
+  • chance of collision, while non-0, is _almost_ negligible.
+  - 128 bits is somewhat large
+  - UUIDs are usually alpha-numeric encoded hexadec strings, which might conflict with reqmnts
+  - UUIDs are usually not chronosortable (tho if I remember correctly, there are time-sorted versions)
+
+Sample answer:
+A UUID (Universally Unique Identifier) is a 128-bit identifier generated independently without coordination. Pros: easy to generate and globally unique. Cons: large storage footprint, non-sequential (hurts indexing), and hard to order by time.
+
+Score: 0.95 / 1
+Feedback:
+Excellent answer! You correctly identified that UUIDs are 128 bit identifiers and highlighted the key advantages: easy generation everywhere and reliable cross platform implementations. You also accurately noted the main drawbacks: larger storage size, the alphanumeric format potentially conflicting with requirements, and the lack of chronological sorting (though you correctly recalled that time sorted versions exist). Your mention of collision probability being almost negligible shows good understanding of the practical tradeoffs. Very thorough response overall.
+
+Question 7
+------------------------------------------------------------
+Q: How does Twitter’s Snowflake algorithm generate unique IDs?
+
+Your answer:
+Splits a 64 bit Integer into bit sections (bit numbers might not match exactly, but are close):
+ - 1b sign bit - to keep number usable across platforms, without your FE freaking out about a negative ID or worse - "fixing" it
+ - 41b time-stamp - ms of custom epoch
+ - 5b DC ID - unique IDs for data centers: 2^5 = up to 32 DCs
+ - 5b Machine ID - unique IDs for ID generator servers: 2^5 = up to 32 servers, per DC
+ - 12b local, sequential ID, reset on TS clock tick
+
+Last segment + TS gives local uniqueness;
+DC & machine IDs on top of those give global uniqueness;
+Timestamp makes it roughly chronosortable
+
+Sample answer:
+Snowflake generates 64-bit IDs composed of: 1) a timestamp (milliseconds since epoch), 2) a machine/datacenter ID, and 3) a per-machine sequence number. This guarantees uniqueness, high throughput, and time ordering.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You nailed the structure of the 64 bit ID with all the key components: the sign bit for compatibility, the 41 bit timestamp from a custom epoch, the datacenter and machine IDs (5 bits each allowing 32 of each), and the 12 bit sequence number that resets per millisecond. You also clearly explained how these pieces combine to guarantee both local and global uniqueness, plus the time ordering benefit. Really thorough understanding of Snowflake!
+
+Question 8
+------------------------------------------------------------
+Q: What are the advantages of using a time-based ID generation system like Snowflake?
+
+Your answer:
+Entries can be (roughly) sorted by their creation date without extra time data 
+
+Sample answer:
+It preserves chronological ordering, allows for distributed generation without collisions, provides compact IDs, and scales horizontally by partitioning sequence ranges per machine or data center.
+
+Score: 0.7 / 1
+Feedback:
+You correctly identified one of the key advantages: time based IDs enable chronological sorting without needing separate timestamp fields. However, you missed other important benefits like collision free distributed generation across multiple machines, compact storage compared to UUIDs, and the ability to scale horizontally by assigning different ID ranges to different servers or data centers. These features make Snowflake IDs particularly valuable in large scale distributed systems.
+
+Question 9
+------------------------------------------------------------
+Q: How does the system ensure uniqueness across multiple nodes or data centers?
+
+Your answer:
+10 total bits of machine & DC identifier in the case of Snowflake ID
+
+Sample answer:
+Each node or data center is assigned a unique identifier (e.g., 10 bits for machine ID). This ensures that IDs generated in parallel across nodes remain unique even if timestamps overlap.
+
+Score: 0.9 / 1
+Feedback:
+Great job! You correctly identified that Snowflake uses 10 bits for machine and data center identifiers to ensure uniqueness across nodes. You captured the key mechanism. A complete answer might also mention that these bits are embedded in each generated ID, guaranteeing that even with simultaneous generation, IDs remain globally unique, but you clearly understand the core concept.
+
+Question 10
+------------------------------------------------------------
+Q: What happens if the system clock goes backward in a time-based ID generator?
+
+Your answer:
+Usually, the generator will have to hold until it passes a previously recorded high-water-mark, mainly to avoid reissuing IDs.
+
+Sample answer:
+Clock drift or rollback can lead to duplicate IDs. To mitigate this, the system can pause ID generation until the clock catches up, use logical timestamps (Lamport clocks), or switch to a fail-safe backup sequence.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified that the generator must wait until the clock surpasses a previously recorded timestamp to prevent duplicate IDs. This captures the core mitigation strategy of pausing generation until the clock catches up. You could have also mentioned alternative approaches like using logical timestamps or backup sequences, but your main point about the high water mark mechanism is spot on.
+
+Question 11
+------------------------------------------------------------
+Q: How can a unique ID generator achieve high availability and fault tolerance?
+
+Your answer:
+As with most systems - by distribution and redundancy.
+
+Sample answer:
+Use multiple independent generators with disjoint ID ranges, leader election with automatic failover, or quorum-based coordination to maintain continuity without duplication.
+
+Score: 0.7 / 1
+Feedback:
+You've got the right general principle! Distribution and redundancy are indeed core strategies for high availability. However, for unique ID generation specifically, you need to address the critical challenge of avoiding ID collisions when multiple generators run simultaneously. Techniques like partitioning ID ranges across generators, using leader election for failover, or implementing quorum based coordination ensure both availability and uniqueness. Your answer captures the foundational concept but could be more specific to the unique constraints of ID generation.
+
+Question 12
+------------------------------------------------------------
+Q: What trade-offs exist between random and sequential ID generation?
+
+Your answer:
+Sequential ID's provide a definitive sorting, 
+random & pseudo-random provide no meaningful sorting,
+
+Sequential IDs require a single issuer to remain unique,
+Random and pseudo-random IDs could be independently generatable while preserving unqiueness.
+
+Sample answer:
+Random IDs (e.g., UUIDs) guarantee uniqueness without coordination but aren’t sortable and can fragment indexes. Sequential IDs (e.g., Snowflake) improve query performance and sorting but require clock synchronization or coordination.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified the key tradeoffs: sequential IDs enable natural sorting and ordering, while random IDs sacrifice that but allow independent generation without coordination. You also captured that sequential IDs need centralized issuance (or coordination) to stay unique. The main point you could add is the performance angle: random IDs can cause index fragmentation in databases, while sequential IDs keep indexes compact and improve query performance. Overall, solid understanding of the core concepts.
+
+Question 13
+------------------------------------------------------------
+Q: What is the typical throughput of systems like Twitter’s Snowflake?
+
+Your answer:
+10s of thousands QPS per node.
+
+Can be several million QPS for the whole system.
+
+Sample answer:
+A single Snowflake node can generate tens of thousands of unique IDs per second with minimal latency (<1 ms) and without central coordination.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You correctly identified the tens of thousands of IDs per second per node, and you went further by noting that the entire system can handle several million QPS across all nodes. This shows a solid understanding of both the individual node capacity and the overall system scalability.
+
+Question 14
+------------------------------------------------------------
+Q: What are best practices for storing and using generated IDs?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Use compact numeric types (e.g., bigint for 64-bit IDs), avoid exposing internal generation patterns, and index ID fields efficiently for faster lookups and range queries.
+
+Score: 0 / 1
+
+Question 15
+------------------------------------------------------------
+Q: How would you test and validate a distributed ID generation system?
+
+Your answer:
+First validation is logic & code review. Careful manual & thorough LLM passes, since ID gen is a vital component, with considerable foot-shooting potential. 
+
+If the only requirement is uniqueness:
+ - generate a reasonably large number of IDs and validate no 2 match. 
+ - check total IDs successfully generated per time-frame under a stress test
+ - check failure under same
+
+If the IDs also have to be time-sortable, I could also:
+  0) During a sufficiently large test-run 
+  1) Store a timestamp along the ID in a DB
+  2) Check that same-machine IDs are fully match the timestamp sorting
+  3) Setup a statistical heuristic for expected deviations across servers and measure against that.
+
+Tests should also include behavior under clock rollback and smears - which should be simulatable on test servers
+
+Sample answer:
+Test for uniqueness under concurrency, performance under load, clock skew tolerance, node recovery after failure, and ordering guarantees using integration and chaos tests.
+
+Score: 0.85 / 1
+Feedback:
+Strong answer! You covered the critical uniqueness validation with collision testing and stress testing for throughput and failure modes. Your approach to time sortability validation is solid: storing timestamps alongside IDs and checking ordering consistency is exactly right. The statistical heuristic for cross server deviations shows good understanding of distributed systems realities. Excellent call on testing clock rollback and smear scenarios, which many candidates miss. Your mention of code review and LLM assisted review is practical. To round this out further, you could also mention testing node recovery scenarios (what happens when a node crashes and restarts), network partition handling, and perhaps monitoring for ID exhaustion or wraparound conditions. Overall, very thorough and practical approach.

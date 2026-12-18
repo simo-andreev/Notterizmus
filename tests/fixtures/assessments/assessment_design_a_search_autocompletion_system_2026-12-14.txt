@@ -1,0 +1,255 @@
+Design a Search Autocompletion System - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 14.12.2026 г., 17:32:43 ч.
+Time allocated: 90 min
+Time spent: 72 min
+Attempt: 1 of 1
+Final result: 11.10 / 15 (74.0%)
+
+Question 1
+------------------------------------------------------------
+Q: Why is latency critical in autocomplete systems?
+
+Your answer:
+Input can change quickly. Response should be rendered within reasonable UI response times which tops out at about 200ms, meaning the response must be generated and sent back within no more than about 100ms.
+
+Sample answer:
+Users expect instant responses while typing, typically within 100-200ms, to maintain a seamless typing experience without perceived delays.
+
+Score: 0.8 / 1
+Feedback:
+You captured the roughly 200ms UI ceiling well; to complete it, state the reason: delays in suggestions break the seamless typing experience users expect.
+
+Question 2
+------------------------------------------------------------
+Q: Why is a trie a good data structure for autocomplete?
+
+Your answer:
+Fast prefix based lookup.
+
+A trie stores the possible continuations of a string as the node's subtries, which allows efficient gathering.
+If the trie nodes are appended with the most popular no-to-leaf of their traversals, we only need to traverse the trie as the user enters more characters and return the result from each node with each next character being either a child node of the last or a novel input as-far as the system is concerned (in which case no suggestions are available)
+
+Sample answer:
+It enables fast prefix searches with O(p) time complexity where p is the prefix length, and naturally groups all words sharing a prefix.
+
+Score: 0.85 / 1
+Feedback:
+You nailed the prefix lookup and grouping idea; adding that search cost is O(p), proportional to prefix length and independent of dictionary size, would complete it.
+
+Question 3
+------------------------------------------------------------
+Q: What is the biggest downside of tries?
+
+Your answer:
+Large size in terms of memory. 
+Each possible input, spread out in per-character nodes (or per-segment for radix tries) with node overhead for every node, can produce a trie with a arge diameter, height and memory size.
+
+Sample answer:
+High memory usage due to storing pointers/references for each character node, especially for sparse datasets with many unique prefixes.
+
+Score: 0.95 / 1
+Feedback:
+You nailed the memory overhead from per-node storage; to sharpen it, mention that pointers per node make sparse datasets with many unique prefixes especially wasteful.
+
+Question 4
+------------------------------------------------------------
+Q: How would you reduce memory usage in a trie?
+
+Your answer:
+Compress single-child nodes into a radix trie. If the trie stores ranked results per node, keep the count of stored results low.
+
+
+Sample answer:
+Use compressed tries (radix trees/Patricia tries), store only top-k suggestions at each node, or use hash maps instead of fixed-size arrays for child pointers.
+
+Score: 0.85 / 1
+Feedback:
+You covered radix compression and capping stored results; adding hash maps or sparse structures instead of fixed-size child arrays would round out the memory savings.
+
+Question 5
+------------------------------------------------------------
+Q: Why precompute top suggestions per prefix?
+
+Your answer:
+To avoid the expense (mainly in terms of time) of looking up the frequency or rank of each suggestion to produce the list every time, especially when there are many possible completions.
+
+Sample answer:
+To avoid expensive runtime computation of sorting/ranking suggestions, enabling O(1) retrieval of top-k results instead of O(n log n) sorting at query time.
+
+Score: 0.7 / 1
+Feedback:
+You captured the idea of avoiding repeated runtime work; to be complete, say that precomputing lets you return top-k directly in O(1) instead of sorting all completions at query time.
+
+Question 6
+------------------------------------------------------------
+Q: How do you rank autocomplete results?
+
+Your answer:
+Naïve approach would be counting how many time it has been searched. Usually precomputed for some historical period, to keep the requests low latency. Could be further weighted by hotness - search counts count less the older they are.
+
+IRL, targeted suggestions based unser's past searches, result relation to subject or context and ML-based rankers would build upon the overall popularity rank.
+
+Additional note on both is a black-list filter for unwanted results that removes any ranked candidates that contain unwanted content (indecent, unsafe, unrelated to application context/business, etc).
+
+Sample answer:
+Based on multiple signals: query frequency, recency (time-decay), personalization, query-click pairs, query length, and business relevance using a weighted scoring function.
+
+Score: 0.85 / 1
+Feedback:
+You covered frequency, time decay, personalization and ML rankers well; to be complete, add query-click pairs as a signal and combine everything in one weighted scoring function.
+
+Question 7
+------------------------------------------------------------
+Q: How would you shard autocomplete data?
+
+Your answer:
+Consistent hashing with partitioning over prefix hash.
+
+Some prefixes will see unpredictable search spikes due to notable events, so the even spread given by the CH should help distribute hot keys.
+
+Alternatively, historical data can be used to build a hotness ranking of prefixes and create a prefix-shard map to distribute and replicate them based on access patterns.
+
+Sample answer:
+By prefix ranges (e.g., a-m, n-z), consistent hashing on prefixes, or geographic sharding to distribute load and enable horizontal scaling.
+
+Score: 0.9 / 1
+Feedback:
+You covered consistent hashing on prefixes well; note that hashing scatters related prefixes across shards, so a single autocomplete query may need extra lookups or per-prefix replication.
+
+Question 8
+------------------------------------------------------------
+Q: Why is eventual consistency acceptable here?
+
+Your answer:
+Autocomplete generally only provides suggestions, not a comprehensive list of options. The user can enter any occasional items that are missing or misranked without a major impact on UX. On the other hand strong consistency can degrade Latency and latency is key to the input UX.
+
+Sample answer:
+Slightly stale suggestions (seconds to minutes old) are tolerable because autocomplete prioritizes availability and low latency over perfect real-time accuracy.
+
+Score: 0.9 / 1
+Feedback:
+You captured the core trade-off well; to sharpen it, name availability explicitly, since strong consistency would also risk suggestions failing during outages, not just slowing down.
+
+Question 9
+------------------------------------------------------------
+Q: How do you update autocomplete data in real time?
+
+Your answer:
+Keep a periodically async precomputed trie & frequency mapping that holds the vast majority of data.
+
+Maintain a side-by-side smaller ranking that only tracks changes made between ranking generations.
+
+Cache the precomputed and interleave the smaller, faster data at request-time to get latest state.
+
+Sample answer:
+Stream query logs through a message queue (Kafka), aggregate in near real-time using stream processing (Spark/Flink), and asynchronously update the trie or database.
+
+Score: 0.5 / 1
+Feedback:
+Your batch plus delta design is sound, but you didn't say how the delta gets updated: stream query logs through Kafka and aggregate with Flink or Spark.
+
+Question 10
+------------------------------------------------------------
+Q: How would you cache autocomplete results?
+
+Your answer:
+Update rankings peridocially.
+
+Keep common or global results in caches and CDNs.
+Interleave personal specifics per user where necessary.
+Cache results with appropriate TTL on the client to save on round trips and cache calls.
+
+Sample answer:
+Cache hot prefixes at CDN/application layer using LRU or LFU eviction, with short TTL (minutes), and leverage browser/client-side caching for repeated queries.
+
+Score: 0.8 / 1
+Feedback:
+Good coverage of CDN caching, client TTL, and personalization; you'd strengthen it by naming an eviction policy like LRU or LFU for the hot prefixes.
+
+Question 11
+------------------------------------------------------------
+Q: What happens if autocomplete service is down?
+
+Your answer:
+If cached result are available - those can be served meanwhile.
+
+For use cases where the autocomplete is just suggestions, not a comprehensive list of allowed values - i.e. the majority of cases where dynamic autocomplete is appropriate - the FE should allow use input just omitting suggestions or serving cached partial or full results (local & remote caches, search history based, etc) 
+
+Sample answer:
+Fallback to cached suggestions, static popular queries, client-side cache, or degrade gracefully by disabling autocomplete while maintaining search functionality.
+
+Score: 0.95 / 1
+Feedback:
+You covered caching and graceful degradation well; to complete it, mention falling back to static popular queries when no cached suggestions exist.
+
+Question 12
+------------------------------------------------------------
+Q: How do you handle abusive or sensitive queries?
+
+Your answer:
+A filter drops them from the final result.
+
+At write-time to skip the expense of storing them.
+At read-time allows changing the rules to affect items entered retrospectively.
+
+Sample answer:
+Filter using blacklists/whitelists, ML-based content moderation, hate speech detection, and implement human review queues for flagged content.
+
+Score: 0.4 / 1
+Feedback:
+You mention filtering and when to apply it, but add ML-based moderation and human review queues for flagged content, since simple filters alone miss nuanced abuse.
+
+Question 13
+------------------------------------------------------------
+Q: How do you measure autocomplete quality?
+
+Your answer:
+Freshness of result.
+Input-to-suggestion-render latency.
+How often the suggestions are actually used (as opposed to free users using free input).
+ 
+
+Sample answer:
+Track click-through rate (CTR), selection rate, position of selected suggestion, time-to-selection, character savings, and A/B test different ranking algorithms.
+
+Score: 0.55 / 1
+Feedback:
+You cover usage rate and latency, but add where the chosen suggestion ranks, character savings, and A/B tests of ranking algorithms to measure quality directly.
+
+Question 14
+------------------------------------------------------------
+Q: Why are write operations heavier than reads?
+
+Your answer:
+Reads can be cached, data can be read from replicas.
+Reads only need to reach one (or a few, depending on consistency/quorum requirements) instances and to retrieve the data.
+
+Writes have to reach all their replicas, to make sure data is safe from loss.
+They can be buffered, but buffers have their own limitations and risks.
+
+Some impact can be from disks with slower writes than reads (notably NAND flash chips on SSD have slower writes than reads).
+
+In the context of autocomplete engines, writes might trigger ranking recomputes or other data processing.
+
+Sample answer:
+They require updating multiple prefix nodes in the trie (one for each character in the query), recomputing top-k suggestions, and potentially rebuilding indexes.
+
+Score: 0.6 / 1
+Feedback:
+You touch on ranking recomputes, but the key point is that each query updates many prefix nodes in the trie, each needing its top-k suggestions recomputed.
+
+Question 15
+------------------------------------------------------------
+Q: What is the main scalability challenge?
+
+Your answer:
+Sharding data, while keeping prefix searches fast. Keeping the rankings up-to-date when many events impact the ranking and many options need to be tracked and ranked.
+
+Sample answer:
+Serving extremely high QPS (thousands to millions) with low latency (<100ms) while maintaining fresh data, requiring distributed caching, sharding, and CDN infrastructure.
+
+Score: 0.5 / 1
+Feedback:
+You covered sharding and fresh rankings well, but the core challenge is serving very high QPS at low latency, which also needs distributed caching and CDNs.

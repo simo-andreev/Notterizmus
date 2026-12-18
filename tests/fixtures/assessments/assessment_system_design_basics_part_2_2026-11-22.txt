@@ -1,0 +1,481 @@
+System Design Basics Part 2 - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 22.11.2026 г., 15:24:43 ч.
+Time allocated: 90 min
+Time spent: 60 min
+Attempt: 1 of 1
+Final result: 23.30 / 30 (77.7%)
+
+Question 1
+------------------------------------------------------------
+Q: What is cache?
+
+Your answer:
+Fast storage, generally in-memory, that usually sits "in front" of a slower permanent storage to allow faster reads.
+
+Sample answer:
+A cache is a temporary storage area that stores the result of expensive responses or frequently accessed data in memory so that subsequent requests are served more quickly.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You captured the essential concept perfectly: cache is fast storage (typically in memory) that acts as an intermediary layer in front of slower storage to speed up data access. Your description of it sitting in front of permanent storage clearly shows you understand its architectural role and purpose.
+
+Question 2
+------------------------------------------------------------
+Q: What are the benefits of having a cache?
+
+Your answer:
+Faster reads, less DB load. In case of client-side caches - also lowers bandwidth requirements.
+
+Sample answer:
+The benefits of having a cache include better system performance, ability to reduce database workload and the ability to scale the cache independently.
+
+Score: 0.9 / 1
+Feedback:
+Great answer! You correctly identified the two main benefits: faster reads (better performance) and reduced database load. Your additional point about client side caches lowering bandwidth requirements shows deeper understanding of different caching strategies. You captured all the essential benefits mentioned in the reference answer.
+
+Question 3
+------------------------------------------------------------
+Q: Imagine we have a web server, a cache and a database. If a request comes throught to request data, how will the flow look like to return back the data?
+
+Your answer:
+ - server sends request
+ - request hits cache
+ - if (data is missing or stale/past TTL)
+     - fetch data from DB
+     - write it onto cache
+ - return data from cache to server
+ - server receives data
+
+Sample answer:
+When a request arrives, the web server first checks the cache for the requested data. If the data is found (cache hit), it is returned directly to the client. If the data is not found (cache miss), the web server queries the database, returns the result to the client, and then explicitly stores the data in the cache for future requests. This pattern is known as the cache-aside (lazy loading) strategy, because the application is responsible for managing cache reads and writes.
+
+Score: 0.85 / 1
+Feedback:
+Great job! You captured the essential flow: check cache first, fetch from DB on miss, update cache, and return data. You also mentioned TTL which shows good understanding of cache invalidation. One small note: the initial step is the server receiving the client request (not sending it), and the final step is the server returning data to the client. Overall, your answer demonstrates solid grasp of the cache aside pattern.
+
+Question 4
+------------------------------------------------------------
+Q: In a web application with a separate cache server, how does the application communicate with the cache server to read and write data?
+
+Your answer:
+Over network request
+
+Sample answer:
+The web application uses a cache client library for its programming language to send read and write commands (such as GET and SET) through the cache server's API or network protocol. The end user sends requests to the application, which accesses the cache on the user's behalf; the end user does not normally access the cache server directly.
+
+Score: 0.7 / 1
+Feedback:
+You're on the right track! The application does communicate with the cache server over the network. To make your answer more complete, consider mentioning that the application typically uses a cache client library that sends specific commands like GET and SET through the cache server's API or protocol. This shows you understand not just that it's a network request, but how that request is structured and initiated.
+
+Question 5
+------------------------------------------------------------
+Q: When should you consider using cache and why?
+
+Your answer:
+When some data is more often accessed, to speed up reads.
+
+When you have read-heavy data, that isn't often written to or eventual consistency is not an issue to avoid necessary DB hits for constant reads.
+
+If certain data get re-read multiple times in a short period of time, for both of the mentioned reasons.
+
+Client cache when data isn't excessively large, isn't expected to change mid-session and is highly likely to be accessed. Front-end loading is faster and repeat uses incur 0 extra cost for bandwidth on both server and client.
+
+Sample answer:
+Consider using cache when data is read frequently but modified infrequently. Since cached data is stored in volatile memory, a cache server is not ideal for persisting data. For instance, if a cache server restarts, all the data in memory is lost. Thus, important data should be saved in persistent data stores.
+
+Score: 1 / 1
+
+Question 6
+------------------------------------------------------------
+Q: Should you add expiration policy to cache and why?
+
+Your answer:
+Use expiration policies, to avoid:
+1) Cluttering the cache with data that is no longer useful
+2) Retaining (and serving!) out-of-date data
+
+Sample answer:
+It is a good practice to implement an expiration policy. Once cached data is expired, it is removed from the cache. When there is no expiration policy, cached data will be stored in the memory permanently.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You correctly identified both key reasons for using expiration policies: preventing the cache from filling up with stale or irrelevant data, and ensuring users don't receive outdated information. Your response captures the core concepts clearly and concisely.
+
+Question 7
+------------------------------------------------------------
+Q: Should you set the expiration policy short or long to the cache and why?
+
+Your answer:
+Depend on the specific case.
+
+Very long expiration items can probably go in a CDN (technically also a cache ig).
+
+Excessively short TTLs can negate the usefulness of a cache.
+
+Generally depends on:
+ - how often the data is updated
+ - how important consistency is
+ - how long is it useful or hot for
+
+Sample answer:
+It is advisable not to make the expiration date too short as this will cause the system to reload data from the database too frequently. Meanwhile, it is advisable not to make the expiration date too long as the data can become stale.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified that it depends on the use case and provided excellent factors to consider: data update frequency, consistency requirements, and data hotness. You also noted the tradeoffs of very short vs very long TTLs. The core concept is solid. To make it perfect, you could explicitly mention the balance between database load (too short) and data staleness (too long), which is the key tradeoff highlighted in the expected answer.
+
+Question 8
+------------------------------------------------------------
+Q: Explain when inconsistency in cache can happen.
+
+Your answer:
+When data is updated in the non-transient store without invalidating the cache.
+
+Longer TTL + no invalidate-on-write mechanism. Alternatively a network partition caused the updated data to be inaccessible on part of the system.
+
+Sample answer:
+Inconsistency can happen because data-modifying operations on the data store and cache are not in a single transaction
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified the core issue: updating the data store without invalidating the cache leads to stale data. Your points about long TTL and missing invalidation mechanisms are spot on. The network partition scenario is also a valid real world cause. The key concept you captured well is that cache and store updates aren't atomic, which is exactly what causes inconsistency. Well done!
+
+Question 9
+------------------------------------------------------------
+Q: What is a single point of failure (SPOF)?
+
+Your answer:
+A load-bearing component with no fail-over or redundancy, that kills or at-least significantly degrades the system when it goes down, either temporarily or potential permanently, if non-replicated data is lost.
+
+Sample answer:
+A single point of failure (SPOF) is a part of a system that, if it fails, will stop the entire system from working.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You clearly understand that a SPOF is a critical component without redundancy that can bring down or severely impact the entire system when it fails. Your mention of data loss scenarios and the distinction between temporary and permanent impacts shows a thorough grasp of the concept. Well done!
+
+Question 10
+------------------------------------------------------------
+Q: How to prevent single point of failure in a system that uses a cache tier? Give 2 approaches.
+
+Your answer:
+Duplicate/replica, geo-distributed caches. 
+
+Persistent storage could act as a temporary backup if caches are down.
+
+Sample answer:
+1) Multiple cache servers across different data centers are recommended to be used to avoid SPOF. 2) Overprovision the required memory by certain percentages - this provides a buffer as the memory usage increases.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified the key approach of using multiple cache servers (duplicates/replicas) and distributing them geographically, which directly addresses avoiding a single point of failure. Your second point about persistent storage as a backup is a valid resilience strategy, though the expected answer focused more on overprovisioning memory capacity to handle growth. Both approaches contribute to system reliability, so well done overall.
+
+Question 11
+------------------------------------------------------------
+Q: Explain what is eviction policy in the context of cache.
+
+Your answer:
+How unwanted data is dropped to make space for more valuable data.
+
+Sample answer:
+Once the cache is full, any requests to add to the cache might cause existing items to be removed. This is called cache eviction.
+
+Score: 0.8 / 1
+Feedback:
+Good job! You captured the core idea that eviction removes unwanted or less valuable data to make room for new data. To be more complete, an eviction policy is the specific strategy or rule that determines which items get removed when the cache is full (like LRU, LFU, etc.), but you clearly understand the main concept.
+
+Question 12
+------------------------------------------------------------
+Q: What types of eviction policy exist and which is the most popular one?
+
+Your answer:
+LRU - least recently used - the item that has had the most time since last access is dropped.
+FIFO - a queue - oldest added is dropped, either when space runs out or on a timer. 
+LFU - least frequently used - the item least oft accessed is dropped.
+TTL - every item has a time-to-live and is dropped once it runs out.
+
+Sample answer:
+Least-recently-used (LRU) is the most popular cache eviction policy. Other eviction policies are the Least Frequently Used (LFU) or First in First Out (FIFO).
+
+Score: 0.9 / 1
+Feedback:
+Great answer! You correctly identified LRU, FIFO, and LFU with accurate descriptions of how each works. You also mentioned TTL, which is a valid eviction mechanism even though it wasn't in the reference answer. The only minor point is that you didn't explicitly state that LRU is the most popular policy, but your comprehensive understanding of the different eviction strategies is clear and well explained.
+
+Question 13
+------------------------------------------------------------
+Q: What CDN stands for and what it is used for?
+
+Your answer:
+Content Delivery Network
+
+A service, often external, that provides static content - media, static HTML, etc.
+
+Can be geo-dispersed to lower latency and avoid SPOFs
+
+Sample answer:
+A Content delivery network (CDN) is a network of geographically dispersed servers used to deliver static content. CDN servers cache static content like images, videos, CSS, JavaScript files, etc. When a user visits a website, a CDN server closest to the user will deliver static content. Intuitively, the further users are from CDN servers, the slower the website loads. For example, if CDN servers are in San Francisco, users in Los Angeles will get content faster than users in Europe.
+
+Score: 0.9 / 1
+Feedback:
+Great answer! You correctly identified that CDN stands for Content Delivery Network and captured its main purpose of serving static content like media and HTML. You also demonstrated understanding of the geographic distribution benefit for reducing latency. The mention of avoiding single points of failure (SPOFs) shows good systems thinking, even though the reference answer focused more on the speed/latency aspect. Well done!
+
+Question 14
+------------------------------------------------------------
+Q: What is dynamic content caching?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Dynamic content caching is a technique that caches dynamic content like web pages or API responses. The content is cached based on the request parameters, such as the user agent, IP address, and query string. This allows the system to serve the same content to multiple users with different parameters efficiently.
+
+Score: 0 / 1
+
+Question 15
+------------------------------------------------------------
+Q: How CDN works at a high-level?
+
+Your answer:
+pull: When content is requested, if not available on CDN service, it is loaded from storage with a certain time-to-live.
+and/or
+push: Content is pushed there from system storage, with a certain TTL.
+
+When a client requests that content, they are pointed to the nearest/best available CDN server and load it from there, instead of using main service storage.
+
+Sample answer:
+When User A tries to get image.png by using an image url, the url's domain is provided by the CDN provider. If the CDN server does not have the image in cache, the CDN server requesys the file from the origin which can be a web server or online storage like Amazon S3. The origin returns the image to the CDN server, which could includes an optional TTL in the HTTP header. Then the CDN caches the image and returns it to the User A. The image remains cached until the TTL expires. When User B sends a request to ge the same image, the image is returned from cache as long as the TTL is not expired.
+
+Score: 0.75 / 1
+Feedback:
+You correctly identified the pull mechanism where content is fetched on demand from origin storage when not in cache, and you mentioned TTL which is important. You also captured the key benefit that clients are served from nearby CDN servers instead of origin storage. However, you could strengthen your answer by explaining the actual flow: user requests content via CDN URL, CDN checks cache, fetches from origin if needed, caches it, then serves to user. The push model you mentioned is valid but less common for typical CDN usage. Overall, you demonstrated good understanding of the core concepts.
+
+Question 16
+------------------------------------------------------------
+Q: What considerations to make when setting a cache expiry (TTL) in the CDN?
+
+Your answer:
+How often the data is updated/written, how important consistency is, how often data is reread.
+
+Sample answer:
+For time-sensitive content, setting a cache expiry time is important. The cache expiry time should neither be too long nor too short. If it is too long, the content might no longer be fresh. If it is too short, it can cause repeat reloading of content from origin servers to the CDN.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified the key factors: update frequency, consistency requirements, and read patterns. These directly relate to balancing freshness with performance. You could also consider the cost of cache misses and the nature of the content (static vs dynamic), but you've captured the core considerations very well.
+
+Question 17
+------------------------------------------------------------
+Q: What happens if a system uses a CDN and it is down? How should the system handle it?
+
+Your answer:
+If whole CDN is down and content can be served from storage without overloading the system or incurring excessive cost, it can act as a backup until CDN is back up.
+
+Otherwise, parts of the system become temporarily unavailable with the application showing/returning an appropriate error message.
+
+Sample answer:
+If there is a temporary CDN outage, the system should be able to detect the problem and request resources from the origin.
+
+Score: 0.7 / 1
+Feedback:
+You correctly identified that the origin storage can serve as a backup when the CDN is down, which is a key fallback strategy. You also mentioned graceful degradation by showing error messages when serving from origin is not feasible. However, the expected answer emphasizes automatic detection and failover to the origin, which is a more proactive approach. Your response could be stronger by mentioning that the system should actively detect the CDN outage and automatically route requests to the origin rather than treating unavailability as the primary outcome.
+
+Question 18
+------------------------------------------------------------
+Q: When should you consider to NOT use CDN for content?
+
+Your answer:
+Content is dynamic.
+
+Content is often written/updated and strong consistency is necessary.
+
+Sample answer:
+Caching infrequently used assets provides no significant benefits so you should consider moving them out of the CDN.
+
+Score: 0.7 / 1
+Feedback:
+You correctly identified that dynamic content and content requiring strong consistency are challenging for CDNs. These are valid concerns since CDNs cache content at edge locations, which can create consistency issues when data changes frequently. However, the specific answer here focuses on infrequently used assets that don't benefit from CDN caching due to low traffic volume. Your points about dynamic content and consistency are absolutely relevant considerations for CDN usage, just addressing a different aspect of when CDNs may not be ideal.
+
+Question 19
+------------------------------------------------------------
+Q: How can you invalidate files from the CDN before their TTL expires?
+
+Your answer:
+No answer provided
+
+Sample answer:
+1) Invalidate the CDN object using APIs provided by CDN vendors. 2) Use object versioning to serve a different version of the object. To version an object, you can add a parameter to the URL, such as a version number. For example, version number 2 is added to the query string: image.png?v=2.
+
+Score: 0 / 1
+
+Question 20
+------------------------------------------------------------
+Q: What is a stateless architecture?
+
+Your answer:
+In reference to web-servers - when the stateful items like user sessions and data is extracted to their own tier, not tightly coupled with the web servers.
+
+Data is fetched and written back to the data tier over the network when needed.
+
+It allows separate scaling of both the data and web tier, allows for smoother fail-over and better load balancing since operations don't rely on a certain physical device for whole sessions.
+
+Sample answer:
+Stateless architecture is a design approach where each request from a client contains all the information needed to process that request, without relying on stored context from previous interactions. In this model, servers do not maintain any client session data between requests, making the system more scalable, easier to distribute, and more resilient to failures. Each request is treated independently, which allows for better horizontal scaling and simplified server-side logic.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You clearly understand the core concept: separating session state from web servers enables independent scaling, better load balancing, and improved failover. Your explanation of extracting stateful items to a separate tier and fetching data over the network captures the practical implementation well. One small addition: stateless architecture also means each request contains all necessary information, so the server doesn't need to remember anything about previous requests. Your focus on the benefits and architecture is spot on though!
+
+Question 21
+------------------------------------------------------------
+Q: What is a stateful architecture?
+
+Your answer:
+The web servers keep state locally - on the same device or cluster.
+
+Sample answer:
+Stateful architecture is a design approach where the server maintains client session information and context across multiple requests. In this model, the server remembers previous interactions and stores data about the client's state, which can be used to provide personalized experiences or maintain complex interactions. While stateful architectures can offer more complex functionality, they are less scalable and more challenging to distribute across multiple servers compared to stateless architectures.
+
+Score: 0.7 / 1
+Feedback:
+You correctly identified that stateful architecture involves keeping state on the server side (locally on the device or cluster). This captures the core concept that the server maintains information rather than being stateless. However, your answer could be enhanced by mentioning that this state relates to client sessions or interactions across multiple requests, which is what makes it 'stateful'. Overall, you've got the main idea down well.
+
+Question 22
+------------------------------------------------------------
+Q: What are the key differences between stateless and statefull architecture?
+
+Your answer:
+Where state data is kept - on same server or separate data server/s.
+
+Sample answer:
+A stateful server remembers client data (state) from one request to the next. A stateless server keeps no state information.
+
+Score: 0.7 / 1
+Feedback:
+You correctly identified that the key difference relates to where state data is stored, which shows you understand the fundamental concept. However, the distinction is more about whether state is maintained at all rather than just where it's stored. In stateful architecture, the server itself remembers client information between requests, while in stateless architecture, no client state is retained on the server between requests (each request must contain all necessary information). Your answer captures an important practical aspect but misses the core definition of what makes an architecture stateful versus stateless.
+
+Question 23
+------------------------------------------------------------
+Q: Do you use stateless or statuful architecture in horizontal scalling and why?
+
+Your answer:
+Generally - stateless, since it decouples data and web tier scaling and allows for better fail-over.
+
+Sample answer:
+To scale the system horizontally, we need to move the state (e.g. user session data) out of the web tier because each web server in the cluster should be able to access the same state data and this can be only acieved if the state is stored in the same location e.g. database. A good practice is to store session data in the persistent storage such as relational database or NoSQL.
+
+Score: 1 / 1
+Feedback:
+Excellent! You correctly identified that stateless architecture is preferred for horizontal scaling. Your reasoning is spot on: decoupling data from the web tier enables independent scaling and improves fault tolerance. When servers don't hold session state locally, any server can handle any request, making the system more resilient and easier to scale. Well done!
+
+Question 24
+------------------------------------------------------------
+Q: How can we ensure that every request from the same client is routed to the same server? What are the main drawbacks?
+
+Your answer:
+No answer provided
+
+Sample answer:
+This can be done with sticky sessions in most load balancers. However, this adds overhead because adding or removing servers is much more difficult as well as handling server failures.
+
+Score: 0 / 1
+
+Question 25
+------------------------------------------------------------
+Q: What does autoscalling mean?
+
+Your answer:
+More compute or store (or bandwidth if) is automatically provisioned when load is high.
+
+Excess is released when load is low.
+
+Allows for high availability and through put when needed, while limiting cost increase.
+
+Sample answer:
+Autoscaling means adding or removing web servers automatically based on the traffic load.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You clearly understand autoscaling. You correctly explained that resources are automatically added when demand increases and removed when it decreases. You also captured the key benefits: maintaining high availability and performance while optimizing costs. Your answer goes beyond the basic definition by mentioning multiple resource types (compute, storage, bandwidth) and explaining the cost efficiency aspect, which shows a solid grasp of the concept.
+
+Question 26
+------------------------------------------------------------
+Q: Is autoscalling easier to be achieved in statefull or stateless architecture and why?
+
+Your answer:
+Easier in stateless, since components are not as coupled and can scale independently.
+
+Server instances can also be brought up or down without having to relocate or wait-out all active sessions, since they will just get rerouted to another server on next request. 
+
+Sample answer:
+It is easier to achieve autoscalling in a stateless architecture because the state data is stored in a shared data store. In a stateful architecture, the state data is stored in the web servers, which makes it difficult to add or remove servers based on the traffic load.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You correctly identified that autoscaling is easier in stateless architectures and captured the key reasons: components are decoupled and can scale independently, and server instances can be added or removed freely without worrying about active sessions since requests can be routed to any available server. Your understanding of how session independence enables flexible scaling is spot on.
+
+Question 27
+------------------------------------------------------------
+Q: When supporting multiple data centers across geographical areas becomes important?
+
+Your answer:
+1) Geographically disparate user base (geo-routing lowers latency)
+2) Data loss is a risk (replication across DCs adds backup)
+3) Service is huge and a single DC is limiting throughput
+
+Sample answer:
+When the system grows rapidly and attracts a significant number of users internationally, to improve availability and provide better user experience across wider geographical areas supporting multiple data centers is crucial.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You captured all the key reasons why multiple data centers become important: reducing latency for geographically distributed users, providing disaster recovery and data redundancy, and scaling beyond the capacity limits of a single data center. Your points are clear, practical, and cover both performance and reliability aspects. Well done!
+
+Question 28
+------------------------------------------------------------
+Q: What geoDNS means and how it works?
+
+Your answer:
+Domain resolution is dependent on client location - instead of always pointing to the same IP addr, directs the user to a reasonably close service from a predefined pool
+
+Sample answer:
+geoDNS is a DNS service that allows domain names to be resolved to IP addresses based on the location of a user. In normal operation, users are geoDNS-routed, also known as geo-routed, to the closest data center, with a split traffic of x% in US-East and (100 – x)% in US-West.
+
+Score: 0.85 / 1
+Feedback:
+Great job! You correctly captured that geoDNS resolves domains based on client location and directs users to nearby services from a pool. You understood the core concept well. The only minor detail you could add is that it specifically returns different IP addresses depending on where the user is located, but your answer shows solid understanding of how geoDNS works.
+
+Question 29
+------------------------------------------------------------
+Q: What happens if there is a data center outage e.g. the data center in US-West is offline?
+
+Your answer:
+If no other DCs used - application is down, users get 5xx errors.
+
+If system uses other DCs and has proper routing & data replication - traffic is routed to them, tho it might take some time to clear cached routes. 
+Latency & load might increase, but the service survives.
+
+Sample answer:
+In the event of any significant data center outage, we direct all traffic to a healthy data center. If the US-West center is down, then all traffic is routed to a healthy data center e.g. US-East.
+
+Score: 0.85 / 1
+Feedback:
+You demonstrated a strong understanding of failover scenarios. You correctly identified that traffic gets routed to healthy data centers and acknowledged potential impacts like increased latency and load. You also showed good awareness of the role of routing and data replication. The mention of cached routes and temporary delays adds realistic detail. The main point about redirecting to healthy data centers (like US East) was captured well, though you added extra context about single DC scenarios that wasn't directly asked for.
+
+Question 30
+------------------------------------------------------------
+Q: What are main multi-data center setup challenges?
+
+Your answer:
+Data consistency and replication across distant (and so slow) networks.
+
+Health monitoring/tracking and business metrics.
+
+Deployment & testing.
+
+Sample answer:
+Multi-data center setups face several critical challenges, including data synchronization, consistent user experience, and network latency. Ensuring real-time data replication across different geographic locations while maintaining data consistency is complex and requires sophisticated synchronization mechanisms. Load balancing, handling failover scenarios, and managing network routing to minimize latency and provide optimal performance are also significant technical challenges in multi-data center architectures.
+
+Score: 0.75 / 1
+Feedback:
+You correctly identified data consistency and replication as a core challenge, which is spot on. Your point about slow networks ties directly into the latency and synchronization issues that make multi data center setups complex. Health monitoring and deployment/testing are also valid operational concerns in distributed systems. You captured the main technical challenges well. To strengthen your answer, you could have mentioned failover handling and load balancing across data centers, which are equally critical for maintaining availability and performance.

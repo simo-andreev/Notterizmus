@@ -1,0 +1,280 @@
+System Design Basics Part 3 - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 22.11.2026 г., 16:59:18 ч.
+Time allocated: 90 min
+Time spent: 40 min
+Attempt: 1 of 1
+Final result: 12.60 / 15 (84.0%)
+
+Question 1
+------------------------------------------------------------
+Q: What is a message queue?
+
+Your answer:
+A structure that holds tasks/messages/jobs until a worker is available to process it.
+
+Sample answer:
+A message queue is a durable component that supports asynchronous communication between services. It acts as a buffer to store and forward messages, enabling reliable communication even when the receiver is temporarily unavailable.
+
+Score: 0.85 / 1
+Feedback:
+Great job! You captured the core concept perfectly: a message queue holds messages until they can be processed. You correctly identified the buffering aspect and the relationship with workers. To make your answer even stronger, you could mention that it enables asynchronous communication between services and helps with reliability when receivers are temporarily unavailable, but your fundamental understanding is solid.
+
+Question 2
+------------------------------------------------------------
+Q: Explain the architecture of a message queue briefly.
+
+Your answer:
+Messages are received form a producer.
+
+The MQ holds them in a FIFO queue. 
+
+If of fixed size, it might reject new messages when full.
+
+Messages are consumed by being delivered to workers.
+
+Sample answer:
+The architecture includes producers (or publishers) that create and send messages to a queue, and consumers (or subscribers) that receive and process those messages. The queue ensures reliable delivery, decouples producers and consumers, and allows for asynchronous, scalable workflows.
+
+Score: 0.85 / 1
+Feedback:
+Great job! You correctly identified the key components: producers sending messages, the queue holding them in FIFO order, and consumers (workers) receiving them. You also mentioned an important practical detail about capacity limits. To make it even stronger, you could briefly mention how the queue decouples producers from consumers and enables asynchronous processing, which are core benefits of the architecture.
+
+Question 3
+------------------------------------------------------------
+Q: Why are message queues preferred in scalable and reliable applications?
+
+Your answer:
+They act as a clutch, decoupling message ingestion and processing, allowing jobs to be queued-up during higher or burst traffic and consumed at a steady(er) pace by a set(ish) number of worker.
+
+That way bursts don't cause the system to freeze and stop accepting requests until older ones get parsed.
+
+They can also act like a smoothing capacitor, buffering peak load and outputting a steady steam of work.
+
+Sample answer:
+Message queues decouple components, enabling asynchronous communication and fault tolerance. They allow systems to handle variable workloads by queuing requests during peak times and processing them as resources become available, improving reliability and scalability.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You nailed the core concept of decoupling and explained it with great analogies. Your clutch and capacitor metaphors perfectly capture how message queues buffer peak loads and enable steady processing. You clearly understand how they prevent system overload during bursts by queuing work for asynchronous consumption. The explanation of smoothing traffic and maintaining system responsiveness is spot on. Well done!
+
+Question 4
+------------------------------------------------------------
+Q: What are common use cases for message queues in large systems?
+
+Your answer:
+Notification systems that have to send many messages in series.
+
+Compute (or disk) heavy operations that may require a noticeable time to process.
+
+Rate limiting mechanisms & burst handling. 
+
+Sample answer:
+Common use cases include asynchronous job processing, order fulfillment systems, background email or notification delivery, event-driven microservices, and communication between distributed services in cloud architectures.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified notification systems and heavy operations as key use cases, which align well with asynchronous processing and background tasks. Your mention of rate limiting and burst handling shows solid understanding of how queues help manage load spikes and protect downstream services. You captured the core concepts effectively. To round out your answer, you could also mention order processing, event driven architectures, or inter service communication in microservices, but your response demonstrates strong practical knowledge of message queue applications.
+
+Question 5
+------------------------------------------------------------
+Q: What are the main advantages of using message queues over direct service-to-service calls?
+
+Your answer:
+The services' performance is somewhat decoupled from each-other and can be a part of a fail-retry mechanism.
+
+Sample answer:
+They reduce coupling, improve fault tolerance, allow retries, handle burst traffic via buffering, and provide delivery guarantees such as 'at least once' or 'exactly once' depending on implementation.
+
+Score: 0.7 / 1
+Feedback:
+You correctly identified two key advantages: decoupling of services and enabling retry mechanisms. These are indeed core benefits of message queues. To strengthen your answer, consider mentioning other important advantages like handling traffic bursts through buffering, improving overall fault tolerance, and providing delivery guarantees. Your understanding of the fundamental concept is solid though.
+
+Question 6
+------------------------------------------------------------
+Q: Why is logging important in a large-scale production system?
+
+Your answer:
+Tracing and debugging issues, including Root Cause Analysis.
+
+Could be part of an audit mechanism, if proper append-only log structure.
+
+Can be part of performance and load tracking.
+
+Event and action logging is part of business metrics that help track how the product is used.
+
+Sample answer:
+Logging provides visibility into application behavior, helps detect issues, and supports debugging. Centralized logging systems allow teams to correlate events across distributed components and quickly identify root causes of production incidents.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You covered the core debugging and troubleshooting aspect thoroughly, including root cause analysis. You also went beyond the basics by mentioning audit trails, performance monitoring, and business metrics tracking. These are all valuable uses of logging in production systems. Your understanding of logging as a multifaceted tool for operational excellence, security, and product insights is spot on.
+
+Question 7
+------------------------------------------------------------
+Q: What is the difference between application logs and system logs?
+
+Your answer:
+System logs record platform state and events - HW load, disk capacity, NAT issues, etc
+
+Application logs record app events - user actions, request data, code errors & exceptions, etc
+
+Sample answer:
+Application logs capture events specific to the app logic, such as user requests or errors, while system logs record lower-level events like CPU usage, memory errors, or process crashes. Both are essential for comprehensive monitoring.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You clearly understand the distinction between system logs (platform level events like hardware load, disk capacity, network issues) and application logs (app specific events like user actions, requests, and code errors). Your examples are spot on and demonstrate a solid grasp of both logging types.
+
+Question 8
+------------------------------------------------------------
+Q: Why are metrics important in large-scale systems?
+
+Your answer:
+Per-tier utilization and load.
+
+Overall throughput.
+
+Depending on business specifics could be DAU, user retention, spending, etc
+
+Sample answer:
+Metrics quantify the performance, availability, and reliability of a system. They provide real-time insight into system health, help detect anomalies early, and guide capacity planning and optimization decisions.
+
+Score: 0.7 / 1
+Feedback:
+You identified several valuable metric categories like per tier utilization, throughput, and business metrics (DAU, retention, spending). These are all practical examples of what to measure. However, you focused on what metrics to track rather than why metrics matter in the first place. The question asks about the importance or purpose of metrics: things like monitoring system health, detecting issues early, guiding decisions, and enabling capacity planning. Your answer shows good understanding of metric types but misses the broader reasoning for why we need them at all.
+
+Question 9
+------------------------------------------------------------
+Q: What types of metrics are useful for monitoring systems?
+
+Your answer:
+System is broad term.
+
+CPU & RAM load, downtime (frequency and total time), network throughput for HW system.
+
+Downtime, replication & message latency, per-tier utilization in application or service system.
+
+DAU/MAU, retention, click-through, income per user, user ratings & satisfaction for a product or business system.
+
+Sample answer:
+1) Host-level metrics (CPU, memory, disk I/O). 2) Application-level metrics (latency, error rates, request throughput). 3) Business metrics (active users, conversion rate, revenue). 4) Infrastructure metrics (cache hit rates, DB queries per second).
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified that 'system' is broad and provided relevant metrics across multiple layers: hardware (CPU, RAM, network), application/service (downtime, latency, utilization), and business/product (DAU/MAU, retention, revenue per user). You captured the core idea of monitoring at different levels. To make it even stronger, you could mention error rates, request throughput, or infrastructure components like databases and caches, but your response demonstrates solid understanding of the key monitoring dimensions.
+
+Question 10
+------------------------------------------------------------
+Q: Why is automation important in a production environment?
+
+Your answer:
+Lowers human-error rate.
+
+Makes actions more repeatable -> measurable -> predictable -> planable.
+
+Helps avoid reliance on a specific person for a task.
+
+Repeatability and related measurability allow benchmarking and progress tracking.
+
+Sample answer:
+Automation reduces human error, speeds up deployment, and ensures consistency across environments. Automated testing, deployment pipelines, and infrastructure management enable continuous delivery and faster incident recovery.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified reducing human error and the core benefit of repeatability, which leads to consistency and reliability. Your point about avoiding reliance on specific individuals is excellent and often overlooked. You also made a strong connection between repeatability, measurability, and planning. To round this out, consider mentioning speed and efficiency gains, as automation also accelerates deployments and recovery processes in production environments.
+
+Question 11
+------------------------------------------------------------
+Q: What are the most common types of automation in modern production systems?
+
+Your answer:
+Automated deployments, automated tests, monitoring and alarms.
+
+With growing rates of automation in customer support, issue analysis and aggregation and various sections of development itself.
+
+Sample answer:
+1) Continuous integration (automated builds and tests). 2) Continuous deployment (auto-publish to production). 3) Infrastructure as Code (IaC). 4) Monitoring and auto-scaling. 5) Automated rollbacks and alerting.
+
+Score: 0.75 / 1
+Feedback:
+You correctly identified three core automation types: automated deployments, automated tests, and monitoring with alarms. These are indeed fundamental to modern production systems. Your mention of automation in customer support and issue analysis shows good awareness of broader trends, though these are slightly outside the traditional DevOps automation scope. You missed a couple of key practices like Infrastructure as Code and automated rollbacks, but your answer captures the essential concepts well. Nice work overall!
+
+Question 12
+------------------------------------------------------------
+Q: List a few techniques that can help scale a system to support millions of users.
+
+Your answer:
+Horizontal scaling for more capacity - multi server setups in multiple DCs, DB sharding, etc 
+Replication and redundancy for reliability and fail-over.
+Geo-distribution, for lower latency if users are not all local
+Geo-distribution, even if users are local, to negate local disruptions and risks.
+Caching and CDNs to limit disk reads.
+
+Message queues and buffers to handle spikes.
+
+Sample answer:
+1) Keep the web tier stateless. 2) Cache data aggressively. 3) Build redundancy at every tier. 4) Use CDNs for static assets. 5) Shard or partition the database. 6) Use message queues for async workloads. 7) Split monoliths into services. 8) Automate monitoring and scaling.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You covered horizontal scaling, database sharding, replication, redundancy, geo distribution for both latency and resilience, caching, CDNs, and message queues. These are all core techniques for scaling to millions of users. You captured the main strategies well. To round it out, you could also mention keeping the web tier stateless and splitting monoliths into microservices, but your response demonstrates a solid understanding of scalability principles.
+
+Question 13
+------------------------------------------------------------
+Q: What is horizontal vs. vertical scaling?
+
+Your answer:
+Vertical - aka Tall - same server more compute/RAM/disk/bandwidth.
+
+Horizontal - aka Wide - more servers.
+
+Sample answer:
+Vertical scaling increases the power of a single machine (more CPU/RAM), while horizontal scaling adds more machines or instances. Horizontal scaling is typically preferred for distributed systems due to better fault tolerance and flexibility.
+
+Score: 1 / 1
+Feedback:
+Excellent! You nailed the core distinction between vertical and horizontal scaling. Your descriptions are clear and accurate: vertical scaling means upgrading a single server with more resources, while horizontal scaling means adding more servers to distribute the load. The tall vs wide analogy is a great way to remember it too.
+
+Question 14
+------------------------------------------------------------
+Q: How can you make message queue processing more fault-tolerant?
+
+Your answer:
+Fail-retry mechanisms.
+
+Larger queues
+
+Sample answer:
+Implement message acknowledgments, retries with exponential backoff, dead-letter queues for failed messages, and idempotent consumers to handle duplicate deliveries safely.
+
+Score: 0.4 / 1
+Feedback:
+You correctly identified retry mechanisms, which is a key part of fault tolerance. However, larger queues alone don't make processing more fault tolerant; they just hold more messages. You missed several important techniques like message acknowledgments to confirm successful processing, exponential backoff to avoid overwhelming the system during retries, dead letter queues to handle messages that repeatedly fail, and idempotent consumers to safely handle duplicate messages. Consider how you'd ensure messages aren't lost and how you'd handle messages that can't be processed successfully.
+
+Question 15
+------------------------------------------------------------
+Q: What is backpressure in message queues and how can it be handled?
+
+Your answer:
+When messages are produced faster than they are consumed, causing delays and issues for the producer.
+
+If the queue hits it's size constraints, either memory or predefined Q length, it has to start rejecting messages.
+
+Rate-limiting on the producer's side can help avoid it.
+
+Scaling queues and workers based on good estimates and gathered data/metrics also helps.
+
+When it happens:
+ - throttling producers
+ - showing an appropriate error
+ - dropping older or newer messages, if business logic fits
+ - if viable and safe - scaling consumers to increase throughput.
+
+Sample answer:
+Backpressure occurs when message producers send data faster than consumers can process it. It can be handled by throttling producers, using multiple consumers, adding buffering, or applying flow control mechanisms like rate limiting and dynamic scaling.
+
+Score: 0.95 / 1
+Feedback:
+Excellent answer! You clearly understand backpressure as the mismatch between production and consumption rates, and you covered the key consequences like queue saturation and message rejection. Your handling strategies are comprehensive and practical: rate limiting producers, scaling based on metrics, throttling, appropriate error handling, and strategic message dropping based on business needs. You also correctly emphasized scaling consumers to increase throughput. The only minor point is that you could have mentioned buffering or flow control mechanisms explicitly, but your answer demonstrates strong real world understanding of the problem and its solutions.

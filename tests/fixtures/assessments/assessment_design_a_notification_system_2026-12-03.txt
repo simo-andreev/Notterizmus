@@ -1,0 +1,282 @@
+Design a Notification System - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 3.12.2026 г., 20:05:51 ч.
+Time allocated: 90 min
+Time spent: 90 min
+Attempt: 2 of 2
+Final result: 12.05 / 15 (80.3%)
+
+Question 1
+------------------------------------------------------------
+Q: How would you design a notification system that can handle sudden spikes like breaking news?
+
+Your answer:
+Implement message prioritization to know what can be dropped or delayed and what can't.
+
+Queues to buffer spikes.
+Priority levels with dedicated priority queues an dedicated workers to make sure important and time-sensitive messages still go though in time.
+TLLs on messages and drop old ones.
+Track Queue depth for scaling.
+Rate limiting per user to handle spam, per channel to accommodate provider quotas.
+
+Sample answer:
+Use asynchronous processing with message queues (e.g., Kafka, RabbitMQ, SQS) and auto-scaling workers to absorb spikes without overloading downstream services. Implement rate limiting, priority queues for critical notifications, and potentially a fan-out service to distribute load across multiple workers.
+
+Score: 0.85 / 1
+Feedback:
+Good coverage of queues, priority levels, rate limiting and queue-depth scaling; to complete it, say explicitly that workers auto-scale on that depth, and mention fan-out for distributing load.
+
+Question 2
+------------------------------------------------------------
+Q: Why is at-least-once delivery often chosen over exactly-once for notifications?
+
+Your answer:
+Exactly once is expensive to implement and is in practice impossible in a system using external services like FCM or APNs to deliver messages to clients over the network - especially for time-sensitive notifications. Networks break down, systems lose messages, clients disconnect mid-ack, etc.
+
+At-least-once makes sure clients generally receive the necessary data, without adding all the complexity and cost of exactly-once.
+At-least-once is sufficient for most notification messages, since they are usually only informative anand messages can often be deduplicated. 
+
+Sample answer:
+Exactly-once delivery is complex, expensive, and often requires distributed transactions or sophisticated coordination protocols. At-least-once delivery is simpler to implement and more performant. Duplicate notifications are generally acceptable in notification systems and can be handled via idempotency keys or client-side deduplication.
+
+Score: 0.9 / 1
+Feedback:
+You covered cost, network failure, and sufficiency well; to be complete, name idempotency keys or client side deduplication as the concrete way duplicates get handled.
+
+Question 3
+------------------------------------------------------------
+Q: How would you prevent duplicate notifications caused by retries?
+
+Your answer:
+Record, track and check message status.
+Generate and store along with the messages, unique IDs as idempotency keys.
+When processing check that that ID has not been sent already.
+Client-side deduplication on message ID or content hash/checksum helps handle the occasional extra from at-least-once delivery approaches.
+
+Sample answer:
+Use idempotency keys (unique identifiers per notification) and implement deduplication logic at the consumer/delivery level. Store processed notification IDs in a cache (e.g., Redis) or database with TTL. Check this store before processing/sending notifications to detect and skip duplicates.
+
+Score: 0.9 / 1
+Feedback:
+You covered idempotency keys and checking before sending well; to strengthen it, say where processed IDs live, such as Redis or a database with a TTL.
+
+Question 4
+------------------------------------------------------------
+Q: What trade-offs exist between push-based and pull-based notification models?
+
+Your answer:
+Pull requires client to be active to request or poll messages.
+Push can be server initiated.
+
+Pull notifications are received when requested.
+Push notifications are (sometimes*) real-time.
+(*external services provide no guarantees, just priority levels and 'best-effort', so delay and loss must always be factored)
+
+Pull uses polling or long polling which have larger overhead.
+Push uses WebSockets which keep a constant connection.
+
+Sample answer:
+Push: Lower latency, real-time delivery, but requires persistent connections (e.g., WebSockets), higher server resource usage, and complexity in connection management. Pull: Lower server resource usage, simpler implementation, but introduces polling delays, potential message staleness, and wasted bandwidth on empty polls. Hybrid approaches (long-polling, server-sent events) offer middle ground.
+
+Score: 0.75 / 1
+Feedback:
+You covered latency, who initiates, and polling overhead well; to improve, state the cost side of push: persistent connections use more server resources and add connection management complexity.
+
+Question 5
+------------------------------------------------------------
+Q: How would you support multiple notification channels (email, SMS, push)?
+
+Your answer:
+Provide integrations with separate notification provider services (own or external - FCM, APNs, AGC, SMS, local mailer, custom Push service, etc)
+
+Make sure they are sufficiently decoupled:
+   - in terms of performance via queues and rate limiting
+   - in logic - place them behind adapters, facades, Clean Arch or another decoupling approach that provides a common interface or contract for the system to interact with
+: to allow for changes in external APIs, terms, limits; for the addition or removal of channels; traffic spikes and bursts etc
+
+Collect and store needed identifiers per channel (e-mail address, phone number, FCM token, etc).
+Provision for changes to said identifiers.
+Give users control over which channels are active.
+
+Sample answer:
+Use the strategy or adapter pattern to abstract delivery channels behind a common interface. Implement channel-specific workers/handlers that consume from the same notification queue, route messages based on user preferences and channel availability, and handle channel-specific formatting and retry logic.
+
+Score: 0.85 / 1
+Feedback:
+Your adapter-based decoupling, queues, and per-channel identifiers cover the core well; to improve, add that routing should follow user preferences with channel-specific formatting and retry or fallback logic.
+
+Question 6
+------------------------------------------------------------
+Q: What happens if a downstream push provider is unavailable?
+
+Your answer:
+Push messages stop arriving.
+
+Trip circuit brakers to avoid cascade failure.
+Retry messages with exponential back-off and a retry budget.
+Store messages with a TTL and pending status in cached queue.
+
+Sample answer:
+Queue messages in a persistent message queue, implement exponential backoff retry logic with maximum retry limits, use circuit breakers to prevent cascading failures, and optionally fall back to alternative channels based on notification priority and user preferences. Log failures for monitoring and alerting.
+
+Score: 0.85 / 1
+Feedback:
+You covered circuit breakers, backoff retries, and queued storage well; to improve, add fallback to alternative channels and logging with alerting, and use a persistent queue rather than a cache.
+
+Question 7
+------------------------------------------------------------
+Q: How do you rate-limit notifications without losing important messages?
+
+Your answer:
+Implement message prioritization to know what can be dropped or delayed and what can't.
+
+Queues to buffer spikes.
+Priority levels with dedicated priority queues an dedicated workers to make sure important and time-sensitive messages still go though in time.
+TLLs on messages and drop old ones.
+Track Queue depth for scaling.
+Rate limiting per user to handle spam, per channel to accommodate provider quotas.
+
+Sample answer:
+Implement multi-level rate limiting: per-user limits to prevent spam, per-channel limits to respect provider quotas, and global system limits. Use priority queues to ensure critical notifications are sent first. Apply throttling windows (e.g., max N notifications per user per hour) while allowing high-priority notifications to bypass or have higher quotas. Store throttled notifications for later delivery or batch them.
+
+Score: 0.8 / 1
+Feedback:
+Good coverage of priorities, queues, and per-user and per-channel limits; add that throttled notifications should be stored for later delivery or batched, and that critical ones can bypass limits.
+
+Question 8
+------------------------------------------------------------
+Q: What consistency guarantees are required for notification delivery?
+
+Your answer:
+Eventual consistency is good enough for most informative notification messages.
+Causal consistency is needed where message order is important.
+
+Sample answer:
+Eventual consistency is typically sufficient since notifications are generally informational rather than transactional. However, ordering may be important for some notification types. The system should guarantee at-least-once delivery for important notifications, but can tolerate delays and temporary inconsistencies. Critical notifications (security alerts, payment confirmations) may require stronger guarantees.
+
+Score: 0.65 / 1
+Feedback:
+You nailed eventual consistency and ordering; add that important notifications need at-least-once delivery, and critical ones like security alerts or payments may need stronger guarantees.
+
+Question 9
+------------------------------------------------------------
+Q: How would you design notification preferences at scale?
+
+Your answer:
+Store in fast, scalable KV (eg. DynamoDB or Cassandra) or mem-store (eg Redis or Memcached)
+Break preferences into tiered "chunks" with defaults on each tier.
+e.g. Global base prefs; Per-channel; Per-category; Per-subject;
+Cache defaults aggressively - since they resolve many hits and are small.
+Since they are unlikely to change often and are usually the same across the system (or at-lest over a region), they can be in CDNs or even in local caches.
+Cache user preferences and update them on write (wroth-through or write-back) to make sure the system follows their active configuration.
+
+Sample answer:
+Store preferences in a low-latency NoSQL database (e.g., DynamoDB, Cassandra) or key-value store (e.g., Redis) partitioned by user_id. Implement aggressive caching with CDN or application-level cache. Use hierarchical preferences (global defaults → category-level → notification-level). Provide async APIs for preference updates and implement write-through or write-behind caching strategies.
+
+Score: 0.9 / 1
+Feedback:
+You covered the key points well: fast KV storage, tiered defaults, aggressive caching, and write-through updates; adding partitioning by user_id would round out the scaling story.
+
+Question 10
+------------------------------------------------------------
+Q: How do you ensure notifications are sent in the correct order?
+
+Your answer:
+Partition queues over user_ID.
+Guarantee a single queue consumer thread per user_ID.
+Take special care when a message fails and retries are necessary. Timestamps, log order and built-in MQ functionalities can help.
+
+Sample answer:
+Use partitioned message queues with user_id as the partition key to ensure per-user ordering (e.g., Kafka partitions, AWS SQS FIFO queues). Single-threaded consumers per partition maintain order. For strict global ordering, use sequence numbers or timestamps, though this sacrifices scalability. Note that across different channels, strict ordering may not be guaranteed due to varying delivery latencies.
+
+Score: 0.85 / 1
+Feedback:
+You nailed partitioning by user_ID with a single consumer per partition; to improve, mention that ordering across different delivery channels (push, email, SMS) can't be strictly guaranteed due to latency differences.
+
+Question 11
+------------------------------------------------------------
+Q: How would you monitor notification failures?
+
+Your answer:
+Track success & failure signals/responses from providers.
+Look for spikes or increases in failures.
+
+Track Queue depths and messages dropped due to age.
+
+Monitor p50;p95;p99 end-to-end latencies to catch silent failures (messages TTL-ing before delivery or in transit or just arriving after their usefulness is past like an OTP arriving 5 minutes past a 90 second timer).
+
+Sample answer:
+Track metrics including: delivery success/failure rates per channel, retry counts and reasons, end-to-end latency (P50, P95, P99), queue depths, consumer lag, and provider-specific errors. Implement logging for failed notifications with context. Set up alerts for anomalies like sudden drops in success rate, increased retry rates, or SLA violations. Use distributed tracing to track notification lifecycle.
+
+Score: 0.8 / 1
+Feedback:
+You covered provider signals, spike detection, queue depth, and latency percentiles well; add alerting thresholds and logging or tracing of failed notifications with context so you can diagnose root causes.
+
+Question 12
+------------------------------------------------------------
+Q: What is the biggest scalability bottleneck in notification systems?
+
+Your answer:
+Fanout on traffic spikes.
+External system dependencies or quotas.
+Other things? Can't remember :/
+
+Sample answer:
+Fan-out to millions of users for a single event (e.g., breaking news, viral content). This creates massive write amplification and can overwhelm message queues and delivery workers. Solutions include: fan-out on write vs. fan-out on read trade-offs, batching, using pub-sub models, segmenting users, gradual rollout, and potentially aggregating notifications or using broadcast mechanisms for certain channels.
+
+Score: 0.6 / 1
+Feedback:
+You named fan-out under spikes, which is the core idea; to improve, explain why it causes write amplification and overloads queues and workers, and mention mitigations like batching or fan-out on read.
+
+Question 13
+------------------------------------------------------------
+Q: Why should notification generation be decoupled from business logic?
+
+Your answer:
+Notifications generally aren't part of critical business logic and shouldn't block or put back-pressure on the rest of the system, when notification generation is delayed or unavailable for due to traffic spikes, network partitions or component failure.
+
+Tightly coupling them can lower overall system availability & stability.
+
+Sample answer:
+To achieve fault isolation (notification failures don't affect core business operations), enable independent scaling based on different load patterns, allow flexibility in notification delivery timing and batching, simplify business logic by separating concerns, and enable easier modification of notification behavior without touching business code. This is typically achieved through event-driven architecture with message queues.
+
+Score: 0.7 / 1
+Feedback:
+You captured fault isolation and availability well; to strengthen it, add independent scaling, flexible delivery timing or batching, and easier changes without touching business code, typically via message queues.
+
+Question 14
+------------------------------------------------------------
+Q: How would you handle time-sensitive notifications?
+
+Your answer:
+Implement message prioritization to know what can be dropped or delayed and what can't.
+
+Priority levels with dedicated priority queues an dedicated workers to make sure important and time-sensitive messages still go though in time.
+TLLs on messages and drop old ones past their usability.
+Track Queue depth for auto-scaling.
+
+Sample answer:
+Use priority queues with separate high-priority lanes, implement TTL (time-to-live) to automatically expire stale messages, add timestamp-based validation to drop outdated notifications before processing, provision dedicated worker capacity for time-sensitive notifications, and implement shorter retry windows. Monitor queue age and alert on delays exceeding acceptable thresholds.
+
+Score: 0.85 / 1
+Feedback:
+Your priority queues, dedicated workers, and TTLs match the core approach; add monitoring of queue age with alerts on delays, not just depth, so lateness is caught early.
+
+Question 15
+------------------------------------------------------------
+Q: How would you test a notification system before production?
+
+Your answer:
+Stress test to validate for traffic spikes, keeping track of key latency, stability and success-rate metrics to spot issues.
+Chaos testing and simulated partitions and failures to validate coupling and resiliency.
+Perform integration tests and validate each delivery channel separately.
+If available, use captured events to replay real-word behavior in a sandbox/test env.
+Compare against previously recorded benchmarks to keep track of progress.
+
+Sample answer:
+Implement comprehensive testing strategy: load/stress testing to simulate spike scenarios and sustained high load, chaos engineering with failure injection (provider outages, network partitions, worker failures), replay production traffic patterns using captured events, integration testing with actual providers in sandbox mode, verify idempotency and deduplication logic, test rate limiting and backpressure mechanisms, validate monitoring and alerting, and conduct gradual rollout with canary deployments.
+
+Score: 0.8 / 1
+Feedback:
+Good coverage of load, chaos, integration and replay testing; add idempotency and deduplication checks plus a canary rollout to catch duplicate or missed notifications in production.

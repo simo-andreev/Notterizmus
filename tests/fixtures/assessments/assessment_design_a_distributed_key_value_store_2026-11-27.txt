@@ -1,0 +1,242 @@
+Design a Distributed Key-Value Store - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 27.11.2026 г., 18:17:06 ч.
+Time allocated: 90 min
+Time spent: 60 min
+Attempt: 1 of 1
+Final result: 11.70 / 15 (78.0%)
+
+Question 1
+------------------------------------------------------------
+Q: What is a key-value store and when is it typically used?
+
+Your answer:
+KV Stores are non-relational databases that store data identified by a unique key.
+
+They can store large or non-uniform data and usually don't have a defined schema.
+They perform fast writes and fast reads by key giving low DB latency.
+They scale well and the lack of relations, mapping tables, extra indices, data column limitations, etc make them better than RDBMS for large data sets.
+
+They don't work well if data needs to be handled via relations, don't support joins and often can't be queried by value or for ranges.
+
+Use them when data isn't relational in nature, isn't uniform, or low latency is very important.
+
+Sample answer:
+A key-value store is a type of NoSQL database that stores data as unique key and value pairs. It’s typically used for use cases that require fast lookups, such as caching, user sessions, feature flags, metadata storage, and configuration management.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You clearly explained what a key value store is and went beyond the basics by discussing their strengths like fast reads/writes, scalability, and flexibility with non uniform data. You also thoughtfully covered their limitations such as lack of joins and difficulty querying by value, which shows a solid understanding of when they are and aren't appropriate. Your use cases align well with the core idea of using them for non relational, high performance scenarios.
+
+Question 2
+------------------------------------------------------------
+Q: What are some popular examples of key-value stores?
+
+Your answer:
+Cassandra, Amazon DynamoDB, Redis
+
+Sample answer:
+Common examples include Redis, Amazon DynamoDB, Memcached, Riak, and LevelDB. Each offers trade-offs between performance, durability, and distribution.
+
+Score: 0.9 / 1
+Feedback:
+Great job! You correctly identified Redis and Amazon DynamoDB, which are indeed popular key value stores. Cassandra is actually more commonly classified as a wide column store rather than a pure key value store, but it does support key value operations, so your answer shows good understanding of the NoSQL database landscape overall.
+
+Question 3
+------------------------------------------------------------
+Q: What are the core design goals of a distributed key-value store?
+
+Your answer:
+Fast, low latency scalable storage of non-relational data.
+
+Sample answer:
+The primary goals include high availability, scalability, fault tolerance, low latency, and data consistency. Achieving these requires careful replication, partitioning, and coordination mechanisms.
+
+Score: 0.7 / 1
+Feedback:
+You captured the essential ideas of speed, low latency, and scalability, which are core goals. You also correctly identified the non-relational nature of key-value stores. However, you missed other important design goals like high availability, fault tolerance, and data consistency, which are critical in distributed systems. Consider these aspects next time for a more complete answer.
+
+Question 4
+------------------------------------------------------------
+Q: How does a key-value store achieve fast lookups?
+
+Your answer:
+Hash table for the keys; Bloom Filters can help with fast, small probabilistic YES, definitive NO membership checks.
+
+Sample answer:
+It typically uses an in-memory hash table or a log-structured storage engine. Keys are hashed to determine the memory or disk location where the corresponding value is stored, allowing O(1) average-time lookups.
+
+Score: 0.75 / 1
+Feedback:
+You correctly identified hash tables as the core mechanism for fast lookups, which is the main point. Mentioning Bloom filters shows good knowledge of optimization techniques used in some key value stores to avoid unnecessary disk lookups. However, the question focuses on the fundamental lookup mechanism rather than auxiliary optimizations. You could have mentioned that hashing provides O(1) average time complexity or noted the role of in memory structures and log structured storage for completeness.
+
+Question 5
+------------------------------------------------------------
+Q: What is data partitioning (sharding) and why is it important?
+
+Your answer:
+Splitting data among servers by a predetermined key. Allows for horizontal scalability, better availability, handling celebrity and/or hot data better.
+
+Sample answer:
+Data partitioning divides the dataset across multiple nodes to balance load and scale horizontally. It allows the system to handle more data and requests by distributing keys across nodes based on consistent hashing or range-based partitioning.
+
+Score: 0.85 / 1
+Feedback:
+Great job! You correctly identified that sharding splits data among servers using a key and highlighted the crucial benefit of horizontal scalability. You also made excellent points about availability and handling hot data or celebrity problems, which are important real world considerations. Your answer captures the core concept well. To make it even stronger, you could briefly mention how the data gets distributed (like consistent hashing or range based methods), but overall this is a solid understanding of sharding.
+
+Question 6
+------------------------------------------------------------
+Q: What are common strategies for partitioning data in key-value stores?
+
+Your answer:
+Like in non-KVStores.
+
+Partition along a key (could be composite), that is always present, will split the data reasonably evenly and reliably.  
+
+For the servers themselves - consistent Hashing with a hash ring, virtual servers for lower resharding costs and to allow allocating more keys to servers with a larger capacity.
+
+Sample answer:
+Common strategies include range partitioning (based on key ranges) and consistent hashing (mapping keys to nodes using a hash ring). Consistent hashing minimizes data movement when nodes are added or removed.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You correctly identified key based partitioning as a fundamental strategy and provided great detail on consistent hashing including the hash ring concept. Your mention of virtual nodes (virtual servers) to reduce resharding costs and enable capacity aware distribution shows deep understanding of practical implementation considerations. You covered both the logical partitioning strategy and the physical node assignment mechanism thoroughly.
+
+Question 7
+------------------------------------------------------------
+Q: How does replication improve availability in key-value stores?
+
+Your answer:
+Same data is available on multiple servers. if one goes down, another can take up it's load.
+
+Sample answer:
+Replication maintains copies of data across multiple nodes so that if one node fails, another can serve the same data. Replication strategies include leader-follower replication and quorum-based replication for consistency control.
+
+Score: 0.75 / 1
+Feedback:
+You captured the core idea well: replication keeps the same data on multiple servers so if one fails, others can handle requests. This is the fundamental way replication improves availability. To make your answer even stronger, you could mention specific replication strategies like leader follower or quorum based approaches that help manage consistency while maintaining availability.
+
+Question 8
+------------------------------------------------------------
+Q: What trade-offs exist between consistency, availability, and partition tolerance in key-value stores?
+
+Your answer:
+The general CAP theorem balance - Consistency, Availability, Partition tolerance: pick 2, but always take P. 
+
+Low Partition tolerance means that due to the unreliable nature of the Internet, service is unavoidably unavailable periodically and effectively cuts Availability. P is essentially non-negotiable in a large system.
+
+CP: Strong Consistency can delay writes and reads until quorum achieved, which can lower availability. 
+AP: High Availability has to accept occasional inconsistency and use eventual consistency.
+
+Sample answer:
+According to the CAP theorem, a distributed system can only guarantee two of the three properties: Consistency, Availability, and Partition tolerance. For example, DynamoDB favors Availability and Partition tolerance, while etcd favors Consistency and Partition tolerance.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You correctly explained the CAP theorem and made the crucial insight that partition tolerance is essentially mandatory in distributed systems. Your explanation of why P is non negotiable (unreliable networks) is spot on. You also accurately described the CP tradeoff (strong consistency requiring quorum can reduce availability) and the AP tradeoff (high availability necessitating eventual consistency). This shows a solid understanding of the practical implications of CAP in real world key value stores.
+
+Question 9
+------------------------------------------------------------
+Q: How does write-ahead logging (WAL) or append-only files ensure durability?
+
+Your answer:
+Data is written to non-volatile storage of immutable records, before pushing to memory & the write is acknowledged.
+That guarantees data is stored before being ACKd and will be restored on redeploy, distributed during replication, etc.
+
+
+
+Sample answer:
+Before applying changes to memory, the system appends operations to a durable log on disk. This ensures that after a crash or restart, data can be recovered by replaying the log, maintaining durability guarantees.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You correctly identified the key mechanisms: writing to non-volatile storage before acknowledging, the immutable nature of the records, and the guarantee that data persists across restarts and replication. You captured all the essential aspects of how WAL ensures durability.
+
+Question 10
+------------------------------------------------------------
+Q: How are write conflicts handled in distributed key-value stores?
+
+Your answer:
+Using vector clocks or version clocks that hold counters for multiple servers, are shared on sync and tick own counter on write.
+
+Sample answer:
+Write conflicts in distributed key-value stores are handled by first detecting concurrent updates and then resolving them using a chosen strategy. Systems may use mechanisms like timestamps or last-write-wins (LWW) for automatic resolution, or vector clocks to track causality and identify concurrent writes. When concurrency is detected, multiple versions can be preserved and the conflict is resolved through client-side or application-specific reconciliation, sometimes supported by background processes such as anti-entropy or merge jobs.
+
+Score: 0.7 / 1
+Feedback:
+You correctly identified vector clocks as a key mechanism for handling write conflicts and understood that they use counters per server that increment on writes and are shared during synchronization. However, your answer focuses mainly on the detection mechanism rather than the full picture of how conflicts are actually resolved once detected. The complete process includes not just identifying concurrent writes with vector clocks, but also the resolution strategies like reconciliation, merging versions, or using policies like last write wins. You captured an important technical detail but missed the broader conflict resolution workflow.
+
+Question 11
+------------------------------------------------------------
+Q: What are the differences between in-memory and disk-based key-value stores?
+
+Your answer:
+Disk-based stores keep data primarily in non-volatile, but slower disks - HDDs; SSDs.
+In-memory stores keep their data primarily in low-latency but volatile and more expensive RAM.
+
+Disk based stores still keep some data in RAM like caches, buffers, metadata.
+
+
+Sample answer:
+In-memory stores like Redis and Memcached provide low latency but limited capacity and durability. Disk-based stores like LevelDB and RocksDB persist data on disk, trading speed for durability and larger storage capacity.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You correctly identified the core tradeoffs: disk stores use slower, non-volatile storage (HDDs/SSDs) while in-memory stores use faster, volatile RAM. Your point about disk stores still using RAM for caches and metadata shows a deeper understanding of real-world implementations. You captured all the key differences including latency, volatility, and cost.
+
+Question 12
+------------------------------------------------------------
+Q: What are some common caching strategies used in key-value stores?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Common strategies include LRU (Least Recently Used), LFU (Least Frequently Used), and TTL-based eviction, which help control memory usage by removing older or less frequently accessed data.
+
+Score: 0 / 1
+
+Question 13
+------------------------------------------------------------
+Q: How do key-value stores ensure fault tolerance?
+
+Your answer:
+Replication, sharding and fail-over strategies.
+
+Sample answer:
+They replicate data across multiple nodes, detect failures via heartbeats, and use automatic failover mechanisms to redirect traffic to healthy replicas. Systems like DynamoDB and Cassandra also use quorum reads/writes for fault-tolerant consistency.
+
+Score: 0.7 / 1
+Feedback:
+You captured the core mechanisms well! Replication and failover are indeed central to fault tolerance in key value stores. Sharding is more about scalability and distribution rather than fault tolerance itself, though it does play a supporting role. You could strengthen your answer by mentioning how failures are detected (like heartbeats or health checks) and how consistency is maintained during failures (such as quorum based approaches). Overall, solid understanding of the main concepts.
+
+Question 14
+------------------------------------------------------------
+Q: How can you support transactions or atomic operations in a key-value store?
+
+Your answer:
+Atomic commands depending on system.
+
+T
+
+Sample answer:
+Some systems like Redis provide atomic commands and multi-key transactions using optimistic locking or WATCH/MULTI/EXEC blocks. Distributed systems may use consensus algorithms like Paxos or Raft for stronger guarantees.
+
+Score: 0.5 / 1
+Feedback:
+You correctly identified that atomic commands depend on the system, which shows you understand the basic concept. However, your answer is quite brief and missing important details. You could have mentioned specific mechanisms like optimistic locking, WATCH/MULTI/EXEC blocks in Redis, or consensus algorithms like Paxos or Raft for distributed systems. Try to elaborate more on how these atomic operations are actually implemented to demonstrate deeper understanding.
+
+Question 15
+------------------------------------------------------------
+Q: What monitoring and metrics are important for operating a large-scale key-value store?
+
+Your answer:
+Per-host load and load distribution inequality, overall read vs write ratios, alerts failures and overall health, read/write latency, replication lag
+
+Sample answer:
+Key metrics include request latency, throughput (ops/sec), cache hit/miss ratio, replication lag, disk I/O, memory utilization, and node availability. Monitoring these helps detect hotspots and prevent bottlenecks.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You covered the essential metrics like per host load, load distribution, read/write latency, replication lag, and system health monitoring. These are all critical for operating at scale. You also mentioned the important read vs write ratio which helps with capacity planning. To make it even stronger, you could have included cache hit/miss rates and memory utilization, as these directly impact performance and cost efficiency in key value stores.

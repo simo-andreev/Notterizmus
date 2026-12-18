@@ -1,0 +1,507 @@
+System Design Basics Part 1 - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 28.09.2026 г., 18:29:03 ч.
+Time allocated: 90 min
+Time spent: 60 min
+Attempt: 1 of 1
+Final result: 23.15 / 32 (72.3%)
+
+Question 1
+------------------------------------------------------------
+Q: What HTTP stands for and how does it work?
+
+Your answer:
+Hyper Text Transfer Protocol
+
+A family of data transfer protocols, fundamental to the functioning of the Internet.
+
+The protocols may use a number of other underlying technologies, depending on version - e.g. transfer protocols like UDP or TLC, the TLS security layer in HTTPS.
+
+The messages' content is generally split into a header, carrying metadata and a body.
+
+HTTP defines 
+
+Sample answer:
+HTTP stands for Hypertext Transfer Protocol, a fundamental communication protocol for transmitting data across the internet. It enables web browsers and servers to exchange information by sending requests and receiving responses. HTTP defines how messages are formatted and transmitted between web browsers and web servers.
+
+Score: 0.85 / 1
+Feedback:
+Great job! You correctly identified what HTTP stands for and demonstrated solid understanding of how it works. You mentioned key concepts like it being a data transfer protocol fundamental to the Internet, the use of underlying technologies (though note it's TCP, not TLC), the security layer in HTTPS, and the structure of messages with headers and body. Your answer shows good technical depth. To make it even stronger, you could have briefly mentioned the request/response model between clients and servers, which is central to how HTTP operates.
+
+Question 2
+------------------------------------------------------------
+Q: What DNS means and how does it work?
+
+Your answer:
+Domain Name System.
+
+The service that translates an URL into an address. Generally in terms of public web page URLs into the IP that hosts the content, but can be local to a closed network.
+
+Data is mapped by means of submission of A, AAA, mx and other record types, which state "so-and-so domain should point to this concrete IP".
+
+DNS servers are provided by external services but can also be self-hosted.
+
+Sample answer:
+DNS stands for Domain Name System, which translates human-readable domain names (like www.example.com) into IP addresses that computers use to identify each other. It acts like the internet's phonebook, allowing users to access websites using memorable names instead of numerical IP addresses. The DNS system uses a distributed network of servers to quickly resolve domain names to their corresponding IP addresses.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified DNS as Domain Name System and explained its core function of translating URLs to IP addresses. You also showed good understanding by mentioning it can work in closed networks, not just publicly. Your explanation of record types (A, AAAA, MX) demonstrates deeper technical knowledge. The only minor point is that you could have mentioned the hierarchical or distributed nature of how DNS servers work together to resolve queries, but overall this is a strong response that captures the essential concepts well.
+
+Question 3
+------------------------------------------------------------
+Q: What is IP and how does it work?
+
+Your answer:
+Internet Protocol.
+
+A protocol for networked communication. I don't remember the workings of it.
+
+Sample answer:
+IP stands for Internet Protocol, which is responsible for addressing and routing data packets across networks to ensure they reach the correct destination. It assigns unique numerical addresses to every device connected to a network, enabling precise data transmission between different computers and network devices. IP works by breaking data into smaller packets, adding addressing information, and routing these packets through various network nodes to reach their final destination.
+
+Score: 0.5 / 1
+Feedback:
+You correctly identified that IP stands for Internet Protocol and that it's used for networked communication. That's a solid foundation! However, the question also asked how it works. Key points you could have mentioned include: IP assigns unique addresses to devices, breaks data into packets, and routes those packets across networks to reach their destination. Try to recall these functional aspects next time.
+
+Question 4
+------------------------------------------------------------
+Q: What is a private IP?
+
+Your answer:
+Presuming in reference to a private IP address - a networked device address that is not publicly accessible, i.e. it does not respond to external requests on any port. Certain IP ranges are predfined for use in non-public use, e.g. 192
+
+Sample answer:
+A private IP is an IP address reachable only between servers in the same network; however, it is unreachable over the internet.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified that a private IP address is not publicly accessible and mentioned the predefined IP ranges reserved for private use. You captured the core concept well. The main idea is spot on: private IPs are used within local networks and cannot be reached directly from the internet. Nice work understanding the distinction between private and public addressing.
+
+Question 5
+------------------------------------------------------------
+Q: What JSON stands for and what it is used for?
+
+Your answer:
+Java-Script Object Notation.
+
+Data format that structures data into arrays and objects with implicitly typed key-value pairs, shaped after JS objects & arrays.
+
+Data, when in plain text, is human readable but generally much more concise than some older alternatives, like XML-based SOAP.
+
+
+Sample answer:
+JSON means JavaScript Object Notation. It is commonly used API response format to transfer data due to its simplicity.
+
+Score: 0.95 / 1
+Feedback:
+Excellent answer! You correctly identified that JSON stands for JavaScript Object Notation and explained its structure very well, mentioning arrays, objects, and key value pairs. You also made a great point about its human readability and how it compares favorably to older formats like XML and SOAP. Your understanding of JSON as a data format is thorough and accurate. The only minor thing is that while you focused on structure and readability, you could have briefly mentioned its common use in APIs, but overall this is a very strong response.
+
+Question 6
+------------------------------------------------------------
+Q: Give me a few examples of client-side language and briefly explain what they are used for.
+
+Your answer:
+In the context of web-dev: the JS/HTML/CSS trifecta, where:
+- JS is used for data handling & server communication, more complex UI interactions.
+- HTML, either written or generated by a framework, defines the overall UI - element type, size, position
+- CSS acts as a styling adjunct onto HTML
+
+In a mobile or desktop (i.e. non-browser) context, the client might run a wide variety of languages like Kotlin, Swift and C# for the bulk of operations - server communication, data handling, UI rendering. Often paired with client-side SQL.
+
+Sample answer:
+Client-side languages are programming languages that run directly in the user's web browser. JavaScript is the primary client-side language, used for creating interactive web page elements, form validation, and dynamic content updates. HTML and CSS, while not full programming languages, are also crucial client-side technologies for structuring and styling web content.
+
+Score: 0.85 / 1
+Feedback:
+You demonstrated strong understanding of client side languages across different contexts. Your explanation of the JS/HTML/CSS trio is solid, capturing their core roles well. You went beyond the basic question by distinguishing web from mobile/desktop environments and mentioning Kotlin, Swift, and C#, which shows broader knowledge. Minor note: JS does more than just data handling and server communication (it also handles DOM manipulation, animations, etc.), and HTML primarily defines structure and content rather than positioning (CSS handles most positioning). Your mention of client side SQL is a nice touch. Overall, excellent grasp of the concept.
+
+Question 7
+------------------------------------------------------------
+Q: Give me a few examples of server-side language and briefly explain what they are used for.
+
+Your answer:
+Kotlin (or Java or Scala or any other JVM language) generally via Spring, KTor or similiar - API definition & networking, data processing.
+
+JS or TypeScript via node.js for the same.
+
+SQL (dialect depending on platform chosen) for data storage management.
+
+Sample answer:
+Server-side languages process data and logic on web servers before sending results to the client. Popular server-side languages include Python (used for web frameworks like Django), PHP (commonly used in WordPress), JavaScript (with Node.js), etc. These languages handle database interactions, user authentication, server logic, and generate dynamic web content.
+
+Score: 0.75 / 1
+Feedback:
+You provided solid examples of server-side languages and their uses. Kotlin/Java/Scala with frameworks like Spring and Ktor are indeed used for APIs and data processing, and Node.js with JavaScript/TypeScript is a great example for server-side development. Including SQL shows understanding of the database layer in server-side work. However, the answer could be slightly more complete by mentioning a couple of the more traditional examples like Python or PHP, and explaining a bit more about what 'server-side' means in terms of where the code runs. Overall, you clearly understand the concept and gave relevant, accurate examples.
+
+Question 8
+------------------------------------------------------------
+Q: What TTL stands for?
+
+Your answer:
+Time To Live - the period in seconds that a data object is to be kept in cache.
+
+Sample answer:
+TTL stands for Time-to-Live, a value in network protocols that limits the lifespan of data packets or cached information. In networking and DNS, TTL specifies how long a piece of data can be cached before it must be refreshed from the original source. It helps prevent outdated information from circulating indefinitely and manages network resource efficiency.
+
+Score: 1 / 1
+Feedback:
+Excellent! You correctly identified that TTL stands for Time To Live and accurately described its function as a time period in seconds for caching data objects. Your answer captures the essential concept perfectly.
+
+Question 9
+------------------------------------------------------------
+Q: What is vertical vs horizontal scaling?
+
+Your answer:
+Vertical scaling adds more processing/RAM/disk to the current server stack, increasing their max throughput without serious changes to infrastructure.
+
+Horizontal scaling increases the number of servers, increasing the total max throughput in a more flexible manner but may requires extra complexities.
+
+Sample answer:
+Vertical scaling means the process of adding more power (CPU, RAM, etc) to your servers, also known as scaling up. Horizontal scalling allows you to scale by adding more server into your pool of resources.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You clearly understand both concepts. You correctly identified that vertical scaling adds resources to existing servers (CPU/RAM/disk) and noted it requires minimal infrastructure changes. Your explanation of horizontal scaling adding more servers for flexible throughput is spot on, and you even mentioned the tradeoff of added complexity. Well done!
+
+Question 10
+------------------------------------------------------------
+Q: When the traffic is low and you need to scale would you choose evrtical or horizontal scaling?
+
+Your answer:
+Generally horizontal. Possibly vertical. Depends on specifics.
+
+Sample answer:
+When the traffic is low, vertical scaling is the best option because of its simplicity.
+
+Score: 0.3 / 1
+Feedback:
+Your answer shows awareness that context matters, which is good. However, for low traffic scenarios, vertical scaling is typically preferred because it's simpler and more cost effective. You can just upgrade your single server's resources without dealing with the complexity of distributed systems. Horizontal scaling becomes more valuable when traffic grows significantly and you need redundancy or when vertical limits are reached.
+
+Question 11
+------------------------------------------------------------
+Q: What are the main limitations of vertical scaling?
+
+Your answer:
+Limited scope. Only so much extra CPU can be bought for a single server.
+
+Limited flexibility. Scaling down might not be feasible.
+
+Sample answer:
+Vertical scaling has inherent limitations, as there's a physical cap on how much CPU and memory can be added to a single server. It also lacks built-in failover and redundancy—if the server fails, the entire application can go down. Additionally, vertically scaling is costly, as high-performance hardware comes at a significantly higher price.
+
+Score: 0.75 / 1
+Feedback:
+You correctly identified the core limitation: there's a physical cap on how much you can upgrade a single server. You also made a good point about scaling down being difficult. However, you missed two other important drawbacks: the lack of redundancy (if that one server fails, everything goes down) and the high cost of premium hardware. Overall, solid understanding of the main constraint.
+
+Question 12
+------------------------------------------------------------
+Q: When the traffic is high and you need to scale would you choose vertical or horizontal scaling?
+
+Your answer:
+Generally horizontal. Depends on specifics.
+
+Sample answer:
+Horizontal scalling is better suited for large scale applications due to the limitations of vertical scaling.
+
+Score: 0.8 / 1
+Feedback:
+Good answer! You correctly identified horizontal scaling as the general choice for high traffic situations, and you showed awareness that context matters by noting it depends on specifics. For a complete answer, you could mention why horizontal is preferred: it avoids the hardware limits of vertical scaling and provides better fault tolerance and flexibility for handling large scale traffic.
+
+Question 13
+------------------------------------------------------------
+Q: What is database sharding?
+
+Your answer:
+Spiting a single DB into chunks, each of which holds the same schema, but data is partitioned based on a predetermined Hash/Partitioning key.
+
+Done to allow scaling or to handle particularly large (or expected to be large) data sets.
+
+Sample answer:
+Sharding separates large databases into smaller, more easily managed parts called shards. Each shard shares the same schema, though the actual data on each shard is unique to the shard.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You correctly explained that sharding splits a database into chunks with the same schema but partitioned data. You also went beyond the basic definition by mentioning the partitioning key mechanism and the key benefit of enabling horizontal scaling for large datasets. Well done!
+
+Question 14
+------------------------------------------------------------
+Q: When you make a call to a sharded database how is the shard that holds the requested data found?
+
+Your answer:
+Based on the Hash/Partitioning key
+
+Sample answer:
+In a sharded database, the shard containing specific data is typically located using a shard key or hash function. The shard key is used to determine which shard a particular piece of data belongs to, often by applying a hash function to the key that maps to a specific database shard. This mapping can be managed through consistent hashing algorithms or lookup tables that route queries to the appropriate shard based on the data's characteristics.
+
+Score: 0.9 / 1
+Feedback:
+Great job! You correctly identified that the shard is found using the hash or partitioning key. This is the core mechanism for shard location. To make your answer even stronger, you could mention that this key is used to determine which shard holds the data, often through a hash function or routing logic, but you clearly understand the fundamental concept.
+
+Question 15
+------------------------------------------------------------
+Q: What is the most important factor to consider when implementing a sharding strategy? Explain in details how it works.
+
+Your answer:
+How the Partitioning key is defined. Overly granular partitioning requires excessive shard count. Too coarse of a split will require resharding.
+
+A column or set of columns is defined as the key. A function translates the data from said column/s into the index of the shard that will hold/holds the data.
+
+Sample answer:
+The most important factor to consider when implementing a sharding strategy is the choice of the sharding key. Sharding key (known as a partition key) consists of one or more columns that determine how data is distributed. A sharding key allows you to retrieve and modify data efficiently by routing database queries to the correct database. When choosing a sharding key, one of the most important criteria is to choose a key that can evenly distributed data.
+
+Score: 0.75 / 1
+Feedback:
+You correctly identified that the partitioning key is the most important factor and explained how it works as a function that maps column values to shard indices. You also showed good understanding of practical considerations like avoiding too many or too few shards. However, you could have mentioned that even data distribution is a key criterion when selecting the sharding key, as uneven distribution can lead to hotspots and performance issues. Overall, solid grasp of the core concept.
+
+Question 16
+------------------------------------------------------------
+Q: Explain more about resharding data - when it is needed, why is it challenging and what technique can be used to solve it.
+
+Your answer:
+No answer provided
+
+Sample answer:
+Resharding data is needed when 1) a single shard could no longer hold more data due to rapid growth. 2) Certain shards might experience shard exhaustion faster than others due to uneven data distribution. When shard exhaustion happens, it requires updating the sharding function and moving data around. Consistent hashing is a commonly used technique to solve this problem.
+
+Score: 0 / 1
+
+Question 17
+------------------------------------------------------------
+Q: Explain what celebrity problem is in the context of sharding and how it can be solved.
+
+Your answer:
+When certain sections of the data is much more often polled or written than the other.
+
+The sharding strategy can be adjusted to give the special records their own shards.
+
+Sample answer:
+Celebrity problem is also called a hotspot key problem. Excessive access to a specific shard could cause server overload. Imagine data for Katy Perry, Justin Bieber, and Lady Gaga all end up on the same shard. For social applications, that shard will be overwhelmed with read operations. To solve this problem, we may need to allocate a shard for each celebrity. Each shard might even require further partition.
+
+Score: 0.85 / 1
+Feedback:
+Great job! You correctly identified that the celebrity problem involves uneven access patterns where certain data gets disproportionately more requests than others. You also captured the key solution of adjusting the sharding strategy to isolate these hot records. To make your answer even stronger, you could mention that this typically causes server overload on specific shards and that the problem is particularly common in social applications where popular users generate massive read traffic.
+
+Question 18
+------------------------------------------------------------
+Q: Once a database has been sharded across multiple servers, it is hard to perform join operations across database shards. Explain how this can be solved.
+
+Your answer:
+Denormalisation 
+
+Sample answer:
+A common workaround is to de- normalize the database so that queries can be performed in a single table.
+
+Score: 0.7 / 1
+Feedback:
+You've identified the right solution! Denormalization is indeed a key approach to handling joins in sharded databases. To make your answer stronger, you could briefly explain what this means in practice: storing redundant or pre joined data within each shard so queries don't need to reach across multiple servers. This eliminates the need for cross shard joins at the cost of some data duplication.
+
+Question 19
+------------------------------------------------------------
+Q: What is a load balancer?
+
+Your answer:
+A component that directs traffic, based on server load, health, location. Helps even-out use of multiple servers. 
+
+Sample answer:
+A load balancer evenly distributes incoming traffic among web servers that are defined in a load-balanced set.
+
+Score: 1 / 1
+Feedback:
+Excellent! You captured the essential concept perfectly. A load balancer does indeed distribute traffic based on factors like server load, health, and location to balance the workload across multiple servers. Your understanding of its purpose to even out server usage is spot on.
+
+Question 20
+------------------------------------------------------------
+Q: How does a load balancer communicate with the web servers?
+
+Your answer:
+No answer provided
+
+Sample answer:
+The load balancer communicates with the web servers via private IP addresses within the internal network. This communication allows it to monitor server health, route incoming traffic, and distribute requests across multiple servers efficiently. Private IPs ensure secure, direct communication between the load balancer and backend web servers.
+
+Score: 0 / 1
+
+Question 21
+------------------------------------------------------------
+Q: What problems a load balancer solves in a system?
+
+Your answer:
+Distributing load efficiently over multiple servers.
+
+Sample answer:
+Load balancers address critical system challenges by distributing incoming network traffic across multiple servers to prevent any single server from becoming a bottleneck. They provide high availability by automatically redirecting traffic from failed servers, improve system scalability by allowing easy addition of new servers, and enhance performance by intelligently distributing workloads. Additionally, load balancers offer enhanced security by acting as a shield against potential DDoS attacks and providing SSL termination.
+
+Score: 0.7 / 1
+Feedback:
+You correctly identified the core function of a load balancer: distributing traffic across multiple servers. This is the fundamental problem it solves. To make your answer more complete, you could also mention how this distribution helps with availability (keeping the system running if a server fails) and scalability (handling more users by adding servers). Overall, you captured the main idea well.
+
+Question 22
+------------------------------------------------------------
+Q: What are relational database?
+
+Your answer:
+Databases where data records in different tables or structures can be linked to each-other based on the value of a particular primary/foreign key. 
+
+Usually table-&-row based. Data is uniformly structured, defined by a schema.
+
+Sample answer:
+Relational databases are also called a relational database management system (RDBMS) or SQL database. The most popular ones are MySQL, Oracle database, PostgreSQL, etc. Relational databases represent and store data in tables and rows. You can perform join operations using SQL across different database tables.
+
+Score: 0.85 / 1
+Feedback:
+Great answer! You correctly identified the core concept of relational databases: linking data across tables using primary and foreign keys. You also mentioned the table and row structure and the importance of schemas for uniform data structure. Your explanation captures the essence of what makes a database relational. To make it even stronger, you could mention SQL as the query language or give examples like MySQL or PostgreSQL, but your answer demonstrates solid understanding of the fundamental principles.
+
+Question 23
+------------------------------------------------------------
+Q: What are non-relational database?
+
+Your answer:
+DBs that do not link data. Data might be stored in various formats.
+
+Sample answer:
+Non-Relational databases are also called NoSQL databases. Popular ones are CouchDB, Neo4j, Cassandra, HBase, Amazon DynamoDB, etc. These databases are grouped into four categories: key-value stores, graph stores, column stores, and document stores. Join operations are generally not supported in non-relational databases.
+
+Score: 0.7 / 1
+Feedback:
+You captured the core idea that non-relational databases don't use traditional linking (like joins in SQL). Your point about various storage formats is also on track. To strengthen your answer, you could mention that they're also called NoSQL databases and note the main types like key-value, document, column, or graph stores.
+
+Question 24
+------------------------------------------------------------
+Q: When non-relational databases might be the right choice. Give me 4 scenarios.
+
+Your answer:
+Data relations are not needed.
+
+Data records are particularly large.
+
+Data is not uniform.
+
+Ultra-low latency is necessary.
+
+Sample answer:
+1) When the application requires super low-latency. 2) Your data are unstructured, or you do not have any relational data. 3) You only need to serialize and deserialize data (JSON, XML, YAML, etc.). 4) You need to store a massive amount of data.
+
+Score: 0.95 / 1
+Feedback:
+Excellent work! You captured all four key scenarios accurately. Your points about not needing data relations, handling non-uniform (unstructured) data, and requiring ultra-low latency are spot on. You also correctly identified that non-relational databases excel with massive amounts of data (particularly large records). Your answer demonstrates a solid understanding of when to choose non-relational databases over relational ones.
+
+Question 25
+------------------------------------------------------------
+Q: What is a common technique to enable database failover support and redundancy?
+
+Your answer:
+Master-slave stacks, where the DB is replicated across multiple instances.
+
+Sample answer:
+Database replication is a common technique.
+
+Score: 0.9 / 1
+Feedback:
+Great answer! You correctly identified master slave replication as a key database redundancy technique. This approach does provide failover support by maintaining copies of data across multiple instances. Your understanding of the core concept is solid.
+
+Question 26
+------------------------------------------------------------
+Q: What is a database replication? Explain its components.
+
+Your answer:
+The data is copied from a master DB onto a slave/copy instance, replacing any content in the copy.
+
+Sample answer:
+Database replication can be used in many database management systems, usually with a master/slave relationship between the original (master) and the copies (slaves). A master database generally only supports write operations. A slave database gets copies of the data from the master database and only supports read operations. All the data-modifying commands like insert, delete, or update must be sent to the master database. Most applications require a much higher ratio of reads to writes; thus, the number of slave databases in a system is usually larger than the number of master databases.
+
+Score: 0.5 / 1
+Feedback:
+You correctly identified that data is copied from a master to a slave database, which captures a core aspect of replication. However, your answer is incomplete. You missed explaining that the master handles write operations (insert, update, delete) while slaves handle read operations, and that systems typically have multiple slaves to support higher read demands. Also, replication is ongoing synchronization, not just a one time replacement of content.
+
+Question 27
+------------------------------------------------------------
+Q: List 3 advantages of database replication.
+
+Your answer:
+No answer provided
+
+Sample answer:
+1) Better performance: In the master-slave model, all writes and updates happen in master nodes; whereas, read operations are distributed across slave nodes. This model improves performance because it allows more queries to be processed in parallel. 2) Reliability: If one of your database servers is destroyed by a natural disaster, such as a typhoon or an earthquake, data is still preserved. You do not need to worry about data loss because data is replicated across multiple locations. 3) High availability: By replicating data across different locations, the website remains in operation even if a database is offline as you can access the data stored in another database server.
+
+Score: 0 / 1
+
+Question 28
+------------------------------------------------------------
+Q: What happens if we only have one slave databases and it goes offline?
+
+Your answer:
+If fail-over is provisioned - a master DB takes over until a new healthy instance is back up. If multi-master setup, it might become a slave-only. Otherwise it would handle both roles.
+
+If no failover - reads start failing.
+
+
+Sample answer:
+If only one slave database is available and it goes, read operations will be directed to the master databse temporarily. As soon as the issue is found, a new slave database will replace the old one.
+
+Score: 0.75 / 1
+Feedback:
+You correctly identified the key scenarios: with failover, the master can handle reads temporarily until a replacement is ready, and without failover, reads would fail. Your mention of multi master setups shows good awareness of alternative architectures. The core concept is solid, though the expected answer emphasizes automatic redirection to the master and provisioning a new slave. Well done overall.
+
+Question 29
+------------------------------------------------------------
+Q: What happens if we have multiple slave databases and one of the slave databases goes offline?
+
+Your answer:
+Others take-up increased load until new healthy instance is back up.
+
+Sample answer:
+In case multiple slave databases are available, read operations are redirected to other healthy slave databases, A new database server will replace the old one later.
+
+Score: 0.85 / 1
+Feedback:
+Great job! You correctly identified that the other slave databases will handle the increased load when one goes offline. This captures the key concept of failover and load redistribution. The reference answer also mentions that read operations are redirected to healthy slaves and that a new server will eventually replace the failed one, but your core understanding of the immediate response (load redistribution) is solid and demonstrates you grasp the fault tolerance mechanism.
+
+Question 30
+------------------------------------------------------------
+Q: What happens if the master databse goes offline?
+
+Your answer:
+Writes stop working. A failover strategy has to apply, to avoid the system breaking.
+
+Sample answer:
+If the master database goes offline, a slave database will be promoted to be the new master. All the database operations will be temporarily executed on the new master database. A new slave database will replace the old one for data replication immediately.
+
+Score: 0.7 / 1
+Feedback:
+You correctly identified that writes stop working when the master goes offline, which is the immediate critical impact. You also mentioned the need for a failover strategy, showing good understanding of the solution. However, you missed that in a properly configured system, a slave is automatically promoted to become the new master, allowing operations to continue on the new master while a replacement slave is set up. Your answer captures the problem well but could be more complete about the automated recovery process.
+
+Question 31
+------------------------------------------------------------
+Q: Why is it complicated to promote a new master database in production systems?
+
+Your answer:
+Possible data loss of any data that was not replicated.
+
+Possible need for data reconciliation once original is back-up.
+
+Sample answer:
+In production systems, promoting a new master is more complicated as the data in a slave databse might not be up to date. The missing data needs to be updated by running data recovery scripts.
+
+Score: 0.85 / 1
+Feedback:
+You correctly identified the core issue: data loss from unreplicated transactions and the need for reconciliation when the original master returns. This captures the main complications well. The reference answer mentions running recovery scripts to update missing data, which is essentially the reconciliation process you described. Your answer demonstrates a solid understanding of the key challenges in master promotion.
+
+Question 32
+------------------------------------------------------------
+Q: What techniques do you know for improving the load/response time of a system?
+
+Your answer:
+Use good tools. Write good code. Consider data carefully & early. Perform diligent work review. Maintain high-quality test suite. Log, monitor, analyze.
+
+Load balancing, geo-routing, CDNs & caching handle the rest. 
+
+Scaling, hopefully when real usage increases, not just to pay-off the mistakes in the previous items.
+
+Sample answer:
+To improve a system's load and response time, we can implement a caching layer and offload static content to a Content Delivery Network (CDN) to reduce latency and server load.
+
+Score: 0.75 / 1
+Feedback:
+You covered several solid practices like load balancing, CDNs, caching, and geo routing which are key techniques for improving load and response time. You also mentioned important foundational aspects like code quality, testing, and monitoring. However, the question specifically asks about techniques for improving load and response time, and some of your points (like writing good code and maintaining tests) are more general development practices rather than specific performance optimization techniques. You could strengthen your answer by mentioning concrete techniques like database indexing, query optimization, asynchronous processing, compression, or horizontal/vertical scaling strategies. Overall, you demonstrated good understanding of the infrastructure side but could be more focused on direct performance improvement techniques.

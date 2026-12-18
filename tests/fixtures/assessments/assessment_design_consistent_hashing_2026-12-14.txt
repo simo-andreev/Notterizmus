@@ -1,0 +1,338 @@
+Design Consistent Hashing - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 14.12.2026 г., 13:58:49 ч.
+Time allocated: 90 min
+Time spent: 90 min
+Attempt: 1 of 1
+Final result: 13.27 / 20 (66.3%)
+
+Question 1
+------------------------------------------------------------
+Q: What is consistent hashing and why is it used in distributed systems?
+
+Your answer:
+Consistent hashing is a node/key distribution technique that uses a stable hashing function to distribute keys evenly along a conceptual hash "ring".
+
+Along the same "ring" processing nodes are arranged. Every key falling in the space CW after node `n` is assigned to node `n+1`.
+
+The approach allows limiting the number of keys that have to be redistributed when a node is added or removed, since only the other nodes' keys are unaffected.
+
+It also allows for scaling the key-range to server capacity, by adding more virtual nodes for more capable servers and fewer for less potent ones.
+
+Sample answer:
+Consistent hashing is a technique for distributing data across multiple nodes in a way that minimizes data movement when nodes are added or removed. It’s widely used in distributed caches, databases, and load balancers to achieve scalability and fault tolerance.
+
+Score: 0.9 / 1
+Feedback:
+You captured the ring mechanism and minimal key movement well; just state explicitly that this reduces disruption and supports scalability and fault tolerance in caches, databases, and load balancers.
+
+Question 2
+------------------------------------------------------------
+Q: How does consistent hashing differ from traditional modulo-based hashing?
+
+Your answer:
+It uses a stable hashing function, which produces the same hash per key per system regardless of the number of nodes.
+
+ A naïve modulo impl would distribute keys by the modulo of their (numericised) key to the total number of servers. When a server is added or removed or added, in such an implementation, the modulus changes which will change the allocation function for many of the keys on other servers as well, requiring expensive reshadrding operations.
+
+ The stable hashing function in Consistent Hashing maintains the same result for any key, regardless of nodes added or removed and the intermediation from hash to node is done via a hash ring.
+
+Sample answer:
+Traditional hashing assigns keys using hash(key) % N, which causes massive remapping when N (the number of servers) changes. Consistent hashing maps both keys and nodes to a circular hash space so that only a small portion of keys need to be remapped when nodes join or leave.
+
+Score: 0.8 / 1
+Feedback:
+You explained the modulo remapping problem and mentioned the hash ring well; add that nodes are also hashed onto the ring, so a key goes to the next node clockwise and only nearby keys move.
+
+Question 3
+------------------------------------------------------------
+Q: What is the 'hash ring' in consistent hashing?
+
+Your answer:
+The hash ring is a continuous, looping data structure spanning the hash function result range (e.g. [Int.MIN, Int.MAX] where Int.MAX is followed by Int.MIN in a loop).
+
+It is used to map stable hashes to mutable node sets.
+
+Sample answer:
+The hash ring is a circular key space (often represented from 0 to 2^32−1) where both data keys and nodes are assigned positions based on their hash values. Each key is stored on the first node found when moving clockwise around the ring.
+
+Score: 0.65 / 1
+Feedback:
+You describe the circular hash space well; add that both keys and nodes are placed on it by hash, and each key goes to the first node clockwise.
+
+Question 4
+------------------------------------------------------------
+Q: What problem does consistent hashing solve?
+
+Your answer:
+Consistent hashing helps with 3 problems:
+
+1) Minimizing reshaping cost when adding or removing a node
+2) Scaling key distribution proportionally to node capacity
+3) Replication/backup node allocation (data can be replicated across the N distinct real nodes CW from it's assigned home node)
+
+Sample answer:
+It reduces the need to reassign all keys when nodes are added or removed, solving scalability and rebalancing issues in distributed systems while maintaining near-uniform data distribution.
+
+Score: 0.85 / 1
+Feedback:
+You nailed the core point about minimizing remapping when nodes change; to be complete, also mention that it keeps keys spread near uniformly across nodes.
+
+Question 5
+------------------------------------------------------------
+Q: How does consistent hashing ensure minimal data movement during node changes?
+
+Your answer:
+Assuming nodes `A` `B` & `C` are sequential in clock-wise order along the hashring:
+
+When decommissioning or scaling down node `B`:
+ - only the keys that fall along the hash-ring CCW from `B` to node `A`, need to be redistributed to node `C`.
+
+When adding a node 'B' between `A` and `C`:
+ - only the keys falling CW after `B` but before `C` have to be moved from their previous home on `A` onto `B`
+
+(both operations generalize to every virtual node of the same real node, but because virtual neighbors can be different physical nodes, the resharding often includes more than 2 physical nodes at the benefit of lower added load per non-modified node)
+
+TL;DR - only the keys falling on the hash ring between the modified node and the next||previous node have to be relocated.
+
+Sample answer:
+When a node joins or leaves, only the keys that fall within its immediate range on the hash ring are reassigned, typically affecting about 1/N of the total keys, where N is the number of nodes.
+
+Score: 0.8 / 1
+Feedback:
+You captured the core idea that only keys between neighbouring nodes move, but state the 1/N proportion, and note keys are assigned clockwise, so adding B pulls keys from C, not A.
+
+Question 6
+------------------------------------------------------------
+Q: What are virtual nodes (or replicas) in consistent hashing and why are they used?
+
+Your answer:
+Virtual nodes are "shadows" of the same physical or `real` node, equally spaced along the hash ring.
+Keys assign to all virtual nodes of the same physical node get written to/read from that same physical node. 
+
+They help with:
+ - scaling the number of keys assigned to a node based on it's capacity. More virtual nodes = more keys = more capable server. Fewer vNodes = fewer keys = smaller server
+ - smoothing out key distribution: in case the keys are not equally distributed along the hash ring, e.g. due to a poorly chosen partition key or unfortunate data distribution, keys might get bunched in between only a few of the real nodes on the hash ring. Adding virtual shadows of each real node makes each real node cover multiple small portions of the ring, distributing keys more evenly
+ - distributing resharding load: when a node is added/removed keys are reshareded between it and 1 of it's neighbors. When distributed along a nubmer of virtual nodes, instead of 1 real neighbour handling all of the changes - a number of virtual neighbors mapping to `k` real nodes have to handle approx 1/k of the changed keys each. That helps avoid serious load spikes or data overfill for neighbors when a node is added/removed.
+
+Sample answer:
+Virtual nodes are multiple hash positions assigned to the same physical node on the hash ring. They help distribute keys more evenly across nodes and reduce load imbalance caused by non-uniform hash distributions.
+
+Score: 0.92 / 1
+Feedback:
+You nailed the core idea and its benefits; one small fix: virtual nodes are placed at hashed positions, not necessarily equally spaced, which is why they smooth the distribution.
+
+Question 7
+------------------------------------------------------------
+Q: How are hash functions chosen for consistent hashing?
+
+Your answer:
+The hash function must produce a stable result for each key, regardless of the current state of the system.
+
+The function must be fast, since it's purpose is mapping reads/writes.
+
+Hash space size should be reasonable for expected scale.
+
+Function results should be evenly spaced for the key chosen, to avoid clumping and uneven node utilization.
+
+Sample answer:
+A good hash function should evenly distribute keys around the ring and minimize collisions. Common choices include MD5, SHA-1, MurmurHash, and FNV-1a, depending on performance and distribution requirements.
+
+Score: 0.85 / 1
+Feedback:
+You covered even distribution, speed, and determinism well; to be complete, name common choices like MurmurHash, FNV-1a, MD5, or SHA-1 and note collisions should be minimal.
+
+Question 8
+------------------------------------------------------------
+Q: What happens when a node fails in a consistent hashing setup?
+
+Your answer:
+Assuming data was replicated along neighbors:
+It's reads and writes are temporarily differed to it's backup - one of the next real nodes along the ring.
+Data is saved with a hint for where it is to be restored.
+When the node is back up, it is synchronized, data is written back to it.
+
+Sample answer:
+When a node fails, requests for keys it owned are redirected to the next clockwise node on the ring. Some data may be temporarily unavailable unless replicated, so replication or redundancy strategies are often combined with consistent hashing.
+
+Score: 0.85 / 1
+Feedback:
+You covered the redirect to the next clockwise node and replication well; to improve, mention that without replication the failed node's data may be temporarily unavailable.
+
+Question 9
+------------------------------------------------------------
+Q: How does consistent hashing improve scalability compared to static sharding?
+
+Your answer:
+In comparison with a completely static sharding approach, where the shards are per-computed following a set of rules,
+Consistent Hashing gives flexibility to add or remove nodes without changing the partitioning rules, allowing auto-scaling.
+
+It also lowers resharding cost, as described in previous answers:
+
+[TODO - paste relevant prev answers]
+
+
+Sample answer:
+Static sharding requires predefined key ranges or IDs, making it hard to scale dynamically. Consistent hashing allows nodes to join or leave seamlessly with minimal data movement, enabling elastic scaling in distributed systems.
+
+Score: 0.8 / 1
+Feedback:
+You captured flexibility and auto-scaling well; to strengthen it, explain that only a small fraction of keys move when nodes join or leave, and remove the TODO placeholder.
+
+Question 10
+------------------------------------------------------------
+Q: What role does consistent hashing play in systems like Cassandra or DynamoDB?
+
+Your answer:
+Consistent Hashing in systems like Cassandra or DynamoDB provides better scaling/sharding performance and replication/backup mappings for fail-over
+
+Sample answer:
+In these systems, consistent hashing is used to partition data across multiple nodes and replicas efficiently. It helps maintain fault tolerance, quick lookups, and balanced load distribution across the cluster.
+
+Score: 0.65 / 1
+Feedback:
+You have scaling, sharding and replication right; add that consistent hashing maps keys to nodes on a ring, so adding or removing nodes moves only a small share of keys.
+
+Question 11
+------------------------------------------------------------
+Q: How do you locate the node responsible for a key in consistent hashing?
+
+Your answer:
+Run the stable hashing function over the given key. The result is placed on the Hash Ring. The first node CW from it is the 'home' for that key.
+
+Sample answer:
+Compute hash(key) to get a position on the ring, then move clockwise until you find the first node whose hash is greater than or equal to the key’s hash value. That node is responsible for the key.
+
+Score: 0.95 / 1
+Feedback:
+You've got the core idea: hash the key, place it on the ring, and go clockwise to the first node; just note that a node at exactly the key's position also counts.
+
+Question 12
+------------------------------------------------------------
+Q: What are the trade-offs of using consistent hashing?
+
+Your answer:
+Consistent Hashing w/t virtual nodes provides better node utilization. More even key distribution helps avoid hot nodes. CH also helps avoid cascade failures by limiting the total count of- and distributing along a few virtual nodes- the keys that have to be processed on fail. 
+
+However it adds complexity - coordinator nodes and key lookups with hash calls and ring traversal. It also impacts range lookups since data is distributed almost randomly, as opposed to sequentially.
+
+Sample answer:
+Pros: scalability, fault tolerance, minimal rebalancing. Cons: more complex implementation, potential uneven load without virtual nodes, and challenges in maintaining consistency across distributed environments.
+
+Score: 0.8 / 1
+Feedback:
+You covered complexity and even distribution well, but state the core benefit directly: adding or removing nodes moves only a small share of keys, giving scalability with minimal rebalancing.
+
+Question 13
+------------------------------------------------------------
+Q: How can consistent hashing handle hot keys or uneven data distribution?
+
+Your answer:
+Virtual nodes break-up the max size of allocation arcs along the ring, splitting clumps of hash values onto several real nodes.
+
+This helps with both hot keys/key-ranges and uneven distribution, but is not a replacement for careful partition key selection. Additionally, even when well executed hot nodes can still occur and require handling - dedicated nodes or even splitting celeb keys along several nodes, possibly time buckets, to help bound per-key data size.
+
+
+Sample answer:
+By increasing the number of virtual nodes per physical node, adding load-aware balancing, or combining consistent hashing with dynamic rebalancing strategies that detect and redistribute hot keys.
+
+Score: 0.9 / 1
+Feedback:
+You covered virtual nodes and hot key splitting well; to be complete, also mention load-aware balancing or dynamic rebalancing that detects hot keys and redistributes them.
+
+Question 14
+------------------------------------------------------------
+Q: How does consistent hashing support replication for fault tolerance?
+
+Your answer:
+Data can be written to a number of backup nodes, by sending all writes for replication to `N` *distinct* *real* nodes CW after the home node.
+
+If the node becomes temporarily unavailable, its keys are temporarily handled by those backups. Writes are stored with hints as to where to restore the data so when the original comes back, it can be "caught-up"
+
+Sample answer:
+Each key can be replicated to multiple consecutive nodes on the hash ring. This ensures that if one node fails, other replicas can serve the data without data loss or downtime.
+
+Score: 0.9 / 1
+Feedback:
+You captured replication to N distinct successor nodes and failover well; just state explicitly that replicas keep serving reads, so a node failure causes no data loss or downtime.
+
+Question 15
+------------------------------------------------------------
+Q: What is the time complexity of key lookup in consistent hashing?
+
+Your answer:
+O(log (n*k)) where n is real node count, k is avr virtual node count per real node.
+An O(1) hash calc or cache lookup for finding the localtion of the ke on th
+
+
+Sample answer:
+O(log N) if the ring is implemented as a sorted structure like a balanced tree, or O(1) for approximate implementations using hash tables. Lookup complexity depends on data structure choice.
+
+Score: 0.8 / 1
+Feedback:
+You correctly identified O(log(n*k)) for a sorted ring of virtual nodes; add that O(1) is possible with hash table based approximate implementations, and finish your last sentence.
+
+Question 16
+------------------------------------------------------------
+Q: What’s the impact of adding or removing nodes frequently in consistent hashing?
+
+Your answer:
+Constant data reshuffling adds load and every operation has a failure chance. The former can impact system performance the latter can lead to data loss if replication fails. 
+Routing chaches have to be constantly invalidated, slowing both read and writes.
+Additionally, excessive adding and removing nodes means larger proportion of compute time is spend springing servers up and down, which can add financial cost without direct benefit for the application's business needs.
+
+Sample answer:
+Frequent node churn can lead to temporary key remapping and cache invalidations. Systems can mitigate this by using sticky sessions, warmup caches, or rate-limiting membership updates.
+
+Score: 0.85 / 1
+Feedback:
+You covered reshuffling load, cache invalidation, and cost well; adding mitigations like rate-limiting membership changes, warming caches, or using virtual nodes would complete the answer.
+
+Question 17
+------------------------------------------------------------
+Q: How does consistent hashing differ from rendezvous (highest-random-weight) hashing?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Rendezvous hashing assigns each key to the node with the highest hash weight rather than a ring traversal. It achieves similar load balance but with simpler computation and no ring maintenance.
+
+Score: 0 / 1
+
+Question 18
+------------------------------------------------------------
+Q: How can you visualize or debug consistent hashing distribution in a real system?
+
+Your answer:
+No answer provided
+
+Sample answer:
+You can plot node hash positions on a circle, visualize key-to-node mappings, monitor key counts per node, and simulate node additions/removals to detect imbalances or uneven key spreads.
+
+Score: 0 / 1
+
+Question 19
+------------------------------------------------------------
+Q: How do you test consistent hashing correctness and balance?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Generate a large set of random keys, map them to nodes, and measure variance in distribution. Then simulate node joins/removals to verify that only a small fraction of keys are remapped.
+
+Score: 0 / 1
+
+Question 20
+------------------------------------------------------------
+Q: What are some real-world systems or tools that use consistent hashing?
+
+Your answer:
+No answer provided
+
+Sample answer:
+Systems like Amazon DynamoDB, Apache Cassandra, Riak, Akamai CDN, Envoy, Nginx, and distributed caching systems like Memcached and Redis Cluster all use consistent hashing for scalable key distribution.
+
+Score: 0 / 1

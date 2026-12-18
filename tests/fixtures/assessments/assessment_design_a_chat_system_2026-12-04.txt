@@ -1,0 +1,259 @@
+Design a Chat System - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 4.12.2026 г., 20:12:20 ч.
+Time allocated: 90 min
+Time spent: 57 min
+Attempt: 2 of 2
+Final result: 13.20 / 15 (88.0%)
+
+Question 1
+------------------------------------------------------------
+Q: Why are WebSockets preferred for chat systems?
+
+Your answer:
+They offer low-overhead full-duplex communication.
+Both the client and the server can send messages, which allows the server to deliver incoming messages within the same connection.
+Web Sockets also use lighter frames with limited size headers, which lowers overhead.
+That is contrasted to older approaches like polling or long polling which re-open connections at-least once per message and are over normal HTTP, which has higher overhead.
+
+Sample answer:
+They provide persistent, low-latency, bidirectional, full-duplex communication over a single TCP connection, eliminating HTTP polling overhead.
+
+Score: 0.9 / 1
+Feedback:
+You covered full-duplex, low overhead, and the contrast with polling well; to be complete, mention the single persistent TCP connection that gives low-latency, server-initiated pushes.
+
+Question 2
+------------------------------------------------------------
+Q: How do you scale WebSocket servers horizontally?
+
+Your answer:
+Sticky sessions to keep sockets to the same server.
+Consistent hashing over client_id, to distribute load across servers.
+
+Sample answer:
+Use sticky sessions (session affinity) at the load balancer to route users to the same server, or use a pub/sub system (like Redis) to broadcast messages across all servers. Consistent hashing can help distribute users across servers.
+
+Score: 0.7 / 1
+Feedback:
+You covered sticky sessions and consistent hashing well; to reach clients on different servers, add a pub/sub layer like Redis that broadcasts messages across all servers.
+
+Question 3
+------------------------------------------------------------
+Q: How do you guarantee message ordering?
+
+Your answer:
+A sequential, unique message_id (per channel/chat since only the order within it's specific chat is really important for a message).
+A strictly-increasing ID allows strict message sorting.
+If the ID is additionally sequential, clients can detect if a message is missing and request it.
+Alternatively, messages could carry a last-message-id, tho that is extra data for lesser gain, since it only recovers up to 1 missing message per present message.
+To maintain those ID characteristics, a single synchronized issuer per channel/chat is necessary.
+
+Sample answer:
+Assign monotonically increasing sequence numbers (message IDs) per conversation/channel and per sender. Clients can detect gaps and request missing messages.
+
+Score: 0.95 / 1
+Feedback:
+You covered per-chat sequential IDs, ordering, and gap detection well; just add that a gap triggers the client to request the missing messages from the server.
+
+Question 4
+------------------------------------------------------------
+Q: What delivery guarantees are needed for chat messages?
+
+Your answer:
+At-least-once, to make sure every party in the chat actually gets the same messages.
+Receipt is acknowledged on several steps along the path and is stored in replicated persistent storage, to allow recovery.
+Duplicates can be de-duped using unique idempotency keys.
+
+Sample answer:
+At-least-once delivery with client-side or server-side deduplication using unique message IDs (idempotency).
+
+Score: 0.95 / 1
+Feedback:
+You covered at-least-once delivery and idempotency keys for deduplication; to be complete, note that either the client or the server can perform the deduplication.
+
+Question 5
+------------------------------------------------------------
+Q: How would you store chat history efficiently?
+
+Your answer:
+Chats require frequent, fast writes of ordered data.
+An append-only/LSM-Tree based Sorted Store and/or Wide Column store like Cassandra provides the fast write throughput, thanks to the no-read-on-write.
+Using the sequential message_id as a clustering key, allows efficiently selecting ranges of ordered messages in a single sequential read.
+
+The stores can be partitioned on (channel_id, time_bucket) for a level & bounded distribution
+
+Sample answer:
+Use append-only storage (like Cassandra or time-series databases) partitioned by conversation ID, optimized for sequential reads and range queries by timestamp.
+
+Score: 0.95 / 1
+Feedback:
+Your LSM based Cassandra design with message_id clustering and (channel_id, time_bucket) partitioning matches the key idea; just state how you'd handle queries spanning multiple time buckets.
+
+Question 6
+------------------------------------------------------------
+Q: How do offline users receive messages?
+
+Your answer:
+Messages are stored in a message queue in a DB.
+When the client comes back online, it begins synchronization and loads the messages.
+
+Clients can also receive notifications while not active, to check for new messages.
+
+Sample answer:
+Messages are persisted in the database/message queue and delivered when the user reconnects. Push notifications can alert offline users.
+
+Score: 0.95 / 1
+Feedback:
+You covered both persistence with later sync and push notifications; to sharpen it, mention that messages are delivered or marked synced once the client reconnects and acknowledges them.
+
+Question 7
+------------------------------------------------------------
+Q: How do you handle group chats at scale?
+
+Your answer:
+Partition message storage by (chat_id, time_bucket). 
+For smaller groups fan out-on-write works.
+For larger groups, fan-out-on-read.
+
+Sample answer:
+Fan-out messages asynchronously using message queues. For small groups, fan-out on write; for large groups (channels), consider fan-out on read or hybrid approaches.
+
+Score: 0.8 / 1
+Feedback:
+You nailed the write versus read fan-out split by group size; add that delivery should go through asynchronous message queues so slow recipients don't block senders.
+
+Question 8
+------------------------------------------------------------
+Q: What is the role of acknowledgments?
+
+Your answer:
+To confirm message receipt.
+When a message is ack'd, the sender can halt retries and mark the message as successfully delivered.
+Acknowledging  is a a key part of an at-least-once and exactly-once delivery guarantee mechanism.
+
+Sample answer:
+They confirm message receipt/delivery at various stages (sent, delivered, read), enable retries for unacknowledged messages, and support read receipts.
+
+Score: 0.85 / 1
+Feedback:
+You covered confirming receipt and stopping retries well; adding that acks can signal different stages like delivered and read would make it complete.
+
+Question 9
+------------------------------------------------------------
+Q: How do you track user presence?
+
+Your answer:
+Clients send heartbeat signals to a related presence service, every N seconds.
+If the service hasn't received a signal for more than `M` seconds, where `M` > `N`, it can mark the user 'AFK' or 'Offline'. 
+Small 'M'-s cause flicker-y statuses. Overly large 'M'-s can show misleading 'online' statuses.
+
+
+Sample answer:
+Use periodic heartbeat signals from clients, presence/session servers to track connection state, and timeouts to mark users as offline. Publish presence changes via pub/sub.
+
+Score: 0.8 / 1
+Feedback:
+You covered heartbeats and timeouts well; to complete it, add that presence changes get published via pub/sub so interested clients or services see status updates in real time.
+
+Question 10
+------------------------------------------------------------
+Q: What happens if a chat server crashes?
+
+Your answer:
+Clients with an open connection to those servers have to reconnect to the LB & Service Discovery to get a new server to connect to.
+
+Once they reopen a connection, they have to synchronize the local message history with the server. Clients report on the last message ID received and any gaps before it, to load any messages that weren't received. Additionally, they check which messages from the client weren't sent to retry them or prompt the user to decide on resend/discard.
+
+Sample answer:
+Clients detect disconnection, reconnect to another server (via load balancer), and resume using the last acknowledged message ID or sequence number to fetch missed messages.
+
+Score: 0.95 / 1
+Feedback:
+You covered reconnecting through the load balancer and resyncing from the last message ID; to be complete, mention how clients detect the disconnect, such as heartbeats or socket errors.
+
+Question 11
+------------------------------------------------------------
+Q: How would you prevent message loss?
+
+Your answer:
+To avoid data loss on node failure, acknowledge messages only once they are stored in non-volatile memory and implement data replication.
+Implement a fail-retry mechanism, to resend messages that didn't get acknowledged under an at-least-once delivery guarantee.
+
+Sample answer:
+Persist messages to durable storage (database/message queue) before acknowledging to sender, use replication, and implement retry mechanisms with idempotency.
+
+Score: 0.9 / 1
+Feedback:
+You covered durable storage before acknowledging, replication, and retries well; adding idempotent consumers would complete it, since at-least-once delivery causes duplicates on retry.
+
+Question 12
+------------------------------------------------------------
+Q: How do you support typing indicators?
+
+Your answer:
+When the user is inputting within a client, send a 'typing' signal to an ephemeral observable service, like a Redis pub/sub.
+The signal is sent about once every 1 to 5 seconds while typing, to avoid unnecessary updates.
+A 'stop' signal can also be sent, when the user clears their input or sends the message. 
+Other clients that are in the chat, subscribe to the other client's pub/sub to get status and display accordingly.
+
+Sample answer:
+Use ephemeral, transient events sent through WebSocket without persistence, with short TTLs and rate limiting to reduce overhead.
+
+Score: 0.85 / 1
+Feedback:
+Your ephemeral pub/sub design with throttled signals matches the idea; add a short TTL so a typing status expires automatically if the stop signal never arrives.
+
+Question 13
+------------------------------------------------------------
+Q: What consistency model is acceptable for chat?
+
+Your answer:
+Within a chat, strong consistency is needed, since all clients need to see the same chat so that a normal conversation can be held.
+
+Across different clients for the same user, chat history can have eventual consistency, since it is acceptable for the history to take a few seconds to synchronize.
+
+Sample answer:
+Eventual consistency for message history synchronization across devices; strong consistency for message ordering within a conversation.
+
+Score: 0.9 / 1
+Feedback:
+You captured both parts well; to sharpen it, say that strong consistency within a chat specifically means every client sees messages in the same order.
+
+Question 14
+------------------------------------------------------------
+Q: How do you encrypt messages end-to-end?
+
+Your answer:
+The industry standard is the Signal protocol.
+A public-private key pair is generated on each client device, preferably using secure hardware.
+When a message channel is being opened between devices, their public keys are exchanged. (generally via the server, but additional verification, like QR checks, peer-to-peer exchanges for nearby devices and others can help with MITM or malicious servers)
+Using the exchanged public keys, a shared secret is agreed on. (can be done when other devices are offline by keeping public key material on the server). 
+Once that is done, messages are en/decrypted using faster, symmetric crypto like AES-256.
+On top of that, a triple ratchet mechanism can be employed to provide:
+ - forward security: incrementing a hash chain to keep older messages secure when a current key is compromised. 
+ - post-compromise healing: messages regain secrecy after a key is compromised
+ - post-quantum encryption: to establish quantum-computer-resistant key encapsulation
+
+
+Sample answer:
+Encrypt messages on the client side using end-to-end encryption protocols (like Signal Protocol) with public key cryptography and key exchange (e.g., Diffie-Hellman). Server only routes encrypted payloads.
+
+Score: 0.95 / 1
+Feedback:
+You covered client side key pairs, key exchange, symmetric encryption and ratcheting well; just add explicitly that the server only relays ciphertext and never holds decryption keys.
+
+Question 15
+------------------------------------------------------------
+Q: What is the biggest scaling challenge in chat systems?
+
+Your answer:
+Handling a huge number of concurrent connections while also providing low-latency transfer, strong consistency and have data resiliency.
+
+Sample answer:
+Managing millions of concurrent persistent connections (C10K/C10M problem) while maintaining low latency and high availability across distributed servers.
+
+Score: 0.8 / 1
+Feedback:
+You captured the core idea of huge concurrent connections with low latency; to be complete, name persistent connections explicitly and emphasize high availability across distributed servers.

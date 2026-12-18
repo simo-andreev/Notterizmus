@@ -1,0 +1,185 @@
+Back-of-the-envelope Estimates Case Studies - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 22.11.2026 г., 14:22:52 ч.
+Time allocated: 90 min
+Time spent: 34 min
+Attempt: 1 of 1
+Final result: 10.15 / 11 (92.3%)
+
+Question 1
+------------------------------------------------------------
+Q: What does SLA stand for and what is it?
+
+Your answer:
+Service Level Agreement
+
+A contractual obligation for minimal allowed uptime.
+
+Can be defined in terms of "9"s, where the number is the number of 9s in the % of uptime.
+
+e.g. 90% is 1 nine and means no-more than 36,52425 days of downtime per year or 2,4 hours/day, about 3 days/month, etc depending on defined measurement period.
+
+1 nine is pretty lax requirement tho. They usually range from 2 to 6 
+
+Sample answer:
+SLA stands for service level agreement. This is an agreement between you (the service provider) and your customer, and this agreement formally defines the level of uptime your service will deliver.
+
+Score: 0.95 / 1
+Feedback:
+Excellent answer! You correctly defined SLA as Service Level Agreement and explained it as a contractual obligation for uptime. Your addition about the nines notation is a great detail showing deeper understanding of how SLAs are measured in practice. The examples you provided demonstrate solid grasp of the concept. Just note that while uptime is a major component of SLAs, they can also cover other service metrics like response time or resolution time, but your focus on uptime is spot on for the core concept.
+
+Question 2
+------------------------------------------------------------
+Q: What high availability means? What metric is used to measure it?
+
+Your answer:
+System is usable without interruption most of the time.
+
+Measured in 9s, as described in answer 1
+
+Sample answer:
+High availability is the ability of a system to be continuously operational for a desirably long period of time. High availability is measured as a percentage, with 100% means a service that has 0 downtime. Most services fall between 99% and 100%.
+
+Score: 0.75 / 1
+Feedback:
+You captured the core idea that high availability means the system is usable without interruption most of the time, which is correct. You also correctly noted that it's measured in 9s (like 99%, 99.9%, etc.), which shows you understand the percentage based metric. However, you could have been more specific by mentioning that it's measured as a percentage of uptime or operational time, and that higher percentages (closer to 100%) indicate better availability. Overall, solid understanding of the concept.
+
+Question 3
+------------------------------------------------------------
+Q: What does 'five nines' availability mean?
+
+Your answer:
+99,999% uptime - as described in answer 1
+
+24/10^5 hr = 24*6/10^4 min = (120+24) / 10 000  = 0,0144 minutes ≈ 1 second/day of downtime
+
+Sample answer:
+It refers to 99.999% uptime, which translates to roughly 5 minutes of downtime per year.
+
+Score: 1 / 1
+Feedback:
+Excellent! You correctly identified that five nines means 99.999% uptime and went the extra mile by calculating the actual downtime. Your math shows it works out to roughly 5.26 minutes per year (or about 0.86 seconds per day as you calculated). Great understanding of both the concept and the practical implications!
+
+Question 4
+------------------------------------------------------------
+Q: What are some common causes of downtime in high-availability systems?
+
+Your answer:
+DC failure, critical code flaws or CVEs, large network outages.
+
+Sample answer:
+Hardware failures, software bugs, network outages, misconfigurations, and deployment errors.
+
+Score: 0.75 / 1
+Feedback:
+You correctly identified key causes like datacenter failure, critical code flaws, and network outages, which are all major contributors to downtime. Your answer captures the essential idea well. To make it even stronger, you could also mention misconfigurations and deployment errors, which are surprisingly common causes of outages in production systems. Great focus on the high impact issues though!
+
+Question 5
+------------------------------------------------------------
+Q: What techniques can be used to improve high availability in distributed systems?
+
+Your answer:
+Replication & redundancy - backup servers in different locations can serve the same data and functions.
+
+Sample answer:
+Load balancing, redundancy, failover mechanisms, auto-recovery, and distributed architecture.
+
+Score: 0.7 / 1
+Feedback:
+Good start! You correctly identified replication and redundancy as key techniques for high availability. Having backup servers in different locations is indeed crucial. To make your answer more complete, consider also mentioning load balancing to distribute traffic, failover mechanisms that automatically switch to backups when failures occur, and auto recovery features that help systems heal themselves without manual intervention.
+
+Question 6
+------------------------------------------------------------
+Q: How can you estimate the storage requirements for a chat app used by 10 million users sending 50 messages/day, where each message is ~500 bytes?
+
+Your answer:
+10 * (5 * 10) * (5 * 100) * 1 000 000 * 1B = 25 0000000000 = 250 000 000 000 = 250GB/day
+
+250 * 365,2425 * 1GB = 1000*365,2425 / 4 * 1GB ≈ 365245 / 4 * 1GB ≈ (360 000 / 4 + 5000 / 4)GB = 91 250GB = 91,25TB/year
+
+Sample answer:
+Storage per day = 10 million * 50 * 500 bytes = approximately 250 GB per day.
+
+Score: 1 / 1
+Feedback:
+Excellent work! You correctly calculated the daily storage as 250 GB and went further to estimate annual storage at approximately 91.25 TB per year. Your breakdown shows solid understanding of the calculation steps, and your approximation technique for the yearly estimate is practical and accurate. Well done on thinking ahead to the yearly requirement without being asked!
+
+Question 7
+------------------------------------------------------------
+Q: Why is it important to understand QPS (queries per second) in system design?
+
+Your answer:
+System *must* be able to reliably serve it's QPS. It sets base requirements for throughput, bandwidth, storage needs and can impact functional requirements. Can help find potential bottlenecks.
+
+Sample answer:
+It helps in capacity planning, identifying system bottlenecks, and scaling the infrastructure appropriately.
+
+Score: 1 / 1
+Feedback:
+Excellent answer! You correctly identified that QPS drives critical system requirements like throughput, bandwidth, and storage. Your point about the system needing to reliably serve its QPS is spot on, and recognizing that it helps identify bottlenecks shows strong understanding. You also made a good connection to how QPS can influence functional requirements. This demonstrates comprehensive grasp of why QPS matters in system design.
+
+Question 8
+------------------------------------------------------------
+Q: Case study: Estimate Twitter QPS and media-storage requirements. Assumptions for questions 8–11: 300 million monthly active users (MAU); 50% use Twitter daily; each daily active user posts 2 tweets per day on average; 10% of tweets contain media; media is retained for 5 years. What is the expected number of daily active users (DAU)?
+
+Your answer:
+300M MAU
+50% DAU  = 150M DAU
+2tw/u/d = 300M tw/d
+10% contain media = 30M media/d
+
+What is the expected number of daily active users (DAU)?
+0.5*300M  MAU = 150M DAU
+
+Sample answer:
+ Daily active users (DAU) = 300 million * 50% = 150 million
+
+Score: 1 / 1
+Feedback:
+Perfect! You correctly calculated that 50% of 300 million MAU equals 150 million DAU. Your work is clear and shows good understanding of the problem.
+
+Question 9
+------------------------------------------------------------
+Q: Case study: Using the assumptions from question 8, what is the average tweet-creation rate in tweets per second (average write QPS)?
+
+Your answer:
+150M DAU * 2 tw/u/d = 300M tweets/day
+
+300M / (24 * 36 * 100) ≈ 3M / (25*35)  = 3 000 000 / (750 + 125) = 3 000 000 / 875 ∈[3 000, 3 500] -> approx 3 500 write QPS
+
+Sample answer:
+Tweets QPS = 150million (DAU) * 2 tweets / 24 hour / 3600 seconds = ~3500
+
+Score: 1 / 1
+Feedback:
+Excellent work! You correctly calculated 300M tweets per day and then approximated the division smartly. Your mental math approach (simplifying 24×3600 and estimating the result) shows strong problem solving skills. You arrived at the right answer of approximately 3500 write QPS.
+
+Question 10
+------------------------------------------------------------
+Q: Case study: Using the average tweet QPS from question 9 and assuming traffic peaks at 2× the average, what peak tweet-creation QPS should the system handle?
+
+Your answer:
+> approx 3 500 write QPS
+Peak write QPS coef 2 => system should be able to handle ≥ 7 000 QPS peaks
+
+Sample answer:
+PeekQPS = 2 * QPS =~ 7000
+
+Score: 1 / 1
+Feedback:
+Perfect! You correctly identified the average write QPS of approximately 3,500 and applied the 2x peak multiplier to arrive at 7,000 QPS. Your calculation is spot on and you clearly understand how to account for traffic spikes in system design.
+
+Question 11
+------------------------------------------------------------
+Q: Case study: Using the assumptions from question 8 and an average media size of 1 MB, how much new media storage is added per day? Ignore replication, compression, metadata, and the 5-year retention period for this question.
+
+Your answer:
+1MB * (300M tweets * 10% media) = 300TB * 0,1 = 30TB/day
+
+Sample answer:
+Media storage = 150million (DAU) * 2 (tweets per day on average per user) * 10% (of all tweets contain media) * 1MB (avg tweet size) = 30TB per day
+
+Score: 1 / 1
+Feedback:
+Perfect! You correctly calculated 300M tweets per day, applied the 10% media rate to get 30M media tweets, and multiplied by 1MB to arrive at 30TB per day. Your approach is spot on.

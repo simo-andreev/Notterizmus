@@ -1,0 +1,276 @@
+Design Google Drive - Online Assessment
+============================================================
+Difficulty: easy
+Submitted: 4.12.2026 г., 22:12:37 ч.
+Time allocated: 90 min
+Time spent: 88 min
+Attempt: 2 of 2
+Final result: 12.12 / 15 (80.8%)
+
+Question 1
+------------------------------------------------------------
+Q: Why is file chunking essential for large uploads?
+
+Your answer:
+It allows:
+ - uploading several chunks in parallel, making upload faster
+ - uploading only modified chunks and retrying only failed chunks, lowering bandwidth use
+ - resuming a partial upload after interruption, instead of re-uploading the whole file
+ - chunks can be stored in different physical servers, making horizontal scaling easier
+ - chunks can be encrypted and compressed separately and in parallel, making processing faster
+ - chunks can be deduped, lowering storage needs
+
+Sample answer:
+It enables resumable uploads, reduces memory overhead, allows parallel upload of chunks, and provides better failure recovery by only retrying failed chunks instead of the entire file.
+
+Score: 0.95 / 1
+Feedback:
+You covered parallel uploads, resumability, and retrying only failed chunks well; adding that chunking reduces memory overhead, since you never load the whole file at once, would complete it.
+
+Question 2
+------------------------------------------------------------
+Q: How does deduplication reduce storage costs?
+
+Your answer:
+Chunk deduplication the identification of chunks with the same content within a user's space and reusing the same actual stored chunk for several files, instead of storing 'N' identical but separate chunks.
+
+Identical chunks are identified by their hash, but can only be deduped within the scope of a user, to avoid security and ownership issues.
+
+Additionally, deduped chunks still need to be replicated to avoid data loss and the system must make sure that editing one file that contains the chunk does not affect the others (e.g via copy-on-write).
+
+Sample answer:
+By storing identical blocks only once using content-based hashing (e.g., SHA-256), then maintaining references/pointers from multiple files to the same physical block.
+
+Score: 1 / 1
+Feedback:
+You nailed the core idea of hash-based chunk reuse; to make it complete, note explicitly that files hold references to the shared chunk, so storage shrinks.
+
+Question 3
+------------------------------------------------------------
+Q: Why does file metadata require strong consistency?
+
+Your answer:
+Metadata can hold access permissions, which need to be followed by every server & client, to avoid security issues, so delays in update reads might not be acceptable.
+
+Additionally, metadata describes how to rebuild the file - versions, chunk-IDs, checksums, etc - so inconsistent reads might result in corrupted file downloads. Metadata also holds revision numbers & IDs, which could cause conflicts in case of inconsistent reads.
+
+Sample answer:
+Users expect immediate and accurate visibility of filenames, permissions, sharing settings, and versions across all devices. Stale metadata can lead to security issues, lost updates, or confusion.
+
+Score: 0.95 / 1
+Feedback:
+You covered security, versions, and conflicts well; to round it out, mention that users expect filenames and sharing settings to appear immediately across all their devices.
+
+Question 4
+------------------------------------------------------------
+Q: How would you design resumable uploads?
+
+Your answer:
+Keep chunking in the client.
+When the upload begins, the file's metadata and a chunk manifest is uploaded to the server, stored with status "in progress" with a TTL and ack'd back.
+While the upload is in progress, each successfully uploaded chunk is checked against the manifest - count, order, checksum, etc.
+
+The client stores the local state to local DB, so pending tasks can be checked and resumed after interruptions.
+Once the upload can be resumed - client that was closed is reopened, network is back up, etc - the client asks the server for confirmation of uploaded chunks for the manifest. (this assumes that the file is still locally available and unchanged. If not - display an appropriate error).
+In case no chunks were uploaded or the "in progress" upload expired and data was dropped by BE or a newer version was uploaded meanwhile, notify the user so they can make a decisions on how to proceed.
+Otherwise, resume upload of remaining chunks.
+
+Sample answer:
+Track uploaded chunks with unique identifiers in persistent storage, store chunk checksums for validation, maintain upload session state, and allow clients to query which chunks are missing to resume from the last successful checkpoint.
+
+Score: 0.92 / 1
+Feedback:
+Your design covers the manifest, checksums, session TTL, and querying the server for uploaded chunks, so the main gap is making the server persist chunk state durably for resumption.
+
+Question 5
+------------------------------------------------------------
+Q: Why use block-level storage instead of whole-file storage?
+
+Your answer:
+It allows:
+ - uploading several blocks in parallel, making upload faster
+ - uploading only modified blocks and retrying only failed blocks, lowering bandwidth use
+ - resuming a partial upload after interruption, instead of re-uploading the whole file
+ - blocks can be stored in different physical servers, making horizontal scaling easier
+ - blocks can be encrypted and compressed separately and in parallel, making processing faster
+ - blocks can be deduped, lowering storage needs
+
+Sample answer:
+It allows efficient incremental updates by only uploading changed blocks, enables deduplication across files, reduces bandwidth and storage usage, and makes syncing faster for large files with small changes.
+
+Score: 0.95 / 1
+Feedback:
+You covered the key points well: incremental uploads of changed blocks, dedup, and bandwidth savings, plus useful extras like parallelism and resumable uploads.
+
+Question 6
+------------------------------------------------------------
+Q: How do you support file versioning?
+
+Your answer:
+Instead of replacing old blocks/files, copy on write and keep a mapping of file version to block IDs in the DB.
+
+For practical storage and DB size reasons, some limit can be placed on versions, e.g. dropping old versions after a certain number of revisions.
+
+Sample answer:
+Store immutable versions as separate objects with version IDs, maintain a version history chain with pointers/metadata linking versions, optionally use copy-on-write or delta encoding, and implement retention policies for garbage collection.
+
+Score: 0.9 / 1
+Feedback:
+You covered copy on write, version to block mapping, and retention limits well; next, mention deduplicating unchanged blocks or delta encoding, and garbage collecting blocks no version references.
+
+Question 7
+------------------------------------------------------------
+Q: How do you sync files across devices?
+
+Your answer:
+A notification service singles the devices that a file that they can see is updated.
+If the device is online and a local copy of that file required, it can check that the upload is finished and the latest version is newer that it's current one and begin download of changed blocks.
+
+Online devices can use long polling to track events, since the limited number of expected updates means that the long poll won;t have to dis- & re-connect too often.
+For offline devices, a Queue maintains a set of pending updates which are drained when the device comes back online.
+
+In case of conflicts - a conflict resolution strategy is needed - prompt the user, newest edit wins, etc. 
+
+Sample answer:
+Use background sync with delta detection (comparing checksums/timestamps), implement conflict resolution strategies (last-write-wins, version branching, or user prompts), employ push notifications or long-polling for real-time updates, and maintain sync state per device.
+
+Score: 0.85 / 1
+Feedback:
+You cover notifications, long polling, delta block download, and conflict resolution well; add that each device keeps its own sync state, such as last synced version, to detect what changed.
+
+Question 8
+------------------------------------------------------------
+Q: What consistency model is needed for file content?
+
+Your answer:
+For the content itself, eventual consistency is usually sufficient, since some delay in update visibility is generally acceptable.
+
+Metadata must be strongly consistent tho, since as discussed in "Why does file metadata require strong consistency?", it can hold visibility & access information. 
+
+Sample answer:
+Eventual consistency is acceptable for file content since users can tolerate brief sync delays. However, metadata operations (renames, deletes, permissions) require strong consistency to prevent conflicts and security issues.
+
+Score: 0.95 / 1
+Feedback:
+You nailed the core idea; to strengthen it, also mention that renames and deletes need strong consistency to avoid conflicts, not just permissions.
+
+Question 9
+------------------------------------------------------------
+Q: How do you detect file conflicts?
+
+Your answer:
+When the local version contains changes and the remote version has a higher version_ID, meaning the remote was changed after the last sync to local.
+
+File and block hashes or checksums can be used to check content match.
+
+Sample answer:
+Compare version vectors, logical clocks, or timestamps across devices. Detect conflicts when concurrent modifications occur on different devices before syncing. Use file hashes to detect content-level changes and track last-synced versions per client.
+
+Score: 0.8 / 1
+Feedback:
+Your version comparison and hash checks fit well; add that a conflict arises only when both sides changed since the last synced version, which version vectors detect as concurrent edits.
+
+Question 10
+------------------------------------------------------------
+Q: How would you design collaborative editing?
+
+Your answer:
+If collaborative editing is same-time, it would require real-time connection to share changes and apply updates live.
+Connection has to be bi-directional, to send and receive changes, so likely WebSocets.
+Only changes should be exchanged, since sending the whole file each time is impractical.
+
+Sample answer:
+Use Operational Transforms (OT) to transform concurrent operations for consistency, or use Conflict-free Replicated Data Types (CRDTs) for mathematical conflict resolution. Implement centralized coordination server, maintain operation history, and use WebSockets for real-time propagation.
+
+Score: 0.4 / 1
+Feedback:
+You covered WebSockets and sending only changes, but you left out how simultaneous edits get merged; add Operational Transforms or CRDTs to keep every user's document consistent.
+
+Question 11
+------------------------------------------------------------
+Q: How do you enforce access control efficiently?
+
+Your answer:
+Cache (user, group) and (group, file, permission) but invalidate on write or write-through to avoid stale data giving excessive access.
+Keep short TTLs as a backup.
+
+Short-lived JWTs can encode group membership and can be checked locally without having to re-read networked components.  
+
+Use ReBACs - Relationship Based Access Control, where permissions are tracked as relations.
+Users are members of groups.
+Groups have certain rights on certain files.
+Certain files can inherit rights from their parents.
+
+ReBAC combines the slightly older models of RBAC - role based access control and ACL - access control lists.
+RBAC is roles (groups) given to users and giving permissions to the groups.
+Access Control Lists attach a list of users with permissions per file.
+
+Sample answer:
+Cache permissions at multiple layers (CDN, application, client), use signed tokens (JWT) with expiration for stateless validation, implement role-based access control (RBAC), employ access control lists (ACLs), and invalidate caches on permission changes.
+
+Score: 0.9 / 1
+Feedback:
+Your answer covers caching with invalidation, short-lived JWTs, and ReBAC well; to improve, name the layers where permissions are cached (CDN, application, client).
+
+Question 12
+------------------------------------------------------------
+Q: What happens if sync fails midway?
+
+Your answer:
+If syncing metadata, retry the sync with wait intervals, back off periods & retry quotas to avoid DDoSing your own service.
+
+If syncing a file, all of the above, but recheck remote meta for newer version, to avoid up-down-loading older over newer.
+Keep track of successfully synced blocks, and if versions haven't changed, only redo the ones that aren't synced before the failure.
+
+Sample answer:
+Resume from last successful state using checkpoints, retry failed operations with exponential backoff, maintain idempotency to prevent duplicate operations, log failures for debugging, and notify users of persistent failures requiring intervention.
+
+Score: 0.8 / 1
+Feedback:
+You covered retries with backoff and resuming from synced blocks well; add idempotency so retried operations don't duplicate, plus logging and notifying users when failures persist.
+
+Question 13
+------------------------------------------------------------
+Q: How do you optimize small file performance?
+
+Your answer:
+Batched up/download when possible.
+
+Sample answer:
+Batch metadata operations to reduce round trips, cache metadata aggressively at multiple layers, bundle small files together, use connection pooling, implement read-ahead prefetching, and optimize database indexes for metadata queries.
+
+Score: 0.3 / 1
+Feedback:
+Batching is a good start, but you'd also want caching metadata, bundling small files together, and connection pooling to cut the per-file overhead that hurts small files.
+
+Question 14
+------------------------------------------------------------
+Q: How do you prevent data loss?
+
+Your answer:
+Replicate data across several DCs and regions to avoid local network or DC issues making data temporarily or permanently unavailable. 
+Perform regular, scheduled backups.
+
+Sample answer:
+Use multi-region replication (typically 3+ replicas), implement regular incremental and full backups, employ erasure coding for durability, perform checksum validation on reads/writes, maintain version history, and use RAID or distributed storage systems.
+
+Score: 0.65 / 1
+Feedback:
+You nailed replication and backups; to improve, add checksum validation and erasure coding so silent corruption gets caught and data survives failures with less storage overhead.
+
+Question 15
+------------------------------------------------------------
+Q: What is the hardest problem in cloud storage systems?
+
+Your answer:
+Maintaining strong consistency for metadata, keeping availability high and latency low.
+Handling geographically dispersed collaborative or concurrent edits of the same files. 
+Efficient storage and transport of files.
+
+
+Sample answer:
+Balancing consistency, performance, and collaboration in distributed environments while handling conflicts, ensuring low latency, maintaining strong consistency for metadata, achieving eventual consistency for content, and scaling to millions of concurrent users.
+
+Score: 0.8 / 1
+Feedback:
+You covered metadata consistency, latency, and concurrent edits well; add that file content can use eventual consistency with conflict resolution, and that scaling to millions of users is the key challenge.
