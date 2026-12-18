@@ -487,7 +487,8 @@ class PracticePage(Adw.NavigationPage):
 
     def toggle_details(self, on):
         """Reveal: show or hide the question's details. Shown once, it counts as revealed in
-        this attempt, even when hidden again."""
+        this attempt, even when hidden again. The first Reveal saves the draft at once, so
+        the save dates it with the text typed before it (R38's P7)."""
         if self.current is None:
             return
         self.revealer.set_reveal_child(on)
@@ -501,7 +502,7 @@ class PracticePage(Adw.NavigationPage):
             self._dirty = True
             self._update_row(self.current)
             self._update_progress()
-            self._schedule_save()
+            self.save()
             self.win.update_actions()
 
     def load_original(self):

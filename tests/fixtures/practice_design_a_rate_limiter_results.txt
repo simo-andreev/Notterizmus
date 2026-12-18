@@ -1,0 +1,95 @@
+Design a Rate Limiter (results)
+============================================================
+Format: notterizmus-results/1
+Test ID: topcoding-design-a-rate-limiter-0b400717
+Attempt ID: 2026-12-18T08:05:00Z
+Total score: 2.45 / 19 (12.9%)
+Rated: 2026-12-18 10:52 +02:00
+Rater: notterizmus-test-rater 0.3.0
+
+Summary:
+Practised 3 of 19 questions; question 3 was changed after seeing the sample answer.
+
+What to learn: the trade-offs of where a rate limiter runs.
+
+Question 1
+------------------------------------------------------------
+Score: 0.85 / 1
+Feedback:
+Covers the purpose; to complete it, add that limits are per user, IP or API key.
+
+Question 2
+------------------------------------------------------------
+Score: 0.7 / 1
+Feedback:
+Names the three places; to complete it, add the trade-offs of each.
+
+Question 3
+------------------------------------------------------------
+Score: 0.9 / 1
+Feedback:
+Explains the refill and the bucket size; to complete it, add that bursts are allowed.
+
+Question 4
+------------------------------------------------------------
+Score: 0 / 1
+
+Question 5
+------------------------------------------------------------
+Score: 0 / 1
+
+Question 6
+------------------------------------------------------------
+Score: 0 / 1
+
+Question 7
+------------------------------------------------------------
+Score: 0 / 1
+
+Question 8
+------------------------------------------------------------
+Score: 0 / 1
+
+Question 9
+------------------------------------------------------------
+Score: 0 / 1
+
+Question 10
+------------------------------------------------------------
+Score: 0 / 1
+
+Question 11
+------------------------------------------------------------
+Score: 0 / 1
+
+Question 12
+------------------------------------------------------------
+Score: 0 / 1
+
+Question 13
+------------------------------------------------------------
+Score: 0 / 1
+
+Question 14
+------------------------------------------------------------
+Score: 0 / 1
+
+Question 15
+------------------------------------------------------------
+Score: 0 / 1
+
+Question 16
+------------------------------------------------------------
+Score: 0 / 1
+
+Question 17
+------------------------------------------------------------
+Score: 0 / 1
+
+Question 18
+------------------------------------------------------------
+Score: 0 / 1
+
+Question 19
+------------------------------------------------------------
+Score: 0 / 1

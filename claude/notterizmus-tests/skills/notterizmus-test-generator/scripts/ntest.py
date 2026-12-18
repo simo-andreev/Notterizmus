@@ -409,6 +409,7 @@ class Question:
     chosen: tuple | None = None  # Your choice or Your choices: letters, () for none
     answer: str | None = None  # Your answer; None when it was left blank
     score: Score | None = None  # the app's, for a choice question
+    revealed: bool = False  # practice of an assessment: the answer was changed after its Reveal (R38)
     lines: dict = field(default_factory=dict, repr=False, compare=False)  # part -> its line, when read
 
     @property
@@ -448,6 +449,7 @@ class Answers:
     time_bracket: str
     questions: list = field(default_factory=list)
     attempt_number: int | None = None
+    assessment: str | None = None  # practice of a TopCoding assessment: its title and when it was completed (R38)
     language: str | None = None
     book: str | None = None
     chapters: list = field(default_factory=list)
@@ -497,13 +499,13 @@ _NAMES = {n.casefold(): n for n in (
     "Time bracket", "Time on questions", "Choice score", "Exported", "App", "Total score", "Rated", "Rater",
     "Instructions", "Summary", "Type", "Points", "Suggested time", "Time on question", "Topic", "Chapter",
     "Prompt", "Options", "Correct", "Explanation", "Sample answer", "Key points", "Your choice",
-    "Your choices", "Your answer", "Score", "Feedback")}
+    "Your choices", "Your answer", "Score", "Feedback", "Assessment", "Revealed")}
 
 _HEADER = {
     "test": ("test id", "language", "book", "chapters", "target time", "yellow from", "choice scoring", "created",
              "generator", "sources"),
-    "answers": ("test id", "attempt id", "attempt number", "language", "book", "chapters", "target time",
-                "yellow from", "choice scoring", "started", "finished", "time spent", "time bracket",
+    "answers": ("test id", "attempt id", "attempt number", "assessment", "language", "book", "chapters",
+                "target time", "yellow from", "choice scoring", "started", "finished", "time spent", "time bracket",
                 "time on questions", "choice score", "exported", "app"),
     "results": ("test id", "attempt id", "total score", "rated", "rater"),
 }
@@ -527,7 +529,7 @@ _AFTER = {  # the fields that may come after a question's blocks; also "Your ans
 _FIELDS = {  # a question's fields this version knows
     "test": ("type", "points", "suggested time", "topic", "chapter", "correct"),
     "answers": ("type", "points", "suggested time", "time on question", "topic", "chapter", "correct",
-                "your choice", "your choices", "score", "your answer"),
+                "your choice", "your choices", "score", "your answer", "revealed"),
     "results": ("score",),
 }
 _ALL = ("type", "points", "suggested time", "time on question", "topic", "chapter", "prompt")
@@ -537,7 +539,7 @@ _ALLOWED = {
              "open": _ALL + ("sample answer", "key points")},
     "answers": {"single": _ALL + ("options", "your choice", "correct", "score", "explanation"),
                 "multiple": _ALL + ("options", "your choices", "correct", "score", "explanation"),
-                "open": _ALL + ("your answer", "sample answer", "key points")},
+                "open": _ALL + ("revealed", "your answer", "sample answer", "key points")},
 }
 _REQUIRED = {  # in the order writers use
     "test": {"single": ("prompt", "options", "correct"), "multiple": ("prompt", "options", "correct"),
@@ -929,7 +931,7 @@ class _Reader:
 
         q = Question(number, qtype, self.text(parts["prompt"], "prompt"))
         q.lines = {"heading": heading, **{key: part.line for key, part in parts.items()}}
-        for key in ("points", "suggested time", "time on question", "topic", "chapter"):
+        for key in ("points", "suggested time", "time on question", "revealed", "topic", "chapter"):
             if key in parts and key in _FIELDS[kind]:
                 setattr(q, key.replace(" ", "_"), self.field(parts, key, number))
         if q.chapter is not None and chapters and not any(parse_chapter(q.chapter).matches(c) for c in chapters):
@@ -1201,6 +1203,13 @@ def _type(value, _name, _kind):
     return t
 
 
+def _yes_no(value, name, _kind):
+    t = value.casefold()
+    if t not in ("yes", "no"):
+        raise _Bad(f"“{name}: {_short(value)}” should be yes or no")
+    return t == "yes"
+
+
 def _bracket(value, _name, _kind):
     t = value.casefold()
     if t not in BRACKETS:
@@ -1214,7 +1223,7 @@ _CONVERT = {
     "attempt number": _whole,
     "language": lambda v, n, k: parse_language(v),
     "book": _plain, "generator": _plain, "sources": _plain, "app": _plain, "rater": _plain, "topic": _plain,
-    "chapter": _plain,
+    "chapter": _plain, "assessment": _plain, "revealed": _yes_no,
     "chapters": lambda v, n, k: parse_chapters(v),
     "target time": _positive_duration, "yellow from": _positive_duration, "suggested time": _positive_duration,
     "time spent": lambda v, n, k: parse_duration(v), "time on questions": lambda v, n, k: parse_duration(v),
@@ -1278,6 +1287,7 @@ def _write_question(out, kind, q):
               ("Suggested time", q.suggested_time and format_duration(q.suggested_time))]
     if kind == "answers":
         fields.append(("Time on question", None if q.time_on_question is None else format_duration(q.time_on_question)))
+        fields.append(("Revealed", "yes" if q.revealed else None))
     fields += [("Topic", q.topic), ("Chapter", q.chapter), *q.extra.items()]
     out += [f"{name}: {value}" for name, value in fields if value]
     _block(out, kind, "prompt", "Prompt", q.prompt)

@@ -87,7 +87,7 @@ notterizmus-test-generator ──test.txt──▶ Notterizmus: import, link, ta
 | D7 | **The generator works from any mix of four sources** (answer 4): your chapter notes, a topic or book chapter by name, attached source text, and your weak spots (earlier results and graded TopCoding reports). | |
 | D8 | **Three text formats with one skeleton**, in the style of TopCoding's report: a title underlined with `=`, `Question N` underlined with `-`, and `Name: value` lines. Labels are English whatever the test's language. The app tells a file's kind by its `Format:` line, never by its name. | Readable and editable by hand, written reliably by Claude with the checker, and read with the same techniques as `assessment_txt.py`. |
 | D9 | **Tests have a hidden folder of their own**, `<notes folder>/.custom-tests/`, next to `.assessments/` (agreed 2026-12-09). | An older version of the app, for example on another computer through a sync tool, never lists a test as an assessment it can't read. |
-| D10 | **The app never talks to Claude or the network.** Files go between the app and the skills by your hand: save and import, or copy and paste. | As with TopCoding (R35) and the rest of the app. Rating from inside the app is a later option (R37d). |
+| D10 | **The app never opens a network connection.** Files go between the app and the skills by your hand: save and import, or copy and paste. Since R38 (agreed 2026-12-18), the app may also start Claude Code to rate an attempt, with your OK each time. | As with TopCoding (R35) and the rest of the app. With R38 the app still has no network code: Claude Code makes the requests, under your sign-in. |
 | D11 | **Importing results is your choice, and whole or nothing.** A results file is checked against the attempt it names, and any mismatch refuses it, naming the question. | Stored scores always fit their attempt. |
 | D12 | **The scoring rule is a setting** (2026-12-09): what a right and a wrong option count, and how low a question can go. A test file can set it (`Choice scoring`); otherwise the app's default applies, from the rules file's new `[tests]` section, as it stands when an attempt starts. Each answers file states the rule its scores came from, so a changed default never changes an attempt's scores. | The rule can be adjusted later without a new version of the app or of the formats, and old scores stay comparable. |
 | D13 | **The generator sizes each test from your time and the material** (2026-12-09). It asks for an approximate time every time, unless the request gives one, then chooses how many questions, and which kinds, by what the material calls for: 75 s per a/b/c/d question, 2 min per multiple-choice question, and 5 or 10 min per short or long open question. Each question carries its time as `Suggested time`, and its points follow it: 1, 2, 4 or 8. | The time you have decides the length; the subject decides the mix. Points that follow the time make every minute weigh the same. |
@@ -218,6 +218,8 @@ notterizmus-test-generator ──test.txt──▶ Notterizmus: import, link, ta
     every time. The same answers rated twice may differ by at most 5% of a question's
     points. Calibration: your graded TopCoding reports, converted to answers files, are
     scored within 0.1 of TopCoding's per question on average.
+    Since 2026-12-19 the reports are the 17 in `tests/fixtures/assessments`, and the
+    grading matched is TopCoding's since December 2026 (R38's D14).
 
 ### Import, storage and links (I)
 
@@ -640,6 +642,11 @@ the rater skill.
   `SKILL.md` (a list's sample items are examples; an exact mechanism needs no side
   properties; one key point explained is 0.7). Rating twice in fresh conversations (eval
   4) is yours to run with skill-creator.
+- [x] Recalibrated on 2026-12-19, on the 17 graded reports you added to
+  `tests/fixtures/assessments`, to TopCoding's grading since December 2026 (R38's D14;
+  [results](R38-rating-practice.md#calibration-2026-12-19)). Plugin 0.2.1. It reverses
+  two of the rules above, which that grading contradicts: a list's sample items count as
+  key points, and so do side points the sample makes.
 - [ ] Rebuild the plugin and install it again in both places.
 
 Done when the results for the golden answers file, and for one of your real attempts,
@@ -677,7 +684,7 @@ test page and in the list.
 |---|---|---|
 | R37b | **Shuffled redo**: the questions and options in a new order on each attempt, with the letters mapped back for the export and the results | S–M |
 | R37c | **Progress**: each test's scores across its attempts as a chart, and the weakest topics of a book across its tests | M |
-| R37d | **Rate from the app**: run the rater through Claude Code's command line (`claude -p`), with your OK each time. It shares R31's questions about providers and keys | M |
+| R37d | **Rate from the app**: run the rater through Claude Code's command line (`claude -p`), with your OK each time. It shares R31's questions about providers and keys. Folded into R38 on 2026-12-18, which rates assessment practice too: [R38-rating-practice.md](R38-rating-practice.md) | M |
 | R37e | **Generate from the app**: "New Test from This Chapter…", running the generator the same way as R37d | M |
 | R37f | **One plugin for both raters**: move topcoding-assessment-rater into this plugin, with one shared calibration file | S |
 | R37g | **A clock for assessments**: R35's practice timed with this clock, against the report's `Time allocated` | S |

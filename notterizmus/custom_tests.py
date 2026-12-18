@@ -63,8 +63,7 @@ class NotImportable(ValueError):
     """A file that is neither of the custom tests' kinds nor a TopCoding report."""
 
 
-class Gone(ValueError):
-    """The test or the attempt a results file is for isn't there (R37, G1)."""
+Gone = assessments.Gone  # the test or the attempt a results file is for isn't there (R37, G1)
 
 
 @dataclass
@@ -696,9 +695,10 @@ def answers_name(title, attempt, tz=None):
 
 # -- results (G) ---------------------------------------------------------------------------
 
-RESULTS_FORMAT = "notterizmus-test-results/1"  # results/<attempt>.json
-EARLIER = "earlier"
-_RESULTS_FIELDS = ("format", "attempt_id", "imported", "source", "sha256", "total", "scores", "rated", "rater")
+# Kept as assessments.py keeps a practice attempt's (R38, K1): store_results(),
+# read_results() and results_file() take a test or an assessment.
+from .assessments import (  # noqa: E402
+    EARLIER, RESULTS_FORMAT, StoredResults, _results_total, read_results, results_file, store_results)
 
 
 @dataclass
@@ -708,20 +708,6 @@ class ResultsFound:
     test: CustomTest
     attempt: TestAttempt
     earlier: object = None  # ct.Score
-
-
-@dataclass
-class StoredResults:
-    """An attempt's imported results: the file as read, and how it came."""
-    doc: object  # custom_test_txt.Results
-    path: Path
-    imported: datetime | None = None
-    source: str = ""
-    sha256: str = ""
-
-    @property
-    def total(self):
-        return self.doc.total_score
 
 
 def find_results_attempt(root, doc):
@@ -745,94 +731,7 @@ def find_results_attempt(root, doc):
     ct.check_against(doc, answers_doc(test, attempt, exported=attempt.finished or attempt.started, app=""))
     return ResultsFound(t, attempt, attempt.rated)
 
-
-def results_file(t, attempt):
-    """results/<attempt>.txt: where an attempt's results are kept (G4)."""
-    return Path(t.folder) / RESULTS / f"{attempt.path.stem}.txt"
-
-
-def store_results(t, attempt, data, doc, source="", now=None):
-    """Keep data, results checked by find_results_attempt(), as the attempt's: byte for
-    byte as results/<attempt>.txt, then what was read as its .json (G4). Results the
-    attempt had already go to results/earlier/ first (Replace). Returns StoredResults."""
-    path = results_file(t, attempt)
-    path.parent.mkdir(exist_ok=True)
-    now = assessments._now(now)
-    if path.exists():
-        earlier = path.parent / EARLIER
-        earlier.mkdir(exist_ok=True)
-        aside = f"{path.stem} replaced {now.astimezone(timezone.utc):{assessments._STAMP}}Z"
-        old_json = path.with_suffix(".json")
-        if old_json.exists():
-            os.replace(old_json, earlier / f"{aside}.json")
-        os.replace(path, earlier / f"{aside}.txt")
-        sync_folder(earlier)
-    with atomic_write(path, binary=True) as f:
-        f.write(data)
-    stored = StoredResults(doc, path, now, source, hashlib.sha256(data).hexdigest())
-    _write_json(path.with_suffix(".json"), _results_json(stored, attempt.attempt_id))
-    return stored
-
-
-def read_results(t, attempt):
-    """The attempt's results (StoredResults), or None if it has none. Raises OSError or
-    custom_test_txt.TestFileError for results that can't be read."""
-    path = results_file(t, attempt)
-    try:
-        data = path.read_bytes()
-    except FileNotFoundError:
-        return None
-    stored = StoredResults(ct.parse(data), path, sha256=hashlib.sha256(data).hexdigest())
-    try:
-        d = assessments._read_json(path.with_suffix(".json"))
-        if d.get("sha256") == stored.sha256:
-            stored.imported, stored.source = _when(d.get("imported")), _str(d.get("source"))
-    except (OSError, ValueError, AttributeError):
-        pass
-    return stored
-
-
-def _results_json(stored, attempt_id):
-    doc = stored.doc
-    return {"format": RESULTS_FORMAT, "attempt_id": attempt_id, "imported": _iso(stored.imported),
-            "source": stored.source, "sha256": stored.sha256, "total": str(doc.total_score),
-            "scores": {str(q.number): str(q.score) for q in doc.questions},
-            "rated": None if doc.rated is None else doc.rated.at.isoformat(), "rater": doc.rater}
-
-
-def _results_total(folder, stem):
-    """The total of the results kept for the attempt named stem (a ct.Score), or None.
-    From results/<stem>.json, or else read from the .txt, whose .json is written again
-    (the .txt back from the Trash by Undo, or a write that stopped in between)."""
-    path = Path(folder) / RESULTS / f"{stem}.txt"
-    if not path.is_file():
-        return None
-    try:
-        d = assessments._read_json(path.with_suffix(".json"))
-        return ct.parse_score(d["total"], total=True, name="Total score")
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        pass
-    try:
-        data = path.read_bytes()
-        stored = StoredResults(ct.parse(data), path, assessments._modified(path), "", hashlib.sha256(data).hexdigest())
-    except (OSError, ValueError) as e:
-        log.warning("can't read %s: %s", path, e)
-        return None
-    try:
-        _write_json(path.with_suffix(".json"), _results_json(stored, stored.doc.attempt_id))
-    except OSError as e:
-        log.warning("can't write %s: %s", path.with_suffix(".json"), e)
-    return stored.total
-
-
-_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-
-
-def day_and_time(when, time=True, comma=False):
-    """'8 Dec 15:02' (or '8 Dec', or '8 Dec, 15:02'), in English as the app's words are,
-    whatever the locale's month names: strftime's %b follows LC_TIME, which GTK sets."""
-    day = f"{when.day} {_MONTHS[when.month - 1]}"
-    return day if not time else f"{day}{',' if comma else ''} {when:%H:%M}"
+day_and_time = assessments.day_and_time
 
 
 def score_category(score):

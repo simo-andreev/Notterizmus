@@ -7,10 +7,11 @@ import os
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from pathlib import Path
 from unittest import mock
 
-from notterizmus import assessments as store, library
+from notterizmus import assessments as store, custom_test_txt as ct, library
 from notterizmus.assessment_txt import PARSER_VERSION, Points, Report, ReportError, parse
 from notterizmus.assessments import Answer, Attempt, Link
 
@@ -19,6 +20,28 @@ GRADED = (FIXTURES / "assessment_design_a_rate_limiter.txt").read_bytes()
 UNGRADED = (FIXTURES / "assessment_design_a_rate_limiter_ungraded.txt").read_bytes()
 NOW = datetime(2026, 11, 25, 12, 0, 0, tzinfo=timezone.utc)
 FOLDER = "design_a_rate_limiter_2026-11-23T19-05-51"
+PRACTICE_ANSWERS = (FIXTURES / "practice_design_a_rate_limiter_answers.txt").read_bytes()
+PRACTICE_RESULTS = (FIXTURES / "practice_design_a_rate_limiter_results.txt").read_bytes()
+TZ = timezone(timedelta(hours=2))
+
+
+def at(hour, minute):
+    return datetime(2026, 12, 18, hour, minute, tzinfo=TZ).isoformat()
+
+
+# The practice attempt the golden files are of (R38): answered, revealed after writing,
+# changed after its Reveal, revealed but blank, and 15 not practised.
+PRACTICE = {"format": "notterizmus-attempt/1", "started": at(10, 5), "finished": at(10, 40), "answers": {
+    "1": {"text": "A rate limiter caps how many requests a client can send in a window of time, to "
+                  "protect the service from overload and abuse.", "revealed": False, "edited": at(10, 10)},
+    "2": {"text": "On the client, on the server, or in a middleware such as an API gateway.\n\n"
+                  "The client can't be trusted, so the server side or a gateway is usual.",
+          "revealed": True, "edited": at(10, 20), "revealed_at": at(10, 20)},
+    "3": {"text": "Token bucket: tokens refill at a fixed rate up to the bucket's size; each request "
+                  "takes one, and a request with none left is dropped.",
+          "revealed": True, "edited": at(10, 30), "revealed_at": at(10, 25)},
+    "4": {"text": "", "revealed": True, "edited": at(10, 32), "revealed_at": at(10, 32)}}}
+PRACTICE_FILE = "2026-12-18T08-40-00Z.json"
 
 
 def report_text(title="Design a Thing", completed="24.11.2026 г., 10:00:00 ч."):
@@ -198,7 +221,8 @@ class DraftTest(StoreTest):
         self.assertEqual((again.drafted(), again.revealed()), ({2}, {5}))
         edited = NOW.astimezone().isoformat(timespec="seconds")
         self.assertEqual(self.stored(a, "draft.json")["answers"], {
-            "2": {"text": text, "revealed": False, "edited": edited}, "5": {"text": "", "revealed": True, "edited": edited}})
+            "2": {"text": text, "revealed": False, "edited": edited},
+        "5": {"text": "", "revealed": True, "edited": edited, "revealed_at": edited}})
         self.assertTrue(store.load(a.folder).has_draft)
 
     def test_fields_this_version_does_not_know_are_kept(self):
@@ -438,6 +462,196 @@ class ConflictTest(StoreTest):
         self.assertIsNone(store.write_draft(a, mine, now=NOW))
         self.assertEqual(mine.set_aside.read_text(encoding="utf-8"), "{conflict")
         self.assertEqual(store.read_draft(a).answer(1).text, "mine")
+
+
+class RevealTimeTest(StoreTest):
+    """When an answer was revealed, to tell an answer changed after its Reveal (R38's P7)."""
+
+    def test_a_reveal_is_dated_by_its_save_and_only_a_later_change_counts(self):
+        a = self.add()
+        draft = Attempt(answers={1: Answer("written first"), 2: Answer("typed before the Reveal")})
+        store.write_draft(a, draft, now=NOW)
+        draft.answers[1].revealed = True                      # revealed after writing it, to compare
+        draft.answers[2].revealed = True
+        draft.answers[2].text = "typed before the Reveal, saved with it"
+        store.write_draft(a, draft, now=NOW + timedelta(minutes=1))
+        again = store.read_draft(a)
+        self.assertEqual({n: x.revealed_at for n, x in again.answers.items()},
+                         {1: NOW + timedelta(minutes=1), 2: NOW + timedelta(minutes=1)})
+        self.assertFalse(any(x.changed_after_reveal for x in again.answers.values()))
+
+        again.answers[2].text = "changed after seeing the sample"
+        store.write_draft(a, again, now=NOW + timedelta(minutes=3))
+        again = store.read_draft(a)
+        self.assertEqual((again.answer(1).changed_after_reveal, again.answer(2).changed_after_reveal), (False, True))
+        self.assertEqual(again.answer(2).revealed_at, NOW + timedelta(minutes=1), "a Reveal keeps its date")
+
+    def test_a_change_in_the_second_of_the_reveal_still_counts(self):
+        a = self.add()
+        draft = Attempt(answers={1: Answer("x", revealed=True)})
+        store.write_draft(a, draft, now=NOW + timedelta(microseconds=100))
+        draft.answers[1].text = "x, and more"
+        store.write_draft(a, draft, now=NOW + timedelta(microseconds=900_000))
+        again = store.read_draft(a)
+        self.assertTrue(again.answer(1).changed_after_reveal)
+        self.assertEqual(again.answer(1).edited, NOW + timedelta(seconds=1))
+
+    def test_an_answer_an_older_version_revealed_is_marked_once_its_text_changes(self):
+        a = self.add()
+        edited = (NOW - timedelta(hours=1)).astimezone().isoformat(timespec="seconds")
+        self.write(a.folder / "draft.json", {"format": "notterizmus-attempt/1", "started": "2026-11-25T09:00:00+00:00",
+                                             "answers": {"1": {"text": "a", "revealed": True, "edited": edited},
+                                                         "2": {"text": "", "revealed": True}}})
+        draft = store.read_draft(a)
+        self.assertEqual((draft.answer(1).revealed_at, draft.answer(1).changed_after_reveal), (None, False))
+        draft.answers[1].text = "ab"
+        draft.answers[2].text = "b"
+        store.write_draft(a, draft, now=NOW)
+        again = store.read_draft(a)
+        self.assertEqual(again.answer(1).revealed_at, NOW - timedelta(hours=1), "its last edit before the change")
+        self.assertEqual(again.answer(2).revealed_at, datetime(2026, 11, 25, 9, 0, tzinfo=timezone.utc),
+                         "no edit date: the attempt's start")
+        self.assertTrue(again.answer(1).changed_after_reveal and again.answer(2).changed_after_reveal)
+
+    def test_finished_attempts_made_before_this_are_not_marked(self):
+        a = self.add()
+        attempts = a.folder / "attempts"
+        attempts.mkdir()
+        self.write(attempts / "2026-11-25T10-00-00Z.json", {
+            "format": "notterizmus-attempt/1", "started": "2026-11-25T09:00:00+00:00",
+            "finished": "2026-11-25T10:00:00+00:00",
+            "answers": {"1": {"text": "a", "revealed": True, "edited": "2026-11-25T09:30:00+00:00"}}})
+        self.assertFalse(store.last_attempt(a).answer(1).changed_after_reveal)
+
+    def test_an_older_version_keeps_the_date_and_its_change_counts(self):
+        """An older version keeps revealed_at among the fields it doesn't know, and dates
+        its own change to the text: that change came after the Reveal."""
+        a = self.add()
+        draft = Attempt(answers={1: Answer("a", revealed=True)})
+        store.write_draft(a, draft, now=NOW)
+        d = self.stored(a, "draft.json")
+        d["answers"]["1"].update(text="changed by an older version",
+                                 edited=(NOW + timedelta(minutes=2)).isoformat(timespec="seconds"))
+        self.write(a.folder / "draft.json", d)
+        again = store.read_draft(a)
+        self.assertEqual((again.answer(1).revealed_at, again.answer(1).extra), (NOW, {}))
+        self.assertTrue(again.answer(1).changed_after_reveal)
+
+    def test_a_merge_carries_the_reveal_date_with_its_answer(self):
+        a = self.add()
+        mine = Attempt(answers={1: Answer("one")})
+        store.write_draft(a, mine, now=NOW - timedelta(hours=1))
+        theirs = store.read_draft(a)
+        theirs.answers[1].revealed = True
+        store.write_draft(a, theirs, now=NOW - timedelta(minutes=30))     # the other computer revealed it
+        theirs.answers[1].text = "one, changed after"
+        store.write_draft(a, theirs, now=NOW - timedelta(minutes=20))
+        mine.answers[2] = Answer("two")
+        self.assertIsNone(store.write_draft(a, mine, now=NOW))
+        self.assertEqual(sorted(mine.merged_in), [1])
+        again = store.read_draft(a)
+        self.assertEqual(again.answer(1).revealed_at, NOW - timedelta(minutes=30))
+        self.assertTrue(again.answer(1).changed_after_reveal)
+
+
+class PracticeFileTest(StoreTest):
+    """A practice attempt as an answers file to rate, and its results kept (R38's P and K)."""
+
+    def practised(self, attempts=((PRACTICE_FILE, PRACTICE),), **kw):
+        a = self.add(chapter=Link("Book/03 Design a Rate Limiter.notz", "System Design Interview", 3,
+                                  "Design a Rate Limiter"), **kw)
+        (a.folder / "attempts").mkdir()
+        for name, d in attempts:
+            self.write(a.folder / "attempts" / name, d)
+        return a
+
+    def doc(self, a, practice):
+        return store.answers_doc(a, practice, exported=datetime(2026, 12, 18, 10, 41, 7, tzinfo=TZ),
+                                 app="Notterizmus 1.14.0", language="en", tz=TZ)
+
+    def test_the_answers_file_is_written_byte_for_byte(self):
+        a = self.practised()
+        [practice] = store.practice_attempts(a)
+        self.assertEqual(ct.write(self.doc(a, practice)).encode(), PRACTICE_ANSWERS)
+        doc = ct.parse(PRACTICE_ANSWERS)
+        self.assertEqual([q.number for q in doc.questions if q.revealed], [3], "changed after its Reveal (P7)")
+        self.assertEqual([q.number for q in doc.questions if q.answer], [1, 2, 3])
+        self.assertEqual(doc.assessment, "Design a Rate Limiter, completed 2026-11-23 19:05:51")
+        self.assertEqual(ct.write(doc).encode(), PRACTICE_ANSWERS, "read and written back alike")
+
+    def test_test_ids(self):
+        a = self.practised()
+        self.assertEqual(store.test_id(a), "topcoding-design-a-rate-limiter-0b400717")
+        bulgarian = self.add(report_text("Проектиране на ограничител на заявки"))
+        self.assertRegex(store.test_id(bulgarian), r"^topcoding-[0-9a-f]{8}$")
+        long = self.add(report_text("Design " + "a very long title " * 12))
+        self.assertIn(len(store.test_id(long)), (79, 80), "cut to 80, without a “-” at the cut")
+        self.assertRegex(store.test_id(long), r"^topcoding-design-a-very-long-title-.*[a-z]-[0-9a-f]{8}$")
+        for t in (a, bulgarian, long):
+            self.assertEqual(ct.parse_test_id(store.test_id(t)), store.test_id(t))
+        again = store.replace_report(a, UNGRADED)
+        self.assertEqual(store.test_id(again), store.test_id(a), "Replace keeps the folder, so the ID")
+
+    def test_attempt_ids_and_numbers_count_only_your_finished_attempts(self):
+        same = dict(PRACTICE, finished=at(11, 0))
+        merged = dict(PRACTICE, origin=store.MERGED, finished=at(10, 50))
+        a = self.practised(((PRACTICE_FILE, PRACTICE), ("2026-12-18T08-50-00Z.json", merged),
+                            ("2026-12-18T09-00-00Z.json", same), ("2026-12-18T09-10-00Z.json", {"broken": 1})))
+        practices = store.practice_attempts(a)
+        self.assertEqual([(p.path.name, p.number, p.attempt_id) for p in practices], [
+            ("2026-12-18T09-00-00Z.json", 2, "2026-12-18T08:05:01Z"),
+            (PRACTICE_FILE, 1, "2026-12-18T08:05:00Z")], "newest first; a second more for the same start")
+
+    def test_a_question_without_a_sample_answer_cant_be_rated(self):
+        a = self.add(report_text())
+        (a.folder / "attempts").mkdir()
+        self.write(a.folder / "attempts" / PRACTICE_FILE, PRACTICE)
+        [practice] = store.practice_attempts(a)
+        with self.assertRaises(store.NoSample) as cm:
+            self.doc(a, practice)
+        self.assertEqual(cm.exception.number, 1)
+
+    def test_the_attempt_score_leaves_out_blank_answers_and_ones_changed_after_their_reveal(self):
+        a = self.practised()
+        [practice] = store.practice_attempts(a)
+        score = store.practice_score(practice.attempt, ct.parse(PRACTICE_RESULTS))
+        self.assertEqual((score.got, score.counted, score.questions, score.changed), (Decimal("1.55"), 2, 19, (3,)))
+        self.assertEqual(str(score), "1.55 / 2 (77.5%) on 2 of 19 questions")
+        none = store.practice_score(Attempt(), ct.parse(PRACTICE_RESULTS))
+        self.assertEqual((none.score, str(none)), (None, "no questions practised"))
+
+    def test_results_are_found_checked_and_kept_in_the_assessments_folder(self):
+        a = self.practised()
+        found = store.find_results_practice(self.root, ct.parse(PRACTICE_RESULTS))
+        self.assertEqual((found.assessment.folder, found.practice.path.name, found.earlier),
+                         (a.folder, PRACTICE_FILE, None))
+        store.store_results(found.assessment, found.practice, PRACTICE_RESULTS, ct.parse(PRACTICE_RESULTS),
+                            source="results.txt", now=NOW)
+        kept = a.folder / "results" / "2026-12-18T08-40-00Z.txt"
+        self.assertEqual(kept.read_bytes(), PRACTICE_RESULTS)
+        self.assertEqual(json.loads(kept.with_suffix(".json").read_text(encoding="utf-8"))["source"], "results.txt")
+        self.assertEqual(store.read_results(a, found.practice).doc, ct.parse(PRACTICE_RESULTS))
+
+        again = store.find_results_practice(self.root, ct.parse(PRACTICE_RESULTS))
+        self.assertEqual(str(again.earlier), "1.55 / 2 (77.5%) on 2 of 19 questions", "rated already: Replace")
+        store.store_results(a, again.practice, PRACTICE_RESULTS, ct.parse(PRACTICE_RESULTS), now=NOW + timedelta(hours=1))
+        self.assertEqual(self.entries(a.folder / "results" / "earlier"), [
+            "2026-12-18T08-40-00Z replaced 2026-11-25T13-00-00Z.json", "2026-12-18T08-40-00Z replaced 2026-11-25T13-00-00Z.txt"])
+        self.assertEqual(store.load(a.folder).attempts, 1, "an older version ignores results/")
+
+    def test_results_that_dont_fit_or_whose_attempt_is_gone_are_refused(self):
+        self.practised()
+        text = PRACTICE_RESULTS.decode()
+        with self.assertRaises(ct.TestFileError) as cm:
+            store.find_results_practice(self.root, ct.parse(text.replace("Score: 0.85 / 1", "Score: 0.85 / 2", 1)
+                                                            .replace("2.45 / 19 (12.9%)", "2.45 / 20 (12.3%)").encode()))
+        self.assertEqual(cm.exception.question, 1)
+        with self.assertRaises(store.Gone) as cm:
+            store.find_results_practice(self.root, ct.parse(text.replace("08:05:00Z", "08:06:00Z").encode()))
+        self.assertIn("a practice attempt at “Design a Rate Limiter” started 18 Dec, 10:06, which isn't there",
+                      str(cm.exception))
+        other = text.replace("0b400717", "00000000").encode()
+        self.assertIsNone(store.find_results_practice(self.root, ct.parse(other)), "no assessment has that ID")
 
 
 class RecoveryTest(StoreTest):

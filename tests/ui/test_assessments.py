@@ -12,6 +12,7 @@ from notterizmus.model import Document
 
 from . import support as ui
 from .test_freeing import Watch
+from ..test_assessments import PRACTICE, PRACTICE_FILE, PRACTICE_RESULTS
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 GRADED = FIXTURES / "assessment_design_a_rate_limiter.txt"
@@ -168,7 +169,9 @@ class AssessmentsTest(ui.UITestCase):
         self.assertTrue(page.rows[1].revealed.get_visible())
         self.saved(page)
         answer = self.draft(page)["answers"]["1"]
-        self.assertTrue(answer.pop("edited"), "dated, for merging drafts (R35e)")
+        edited = answer.pop("edited")
+        self.assertTrue(edited, "dated, for merging drafts (R35e)")
+        self.assertEqual(answer.pop("revealed_at"), edited, "dated revealed by the same save (R38's P7)")
         self.assertEqual(answer, {"text": "", "revealed": True})
         page.show_question(8)  # no answer, a score of 0: no feedback
         self.assertFalse(page.revealer.get_reveal_child(), "each question starts hidden")
@@ -178,6 +181,72 @@ class AssessmentsTest(ui.UITestCase):
         self.assertIn("No feedback (score 0).", shown)
         page.show_question(1)
         self.assertTrue(page.revealer.get_reveal_child(), "a question comes back as it was left")
+
+    def test_reveal_saves_the_draft_at_once_and_a_later_change_counts_as_after_it(self):
+        """R38's P7: text typed before a Reveal is saved with it, so it isn't marked; a
+        change typed after it is."""
+        from notterizmus import assessments as store
+        page = self.page_for_question(2)
+        page.view.get_buffer().set_text("token bucket")
+        page.reveal_btn.set_active(True)  # (before the 800 ms save of the typing)
+        idle()
+        answer = self.draft(page)["answers"]["2"]
+        self.assertEqual((answer["text"], answer["revealed"], answer["revealed_at"]),
+                         ("token bucket", True, answer["edited"]), "saved at once, with the text typed before")
+        self.assertFalse(store.read_draft(page.a).answer(2).changed_after_reveal)
+        page.view.get_buffer().set_text("token bucket, refilled at a steady rate")
+        self.saved(page)
+        self.assertTrue(store.read_draft(page.a).answer(2).changed_after_reveal)
+
+    def practice_results(self, data=PRACTICE_RESULTS):
+        path = Path(self.tmp.name) / "Design a Rate Limiter - results 2026-12-18 1005.txt"
+        path.write_bytes(data)
+        return self.import_file(path)
+
+    def test_practice_results_are_shown_with_their_attempt_score_kept_and_replaced(self):
+        """R38's K2, K3: found by their Test ID and Attempt ID, checked against the practice
+        attempt, and shown with its attempt score before anything is kept."""
+        from datetime import datetime
+        from notterizmus import custom_tests
+        page = self.imported()
+        (page.a.folder / "attempts").mkdir(exist_ok=True)
+        (page.a.folder / "attempts" / PRACTICE_FILE).write_text(json.dumps(PRACTICE), encoding="utf-8")
+        when = custom_tests.day_and_time(datetime.fromisoformat(PRACTICE["finished"]).astimezone(), comma=True)
+        dlg = self.practice_results()
+        self.assertEqual(dlg.get_heading(), "Import These Results?")
+        self.assertEqual(dlg.get_body(), f"1.55 / 2 (77.5%) on 2 of 19 questions for your practice of {when} at "
+                                         "“Design a Rate Limiter”. Changed after Reveal, so not counted: question 3.")
+        self.respond("cancel")
+        results = page.a.folder / "results"
+        self.assertFalse(results.exists(), "nothing is kept before Import")
+        self.aw.toasts.dismiss_all()
+        self.practice_results()
+        self.respond("import")
+        ui.wait_for(lambda: (results / "2026-12-18T08-40-00Z.txt").exists(), "the results kept")
+        self.assertEqual((results / "2026-12-18T08-40-00Z.txt").read_bytes(), PRACTICE_RESULTS)
+        ui.wait_for(lambda: "Results imported: 1.55 / 2 (77.5%) on 2 of 19 questions" in self.toasts(), "the toast")
+        self.assertIs(self.aw.page, page, "the assessment stays open")
+
+        dlg = self.practice_results()
+        self.assertEqual(dlg.get_heading(), "Replace the Results?")
+        self.assertIn("It is rated already, 1.55 / 2 (77.5%) on 2 of 19 questions. Replace puts these results in "
+                      "their place, and keeps the earlier ones in the assessment's folder.", dlg.get_body())
+        self.respond("replace")
+        ui.wait_for(lambda: (results / "earlier").exists() and len(list((results / "earlier").iterdir())) == 2,
+                    "the earlier results put aside")
+
+    def test_practice_results_whose_assessment_or_attempt_is_gone_are_refused(self):
+        dlg = self.practice_results()
+        self.assertEqual(dlg.get_heading(), "Couldn't Import the Results")
+        self.assertIn("These results are for practice of the assessment “Design a Rate Limiter”, which isn't "
+                      "imported.", dlg.get_body())
+        self.respond("ok")
+        self.imported()
+        dlg = self.practice_results()
+        self.assertEqual(dlg.get_heading(), "Couldn't Import the Results")
+        self.assertIn("a practice attempt at “Design a Rate Limiter” started ", dlg.get_body())
+        self.assertIn("which isn't there", dlg.get_body())
+        self.respond("ok")
 
     def page_for_question(self, number):
         page = self.imported()

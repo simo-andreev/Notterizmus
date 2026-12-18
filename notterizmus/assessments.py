@@ -37,13 +37,15 @@ import os
 import re
 import shutil
 import time
+import unicodedata
 import uuid
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 
-from . import assessment_txt, library
+from . import assessment_txt, custom_test_txt as ct, library
 from .assessment_txt import MAX_BYTES, PARSER_VERSION, Report
 from .files import atomic_write, sync_folder
 from .model import fit_name
@@ -52,7 +54,7 @@ log = logging.getLogger(__name__)
 
 FORMAT = "notterizmus-assessment/1"
 ATTEMPT_FORMAT = "notterizmus-attempt/1"
-REPORT_TXT, REPORT_JSON, DRAFT, ATTEMPTS = "report.txt", "report.json", "draft.json", "attempts"
+REPORT_TXT, REPORT_JSON, DRAFT, ATTEMPTS, RESULTS = "report.txt", "report.json", "draft.json", "attempts", "results"
 ELSEWHERE = "another computer"  # the origin of a draft kept when this computer saved over it (before R35e)
 MERGED = "merge"                 # the origin of the answers that lost when two drafts were merged
 STALE_IMPORT = 3600  # seconds: a hidden import folder this old was left by a crash
@@ -61,7 +63,7 @@ _STAMP = "%Y-%m-%dT%H-%M-%S"  # then "Z": attempts are named in UTC (CR26)
 _REPORT_FIELDS = ("format", "parser_version", "imported", "source", "sha256", "chapter", "report")
 _ATTEMPT_FIELDS = ("format", "started", "finished", "origin", "answers")
 _LINK_FIELDS = ("file", "book", "number", "title")
-_ANSWER_FIELDS = ("text", "revealed", "edited")
+_ANSWER_FIELDS = ("text", "revealed", "edited", "revealed_at")
 
 
 @dataclass
@@ -145,9 +147,19 @@ class Answer:
     extra: dict = field(default_factory=dict)
     # when its text or revealed last changed (write_draft sets it), to merge drafts by
     edited: datetime | None = field(default=None, compare=False)
+    # when it was first saved as revealed (write_draft sets it, R38's P7); None when an
+    # older version revealed it, or it isn't revealed
+    revealed_at: datetime | None = field(default=None, compare=False)
 
     def is_blank(self):
         return not self.text.strip() and not self.revealed and not self.extra and self.edited is None
+
+    @property
+    def changed_after_reveal(self):
+        """Whether its text changed after its Reveal (R38's P7): it was edited later than it
+        was revealed. Revealing an answer after writing it, to compare, doesn't count."""
+        return (self.revealed and self.revealed_at is not None and self.edited is not None
+                and _second(self.edited) > _second(self.revealed_at))
 
     def same_as(self, other):
         """The same text (all blank counts as none) and revealed alike."""
@@ -156,11 +168,12 @@ class Answer:
         return content(self) == content(other)
 
     def copy(self):
-        return Answer(self.text, self.revealed, dict(self.extra), self.edited)
+        return Answer(self.text, self.revealed, dict(self.extra), self.edited, self.revealed_at)
 
     def to_json(self):
         return {**self.extra, "text": self.text, "revealed": self.revealed,
-                **({"edited": _iso(self.edited)} if self.edited else {})}
+                **({"edited": _iso(self.edited)} if self.edited else {}),
+                **({"revealed_at": _iso(self.revealed_at)} if self.revealed_at else {})}
 
 
 @dataclass
@@ -226,12 +239,17 @@ class Attempt:
                     raise TypeError(f"{revealed!r} isn't true or false")
                 answers[int(key)] = Answer(_str(value.get("text")), revealed,
                                            {k: v for k, v in value.items() if k not in _ANSWER_FIELDS},
-                                           _when(value.get("edited")))
+                                           _when(value.get("edited")), _when(value.get("revealed_at")))
             return cls(started=_when(d.get("started")), finished=_when(d.get("finished")), answers=answers,
                        origin=_str(d.get("origin")), format=_str(d.get("format")) or ATTEMPT_FORMAT,
                        extra={k: v for k, v in d.items() if k not in _ATTEMPT_FIELDS})
         except (AttributeError, KeyError, TypeError, ValueError) as e:
             raise ValueError("this isn't a practice attempt") from e
+
+
+class Gone(ValueError):
+    """What a results file is for isn't there: its test, assessment or attempt (R37's G1,
+    R38's K2)."""
 
 
 @dataclass
@@ -422,6 +440,109 @@ def set_chapter(a, chapter):
     return new
 
 
+# -- results of attempts, a test's (R37's G) or a practice attempt's (R38's K) ----------
+
+RESULTS_FORMAT = "notterizmus-test-results/1"  # results/<attempt>.json
+EARLIER = "earlier"
+_RESULTS_FIELDS = ("format", "attempt_id", "imported", "source", "sha256", "total", "scores", "rated", "rater")
+
+
+@dataclass
+class StoredResults:
+    """An attempt's imported results: the file as read, and how it came."""
+    doc: object  # custom_test_txt.Results
+    path: Path
+    imported: datetime | None = None
+    source: str = ""
+    sha256: str = ""
+
+    @property
+    def total(self):
+        return self.doc.total_score
+
+
+def results_file(t, attempt):
+    """results/<attempt>.txt: where an attempt's results are kept (R37's G4, R38's K1). t is a
+    custom test or an assessment, and attempt one of its attempts, with its path."""
+    return Path(t.folder) / RESULTS / f"{attempt.path.stem}.txt"
+
+
+def store_results(t, attempt, data, doc, source="", now=None):
+    """Keep data, results checked by custom_tests.find_results_attempt() or
+    find_results_practice(), as the attempt's (t a test or an assessment, attempt one with
+    its path and attempt_id): byte for
+    byte as results/<attempt>.txt, then what was read as its .json (G4). Results the
+    attempt had already go to results/earlier/ first (Replace). Returns StoredResults."""
+    path = results_file(t, attempt)
+    path.parent.mkdir(exist_ok=True)
+    now = _now(now)
+    if path.exists():
+        earlier = path.parent / EARLIER
+        earlier.mkdir(exist_ok=True)
+        aside = f"{path.stem} replaced {now.astimezone(timezone.utc):{_STAMP}}Z"
+        old_json = path.with_suffix(".json")
+        if old_json.exists():
+            os.replace(old_json, earlier / f"{aside}.json")
+        os.replace(path, earlier / f"{aside}.txt")
+        sync_folder(earlier)
+    with atomic_write(path, binary=True) as f:
+        f.write(data)
+    stored = StoredResults(doc, path, now, source, hashlib.sha256(data).hexdigest())
+    _write_json(path.with_suffix(".json"), _results_json(stored, attempt.attempt_id))
+    return stored
+
+
+def read_results(t, attempt):
+    """The attempt's results (StoredResults), or None if it has none. Raises OSError or
+    custom_test_txt.TestFileError for results that can't be read."""
+    path = results_file(t, attempt)
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        return None
+    stored = StoredResults(ct.parse(data), path, sha256=hashlib.sha256(data).hexdigest())
+    try:
+        d = _read_json(path.with_suffix(".json"))
+        if d.get("sha256") == stored.sha256:
+            stored.imported, stored.source = _when(d.get("imported")), _str(d.get("source"))
+    except (OSError, ValueError, AttributeError):
+        pass
+    return stored
+
+
+def _results_json(stored, attempt_id):
+    doc = stored.doc
+    return {"format": RESULTS_FORMAT, "attempt_id": attempt_id, "imported": _iso(stored.imported),
+            "source": stored.source, "sha256": stored.sha256, "total": str(doc.total_score),
+            "scores": {str(q.number): str(q.score) for q in doc.questions},
+            "rated": None if doc.rated is None else doc.rated.at.isoformat(), "rater": doc.rater}
+
+
+def _results_total(folder, stem):
+    """The total of the results kept for the attempt named stem (a ct.Score), or None.
+    From results/<stem>.json, or else read from the .txt, whose .json is written again
+    (the .txt back from the Trash by Undo, or a write that stopped in between)."""
+    path = Path(folder) / RESULTS / f"{stem}.txt"
+    if not path.is_file():
+        return None
+    try:
+        d = _read_json(path.with_suffix(".json"))
+        return ct.parse_score(d["total"], total=True, name="Total score")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    try:
+        data = path.read_bytes()
+        stored = StoredResults(ct.parse(data), path, _modified(path), "", hashlib.sha256(data).hexdigest())
+    except (OSError, ValueError) as e:
+        log.warning("can't read %s: %s", path, e)
+        return None
+    try:
+        _write_json(path.with_suffix(".json"), _results_json(stored, stored.doc.attempt_id))
+    except OSError as e:
+        log.warning("can't write %s: %s", path.with_suffix(".json"), e)
+    return stored.total
+
+
 # -- practice attempts --------------------------------------------------------------------
 
 def read_draft(a, now=None):
@@ -469,14 +590,28 @@ def write_draft(a, attempt, now=None):
 
 
 def _date_changes(attempt, now):
-    """Date the answers that changed since attempt.base now; the others keep their date."""
+    """Date the answers that changed since attempt.base now; the others keep their dates.
+    An answer saved revealed for the first time is dated revealed now (R38's P7), with the
+    text it has, so text typed before its Reveal doesn't count as changed after it. An
+    answer an older version revealed, without a date, whose text changes now, is dated
+    revealed at its last edit before (or the attempt's start): the change came after it."""
     base = attempt.base or {}
     for n, answer in attempt.answers.items():
         old = base.get(n, Answer())
         if answer.same_as(old):
-            answer.edited = old.edited
+            answer.edited, answer.revealed_at = old.edited, old.revealed_at
+            continue
+        answer.edited = now
+        if not answer.revealed:
+            answer.revealed_at = None
+        elif not old.revealed:
+            answer.revealed_at = now
         else:
-            answer.edited = now
+            answer.revealed_at = old.revealed_at or old.edited or attempt.started or now
+            if _second(answer.edited) <= _second(answer.revealed_at):
+                # Changed in the second it was revealed: dated a second on, as the files
+                # keep seconds only, so that it is still told changed after its Reveal.
+                answer.edited = _second(answer.revealed_at) + timedelta(seconds=1)
 
 
 def _merge_theirs(path, attempt, now):
@@ -562,6 +697,192 @@ def last_attempt(a):
             return attempt
     return None
 
+
+
+# -- practice answers files (R38's P) ------------------------------------------------------
+
+TEST_ID_PREFIX = "topcoding-"
+PRACTICE_INSTRUCTIONS = ("A practice attempt at a TopCoding assessment. Each question is worth 1 point, as on "
+                         "TopCoding. A question without an answer wasn't practised.")
+
+
+class NoSample(ValueError):
+    """A question without a sample answer, so the attempt can't be rated (P5)."""
+
+    def __init__(self, number):
+        super().__init__(f"question {number} has no sample answer, which rating needs")
+        self.number = number
+
+
+@dataclass
+class Practice:
+    """One of your finished practice attempts, which can be rated (P4): its file, the
+    attempt as read, its number among them (oldest first) and its Attempt ID (P3)."""
+    path: Path
+    attempt: Attempt
+    number: int
+    attempt_id: str
+
+    @property
+    def started(self):
+        return self.attempt.started or self.attempt.finished
+
+
+def test_id(a):
+    """The Test ID of the assessment's practice answers files (P2): "topcoding-", the
+    title's slug in Latin letters and digits (none for a Bulgarian title), and 8 hex digits
+    of the SHA-256 of its folder's name, at most 80 characters. Replace keeps the folder,
+    so the ID stays."""
+    latin = unicodedata.normalize("NFKD", a.report.title.lower()).encode("ascii", "ignore").decode("ascii")
+    digest = hashlib.sha256(Path(a.folder).name.encode("utf-8")).hexdigest()[:8]
+    room = 80 - len(TEST_ID_PREFIX) - 1 - len(digest)
+    slug = re.sub(r"[^a-z0-9]+", "-", latin).strip("-")[:room].strip("-")
+    return f"{TEST_ID_PREFIX}{slug}-{digest}" if slug else f"{TEST_ID_PREFIX}{digest}"
+
+
+def practice_attempts(a):
+    """Your finished attempts at the assessment, which can be rated (P4), newest first:
+    not drafts kept from another computer or answers set aside in a merge (ELSEWHERE,
+    MERGED), as last_attempt() leaves them out, nor files that can't be read. Their
+    numbers and Attempt IDs count only these, oldest first, by file name: an Attempt ID
+    is when the attempt started, in UTC (P3), a second more where an earlier one has it."""
+    found = []
+    for name in sorted(_attempt_names(a.folder)):
+        path = Path(a.folder) / ATTEMPTS / name
+        try:
+            attempt = read_attempt(path)
+        except (OSError, ValueError):
+            continue
+        if attempt.finished is not None and attempt.origin not in (ELSEWHERE, MERGED):
+            found.append((path, attempt))
+    out, used = [], set()
+    for number, (path, attempt) in enumerate(found, 1):
+        when = (attempt.started or attempt.finished).astimezone(timezone.utc).replace(microsecond=0)
+        while ct.attempt_id(when) in used:
+            when += timedelta(seconds=1)
+        used.add(ct.attempt_id(when))
+        out.append(Practice(path, attempt, number, ct.attempt_id(when)))
+    return out[::-1]
+
+
+def answers_doc(a, practice, exported, app, language=None, tz=None):
+    """A practice attempt as an answers file (custom_test_txt.Answers, P1), rated blind
+    (D2): each of the report's questions as an open question of 1 point with its sample
+    answer, and your practice answer, without your original answer, its score or its
+    feedback. "Revealed: yes" marks an answer changed after its Reveal (P7). language is
+    the linked chapter's, as the spell checker tells it; dates are in tz (None: this
+    computer's time zone). Raises NoSample for a question without a sample answer (P5)."""
+    def stamp(when):
+        return ct.Stamp(when.astimezone(tz).replace(microsecond=0))
+
+    attempt, report = practice.attempt, a.report
+    questions = []
+    for q in report.questions:
+        if not (q.sample or "").strip():
+            raise NoSample(q.number)
+        answer = attempt.answer(q.number)
+        questions.append(ct.Question(number=q.number, type="open", prompt=q.prompt, sample_answer=q.sample,
+                                     answer=answer.text if answer.text.strip() else None,
+                                     revealed=answer.changed_after_reveal))
+    finished = stamp(attempt.finished)
+    started = stamp(min(practice.started, attempt.finished))
+    spent = int((finished.at - started.at).total_seconds())
+    link = a.chapter
+    chapters = []
+    if link is not None and (link.number is not None or link.title):
+        chapters = [ct.Chapter(None if link.number is None else str(link.number), link.title or None)]
+    return ct.Answers(
+        title=report.title, test_id=test_id(a), attempt_id=practice.attempt_id, started=started,
+        finished=finished, time_spent=spent, time_bracket="none", questions=questions,
+        attempt_number=practice.number, assessment=_assessment_field(report), language=language,
+        book=(link.book or None) if link is not None else None, chapters=chapters, exported=stamp(exported),
+        app=app, instructions=PRACTICE_INSTRUCTIONS)
+
+
+def _assessment_field(report):
+    """The answers file's "Assessment": "Design a Rate Limiter, completed 2026-11-23
+    19:05:51 +02:00", or the title alone when it isn't known when (D3)."""
+    if report.completed_at is None:
+        return report.title
+    return f"{report.title}, completed {ct.Stamp(report.completed_at.replace(microsecond=0))}"
+
+
+@dataclass
+class PracticeScore:
+    """An attempt score (D4, D5): the practice scores added up over the questions you
+    answered and didn't change after their Reveal, each out of 1."""
+    got: Decimal
+    counted: int           # the questions it counts
+    questions: int         # all of the assessment's
+    changed: tuple = ()    # the numbers of those rated but left out: changed after their Reveal
+
+    @property
+    def score(self):
+        """As a ct.Score with its percentage: "4.3 / 5 (86.0%)"; None when it counts none."""
+        if not self.counted:
+            return None
+        return ct.Score(self.got, Decimal(self.counted), ct.percent(self.got, self.counted))
+
+    def __str__(self):
+        """ "4.3 / 5 (86.0%) on 5 of 19 questions" (K3), or "no questions practised"."""
+        if not self.counted:
+            return "no questions practised"
+        return f"{self.score} on {self.counted} of {self.questions} question{'s' if self.questions != 1 else ''}"
+
+
+def practice_score(attempt, results):
+    """The attempt score (PracticeScore) of a practice attempt from its results
+    (custom_test_txt.Results)."""
+    got, counted, changed = Decimal(0), 0, []
+    for q in results.questions:
+        answer = attempt.answer(q.number)
+        if not answer.text.strip():
+            continue
+        if answer.changed_after_reveal:
+            changed.append(q.number)
+            continue
+        got += q.score.got
+        counted += 1
+    return PracticeScore(got, counted, len(results.questions), tuple(changed))
+
+
+@dataclass
+class PracticeResultsFound:
+    """A results file's assessment and practice attempt (K2), checked against it: earlier
+    is the attempt score of the results the attempt has already, which Replace puts aside
+    (their total, a ct.Score, when they can't be read)."""
+    assessment: Assessment
+    practice: Practice
+    earlier: object = None  # PracticeScore
+
+
+def find_results_practice(root, doc):
+    """The assessment and practice attempt the results doc is for (K2), after checking it
+    against the attempt's answers file as Import checks a test's (R37's G2, D11). None if
+    no assessment's practice has its Test ID. Raises Gone when the attempt isn't there, or
+    custom_test_txt.TestFileError naming the line and question that don't fit."""
+    if not doc.test_id.startswith(TEST_ID_PREFIX):
+        return None
+    found, _broken = list_all(root)
+    a = next((a for a in found if test_id(a) == doc.test_id), None)
+    if a is None:
+        return None
+    practice = next((p for p in practice_attempts(a) if p.attempt_id == doc.attempt_id), None)
+    if practice is None:
+        try:
+            started = datetime.strptime(doc.attempt_id, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+            when = f" started {day_and_time(started.astimezone(), comma=True)}"
+        except ValueError:
+            when = f" {doc.attempt_id}"
+        raise Gone(f"these results are for a practice attempt at “{a.report.title}”{when}, which isn't there: it "
+                   "was made on another computer, or its file was removed")
+    ct.check_against(doc, answers_doc(a, practice, exported=practice.attempt.finished, app=""))
+    try:
+        stored = read_results(a, practice)
+        earlier = None if stored is None else practice_score(practice.attempt, stored.doc)
+    except (OSError, ValueError):
+        earlier = _results_total(a.folder, practice.path.stem)
+    return PracticeResultsFound(a, practice, earlier)
 
 def _attempt_names(folder):
     try:
@@ -762,8 +1083,22 @@ def _now(now=None):
     return (now or datetime.now()).astimezone()
 
 
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def day_and_time(when, time=True, comma=False):
+    """'8 Dec 15:02' (or '8 Dec', or '8 Dec, 15:02'), in English as the app's words are,
+    whatever the locale's month names: strftime's %b follows LC_TIME, which GTK sets."""
+    day = f"{when.day} {_MONTHS[when.month - 1]}"
+    return day if not time else f"{day}{',' if comma else ''} {when:%H:%M}"
+
 def _iso(when):
     return None if when is None else when.isoformat(timespec="seconds")
+
+
+def _second(when):
+    """when without its fraction of a second, as the files keep it."""
+    return when.replace(microsecond=0)
 
 
 def _when(value):

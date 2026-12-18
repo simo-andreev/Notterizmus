@@ -42,6 +42,7 @@ TopCoding is tried in assignment 2522, chapter 999 only.
 | 9 | Code health, no change in behaviour | RV25–RV33 | L | when convenient |
 | 10 | Review assistant | R31 | L | after its spike |
 | 11 | Custom tests | R37 (its own phases 0–8) | L | 1.13.0, 1.14.0 |
+| 12 | Rating assessment practice | R38 (its own phases 1–6) | M–L | two: scores by hand, then from the app |
 
 Phases 1–5 come first because they fix what can lose notes, then what you asked for,
 then what the review found broken. Phase 8's order is fixed by its own dependencies
@@ -346,6 +347,26 @@ golden files written.
   ([docs/formats/custom-tests.md](docs/formats/custom-tests.md)), then the format module
   and checker, the generator skill, import and links, taking a test against the clock,
   exporting answers, the rater skill, importing results, and the chapter list.
+
+## Phase 12: Rating assessment practice (M–L)
+
+Added and agreed 2026-12-18, with every default. Scoring practice attempts at TopCoding
+assessments is the main point; rating custom tests from the app (R37d) is folded in.
+Rating through Claude Code was chosen over calling a model from the app. It starts with
+a spike, and rating from the app waits for your agreement with the scores of real
+attempts.
+
+- [ ] **R38** Rating assessment practice, in the six phases of
+  [docs/requirements/R38-rating-practice.md](docs/requirements/R38-rating-practice.md):
+  the spike, practice answers files and their results, the rater's practice rules,
+  seeing practice scores and rating them by hand, Rate with Claude…, and the docs.
+  Phase 1, the spike, is done (2026-12-19). Its findings are in R38, and you agreed
+  both of its proposals: reveal times (P7), and steady scores (S5). The rater was
+  recalibrated on 17 graded reports, to TopCoding's grading since December 2026
+  (plugin 0.2.1, R38's D14), and you agreed with the two drafts' scores it gave.
+  Phase 2 is done (2026-12-19): practice answers files and their IDs, reveal times,
+  and keeping and importing practice results, with the format's `Assessment` and
+  `Revealed` (plugin 0.3.0). Next: phase 3, the rater's practice rules.
 
 ## Not planned
 

@@ -62,14 +62,15 @@
   {
    "id": 5,
    "name": "calibration-topcoding",
-   "prompt": "Rate these three answers files. (Made from the graded TopCoding reports in the notes folder's .assessments with evals/topcoding_to_answers.py, which keeps the grades in grades.json; compare afterwards with its --compare.)",
-   "expected_output": "Per question, within 0.1 of TopCoding's score on average over the questions not both 0.",
+   "prompt": "Rate these answers files. (Made from the graded TopCoding reports in tests/fixtures/assessments with evals/topcoding_to_answers.py, which keeps the grades in grades.json; compare afterwards with its --compare. The reports graded since December 2026 are the ones to match.)",
+   "expected_output": "Per question, over the answered questions of the reports graded since December 2026: within 0.06 of TopCoding's score on average, leaning neither way by more than 0.03.",
    "files": [
     "evals/files/Design a Rate Limiter - answers 2026-11-23 1805.txt"
    ],
    "expectations": [
-    "All three results files pass check --against",
-    "The mean difference from TopCoding's scores, over the questions not both 0, is at most 0.1",
+    "All the results files pass check --against",
+    "Over the answered questions of the reports graded since December 2026, the mean difference from TopCoding's scores is at most 0.06",
+    "Over the same questions, the mean signed difference is between -0.03 and +0.03",
     "Unanswered questions score 0 and say what the answer needed"
    ]
   }

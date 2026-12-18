@@ -372,6 +372,7 @@ everything the rater needs, so it can be rated on its own.
 | `Test ID` | required | Test ID | The test's |
 | `Attempt ID` | required | Attempt ID | Which attempt this is: when it started |
 | `Attempt number` | optional | a whole number | The attempt's number among the test's attempts, for people |
+| `Assessment` | optional | text | Only in practice of a TopCoding assessment: its title and when it was completed, `Design a Rate Limiter, completed 2026-11-23 19:05:51 +02:00`. It marks the file as practice ([Practice](#practice-of-an-assessment)) |
 | `Language`, `Book`, `Chapters`, `Target time`, `Yellow from` | when the test has them | as in the test | Copied from the test |
 | `Choice scoring` | required when the test has choice questions | Choice scoring | The rule the scores came from: the test's own, or else the app's default when the attempt started |
 | `Started` | required | Date and time, with seconds and offset | When Start Attempt was pressed |
@@ -394,6 +395,7 @@ Each question has every part of the test's question, plus these:
 | Part | | `single` | `multiple` | `open` | Value |
 |---|---|---|---|---|---|
 | `Time on question` | field | optional | optional | optional | Duration: how long the question was on screen |
+| `Revealed` | field | not allowed | not allowed | optional | `yes` or `no`. In practice, `yes`: the answer was changed after its sample answer was shown. Writers leave out `no` |
 | `Your choice` | field | required | not allowed | not allowed | A letter, or `none` |
 | `Your choices` | field | not allowed | required | not allowed | Letters, or `none` |
 | `Your answer` | block | not allowed | not allowed | required | Your answer as you typed it. A blank answer is the single line `Your answer: none` |
@@ -403,8 +405,8 @@ The order writers use:
 - choice questions: `Type`, `Points`, `Suggested time`, `Time on question`, `Topic`,
   `Chapter`, unknown fields, `Prompt`, `Options`, `Your choice` or `Your choices`,
   `Correct`, `Score`, `Explanation`;
-- open questions: `Type`, `Points`, `Suggested time`, `Time on question`, `Topic`,
-  `Chapter`, unknown fields, `Prompt`, `Your answer`, `Sample answer`, `Key points`.
+- open questions: `Type`, `Points`, `Suggested time`, `Time on question`, `Revealed`,
+  `Topic`, `Chapter`, unknown fields, `Prompt`, `Your answer`, `Sample answer`, `Key points`.
 
 An answer whose text is exactly `none` is written as a block, so it can't be mistaken for
 a blank answer:
@@ -419,6 +421,23 @@ none
   `Time bracket` agrees with it and the test's target.
 - Every `Score` is what `Choice scoring` gives, and `Choice score` is their sum, out of
   the choice questions' points.
+
+### Practice of an assessment
+
+The app also writes an answers file for a practice attempt at an imported TopCoding
+assessment. Its header has `Assessment`, and:
+- `Test ID` is `topcoding-`, the title in Latin letters and digits, and 8 hex digits
+  from the assessment, such as `topcoding-design-a-rate-limiter-3f9c0a71`;
+- every question is open and worth 1 point, as on TopCoding, and its `Sample answer` is
+  the report's;
+- `Started` is when the attempt was first saved; there is no clock, so `Time bracket` is
+  `none`;
+- a question with `Your answer: none` wasn't practised: it scores 0, and the app leaves it
+  out of the attempt's score;
+- a question with `Revealed: yes` was changed after its sample answer was shown: it is
+  rated as written, and the app leaves it out of the attempt's score.
+
+The results file for it is an ordinary results file.
 
 ### Example
 
@@ -780,7 +799,8 @@ files of version 1, and refuses a higher number with "made by a newer version".
 
 Within a version, a new field (`Name: value`) may be added to the header or to the field
 part of a question; older readers keep it and write it back. A new block, a new question
-type, or a change of meaning needs a new version.
+type, or a change of meaning needs a new version. Added within version 1: an answers
+file's `Assessment` and `Revealed`, for practice of an assessment.
 
 ## Grammar
 

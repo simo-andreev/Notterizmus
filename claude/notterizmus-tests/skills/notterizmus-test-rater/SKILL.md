@@ -11,8 +11,8 @@ score the open questions, say what was missing in every question short of full m
 sum up what to learn, and write a `notterizmus-results/1` file that the app imports and
 shows with the attempt.
 
-"Calibrated" means scoring as the bands below do, which match real graded assessments,
-not a stricter or kinder personal standard. "Honest" means no rounding up and no
+"Calibrated" means scoring as the bands below do, which match TopCoding's grading of
+real assessments since December 2026, not a stricter or kinder personal standard. "Honest" means no rounding up and no
 softening: say so when an answer is wrong.
 
 This skill's folder has:
@@ -38,7 +38,7 @@ or the skill's folder as you were given it in the Claude app. It needs only Pyth
    question that got full marks.
 5. **Write the `Summary`** (Summary, below).
 6. **Add the header lines** under `Total score`: `Rated:` from
-   `date "+%Y-%m-%d %H:%M %:z"` and `Rater: notterizmus-test-rater 0.2.0`.
+   `date "+%Y-%m-%d %H:%M %:z"` and `Rater: notterizmus-test-rater 0.3.0`.
 7. **Total and check.** Run `python3 scripts/ntest.py finalize RESULTS`, then
    `python3 scripts/ntest.py check RESULTS --against ANSWERS`. Fix what it reports and run
    it again, until it prints `OK: … and they fit the answers`.
@@ -54,71 +54,94 @@ each question's `Time on question` against its `Suggested time`, blanks and very
 answers.
 
 An open question's score goes from 0 to its `Points`, in steps of 5% of its points: 0.4
-for an 8-point question, 0.2 for a 4-point one. Pick a fraction from the bands, then
-work out the score with code, not in your head:
+for an 8-point question, 0.2 for a 4-point one. Pick a fraction from the bands. For a
+1-point question the score is the fraction itself; for others, work it out with code, not
+in your head:
 
 ```
 python3 -c "p=8; f=0.7; print(round(round(f*20)/20*p, 2))"
 ```
 
-The answer is compared with the question's **key points**, the elements the sample answer
-must have. A question without `Key points` has them in its sample answer: list them from
-it first, one per distinct idea. Coverage of the key points drives the score; everything
-else is a modifier. For each question, list its key points, tick the ones the answer
-covers (in any words, in any order), note the errors and tangents, then pick the band.
-Two answers of the same quality get the same fraction.
+The answer is compared with the question's **key points**: the points its sample answer
+makes. A question without `Key points` has them in its sample answer: list them from it
+first, one per distinct idea. Mark the **main** ones, those the question turns on (the
+reason in a "why", the contrast in a "difference", the challenge in "the main
+challenge"), apart from the **side** ones (a cost, a trade-off, a complexity such as O(1),
+a second case, an example). Every key point counts, main or side, even when the question
+doesn't ask for it outright. Tick the ones the answer covers (in any words, in any
+order), note the errors and tangents, then pick the band. Two answers of the same quality
+get the same fraction.
+
+The bands follow TopCoding's grading since December 2026: it checks the sample's points
+one by one, rarely gives full marks, and gives little for valid points the sample doesn't
+make.
 
 | Fraction | What it looks like |
 |---|---|
-| 1.0 | Every key point, correct, often with a correct extra (a worked number, an example). |
-| 0.95 | Every key point, plus real insight; at most a slightly tangential remark. |
-| 0.85 | The core right and well argued, one key point missing; or all there with a tangent or an overreach. |
-| 0.75 | The core right, two or more key points missing; or a terse list of correct items. |
-| 0.7 | Partial: one key mechanism right and several missing; or the question's central reason missed; or cut off mid-sentence. A one-line answer naming the main technique lands here. |
-| 0.5 | One relevant key point out of four or more, very thin; or valid points that answer an adjacent question rather than the one asked. |
-| 0.3 | Mostly misses the question; only a single valid side point. |
-| 0.1–0.2 | A word or two pointing the right way. |
+| 1.0 | Rare: every key point, each explained, nothing loose; or an exact calculation. |
+| 0.95 | Every key point covered, in any words; at most a nuance missing. |
+| 0.9 | Every main point, well explained; one side point only implied. |
+| 0.85 | Every main point; one side point missing. |
+| 0.8 | Every main point; two side points missing, or one missing and something loose (a placeholder, a slip). |
+| 0.7 | One of two or three main points missing, the rest right; or the core named correctly but thin. |
+| 0.6–0.65 | A main point missing, and another only partly there. |
+| 0.5 | The central point missing, whatever valid points surround it; or one key point out of four or more. |
+| 0.35–0.4 | Related facts that don't answer what was asked (the tasks, not the reason); or a side point and nothing main. |
+| 0.2 | A generic remark that would fit any system. |
 | 0 | `Your answer: none`, or wrong. |
 
 Modifiers:
-- Correct insight beyond the sample earns credit, but never makes up for a missing key
-  point.
+- Insight beyond the sample is welcome but earns little: it never makes up for a missing
+  key point, and an extra case or layer doesn't lift a score above its band.
 - Tangents and debatable claims cost about 0.05–0.1. A clear factual error costs more
   than a gap: 0.1–0.2, and an error in the central claim caps the score at about 0.5.
 - Naming concrete tools (Redis, Kafka, Raft) is a small plus; leaving them out alone
-  rarely costs more than 0.05–0.1, unless a key point names one.
-- When the question asks for "the main X", "why" or "two cases", missing the sample's
-  main answer caps the score at about 0.5–0.7, even when the other points are valid; a
-  question that asks for two of something and gets one loses that half of its key points.
+  rarely costs more than 0.05–0.1, unless a key point names one ("stream the logs
+  through Kafka, aggregate them with Flink").
+- Missing the central point caps the score at 0.5, however much else is right; at
+  0.35–0.4 when what's there is only related. A question that asks for two of something
+  and gets one loses that half of its key points.
+- When the question asks for a list ("common edge cases", "ways to…"), the sample's
+  items are its key points: other valid items earn a little, and each of the sample's
+  items that's missing costs as a key point does.
+- An answer that breaks off is scored on what it says: the unfinished part earns
+  nothing, and a placeholder left in (a TODO) costs 0.05.
 - Reading a term differently from the sample costs a little, unless the key points still
   come through.
-- When the question asks for a list ("common edge cases", "ways to…"), the sample's items
-  are examples: other valid items of the same weight count as covered key points. An
-  answer of five sound edge cases, two of them the sample's, is about 0.95, not 0.75.
-- An exact account of the mechanism asked about ("how does X work", "what is the
-  difference") is 0.95–1.0, even when it leaves out a side property the sample adds,
-  such as a cost or a trade-off. Take off for a missing side property only when the
-  question asks for it ("…and what are the pros and cons").
 - One key point explained well, with its consequence, is 0.7; 0.5 is for a bare mention.
 
-Anchors from real graded assessments, each as a fraction of the question's points:
-- "Replication and redundancy, backup servers in other locations", where the sample
-  wants a load balancer, redundancy, failover and automatic recovery: 0.7.
+Anchors from real graded assessments, each as a fraction of the question's points. These
+were graded since December 2026:
+- Reads "on feed build or hydrate" and writes "on post create or update", for a news
+  feed's core read and write patterns, where the sample turns on reads outnumbering
+  writes 100 to 1: 0.5.
+- Transcoding and CDN distribution listed, for why video upload is asynchronous, where
+  the reason is that transcoding is slow and would block the response: 0.35.
+- Sharding and keeping rankings fresh, for autocomplete's main scalability challenge,
+  where the sample's is very high QPS at low latency: 0.5.
+- Eventual consistency, and causal consistency for replies, missing read-your-writes for
+  the user's own posts: 0.7.
+- Leaky Bucket described well, without Token Bucket's bursts to contrast it with, for how
+  the two differ: 0.7.
+- Six sound edge cases of a rate limiter, one of them among the sample's four: 0.7.
+- "Stale metadata can serve an old version, or fail because its chunks are gone", for
+  why file metadata needs strong consistency (the sample adds permissions, lost updates):
+  0.7.
+- A trie's prefix lookup and grouping explained, without its O(p) cost: 0.85.
+- Hot partitions: composite keys, weighted consistent hashing and dedicated shards,
+  missing caching for celebrities and monitoring: 0.85.
+- Replication to N successor nodes and failover, without saying outright that replicas
+  keep serving reads: 0.9.
+
+These were graded earlier, and still fit:
 - "Data center failure, code flaws, network outages", where the sample adds
   misconfiguration and deploy errors: 0.75.
 - "Decouple the web and database tiers, cache, scale horizontally across data centers",
   missing sharding and the load balancer: 0.7.
-- A base-62 answer that worked out 62 correctly but missed why (URL safety against
-  density): 0.7.
 - Only "don't let browsers cache redirects; call the metering API", missing what data is
   captured, the asynchronous pipeline and the warehouse: 0.3.
 - Correct key generation with collision handling and one tangential detail: 0.95.
 - A correct back-of-the-envelope estimate with its yearly extrapolation: 1.0.
-- Token bucket: the bucket, a token per request, refills at a rate up to a capacity,
-  rejection when empty; the bursts it allows not said: 0.95.
-- "Stale metadata can serve an old version, or fail because its chunks are gone", for
-  why file metadata needs strong consistency (the sample adds permissions, lost updates):
-  0.7.
 
 ## Feedback
 

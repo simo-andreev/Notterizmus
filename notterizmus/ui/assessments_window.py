@@ -83,12 +83,18 @@ class TestImport:
 
 @dataclass
 class ResultsImport:
-    """A results file read for importing, its test and attempt found and checked (G1, G2)."""
+    """A results file read for importing, its attempt found and checked (R37's G1, G2): a
+    test's, or a practice attempt's at an assessment (R38's K2)."""
     name: str                           # the file's name, or PASTED
     data: bytes
     doc: object                         # custom_test_txt.Results
-    found: custom_tests.ResultsFound
+    found: object                       # custom_tests.ResultsFound, or store.PracticeResultsFound
     resolved: tuple = (None, [])        # the test's book and chapters, as its link finds them
+    chapter: object = None              # the assessment's chapter, as its link finds it
+
+    @property
+    def practice(self):
+        return isinstance(self.found, store.PracticeResultsFound)
 
 
 class ResultsRefused(ValueError):
@@ -903,15 +909,22 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         dlg.present(self)
 
     def _ask_results(self, imp):
-        """What the results say, before anything is stored (G3); Replace when the attempt
+        """What the results say, before anything is stored (G3, K3); Replace when the attempt
         has results already (G4)."""
         f = imp.found
-        body = (f"{imp.doc.total_score} for your attempt of {custom_tests.day_and_time(f.attempt.started.astimezone(), comma=True)} "
-                f"(attempt {f.attempt.number}) at “{f.test.title}”.")
+        if imp.practice:
+            body = (f"{_practice_score(imp)} for your practice of "
+                    f"{custom_tests.day_and_time(f.practice.attempt.finished.astimezone(), comma=True)} at "
+                    f"“{f.assessment.report.title}”.{_not_counted(store.practice_score(f.practice.attempt, imp.doc))}")
+            folder = "the assessment's folder"
+        else:
+            body = (f"{imp.doc.total_score} for your attempt of {custom_tests.day_and_time(f.attempt.started.astimezone(), comma=True)} "
+                    f"(attempt {f.attempt.number}) at “{f.test.title}”.")
+            folder = "the test's folder"
         if f.earlier is not None:
             dlg = Adw.AlertDialog(heading="Replace the Results?",
                                   body=body + f" It is rated already, {f.earlier}. Replace puts these results in "
-                                              "their place, and keeps the earlier ones in the test's folder.")
+                                              f"their place, and keeps the earlier ones in {folder}.")
             action, label = "replace", "Replace"
         else:
             dlg = Adw.AlertDialog(heading="Import These Results?", body=body)
@@ -926,22 +939,25 @@ class AssessmentsWindow(Adw.ApplicationWindow):
 
     def _store_results(self, imp):
         f = imp.found
-        WORKER.run(lambda: custom_tests.store_results(f.test, f.attempt, imp.data, imp.doc,
-                                                      "" if imp.name == PASTED else imp.name),
+        owner, attempt = (f.assessment, f.practice) if imp.practice else (f.test, f.attempt)
+        WORKER.run(lambda: store.store_results(owner, attempt, imp.data, imp.doc, "" if imp.name == PASTED else imp.name),
                    done=lambda _r: self._results_stored(imp),
                    failed=lambda e: self.released or self.toast(
                        f"Couldn't keep the results: {getattr(e, 'strerror', None) or e}"))
 
     def _results_stored(self, imp):
         """The results are in: show them in the attempt's review (G5), unless an attempt is
-        in progress (D5)."""
+        in progress (D5). A practice attempt's go to its assessment (K3)."""
         if self.released:
             return
-        self.toast("Results imported")
+        self.toast(f"Results imported: {_practice_score(imp)}" if imp.practice else "Results imported")
         self.refresh()
         f = imp.found
         if self.attempt_page is not None:  # (taking a test: it stays as it is)
             self.refresh_test()
+            return
+        if imp.practice:
+            self.open_assessment(f.assessment, imp.chapter)
             return
         self.open_test(f.test, *imp.resolved)
         if not self.test_page.t.has_draft:
@@ -1188,12 +1204,22 @@ def _prepare(name, root, tests_root, notes, chapter=None, path=None, text=None):
         return found
     books = library.scan(notes)
     if found.kind == "results":
+        name = name if path is not None else PASTED
         try:
-            attempt = custom_tests.find_results_attempt(tests_root, found.doc)
+            practice = store.find_results_practice(root, found.doc)  # (K2)
+            if practice is not None:
+                return ResultsImport(name, found.data, found.doc, practice,
+                                     chapter=store.resolve(practice.assessment.chapter, books, notes))
+            try:
+                attempt = custom_tests.find_results_attempt(tests_root, found.doc)
+            except store.Gone:
+                if found.doc.test_id.startswith(store.TEST_ID_PREFIX):
+                    raise store.Gone(f"these results are for practice of the assessment “{found.doc.title}”, which "
+                                     "isn't imported") from None
+                raise
         except ct.TestFileError as e:
             raise ResultsRefused(str(e)) from e
-        return ResultsImport(name if path is not None else PASTED, found.data, found.doc, attempt,
-                             custom_tests.resolve(attempt.test.link, books, notes))
+        return ResultsImport(name, found.data, found.doc, attempt, custom_tests.resolve(attempt.test.link, books, notes))
     if found.kind == "report":
         assessments, _broken = store.list_all(root)
         duplicate = store.find_duplicate(assessments, found.doc)
@@ -1211,6 +1237,20 @@ def _prepare(name, root, tests_root, notes, chapter=None, path=None, text=None):
     resolved = custom_tests.resolve(duplicate.link, books, notes) if duplicate is not None else (None, [])
     return TestImport(name if path is not None else "Pasted", found.data, found.doc, duplicate, identical, books,
                       book, chapters, resolved)
+
+
+def _practice_score(imp):
+    """The attempt score of practice results being imported (D4, D5)."""
+    return store.practice_score(imp.found.practice.attempt, imp.doc)
+
+
+def _not_counted(score):
+    """" Changed after Reveal, so not counted: question 11." for a store.PracticeScore."""
+    if not score.changed:
+        return ""
+    numbers = [str(n) for n in score.changed]
+    listed = numbers[0] if len(numbers) == 1 else f"{', '.join(numbers[:-1])} and {numbers[-1]}"
+    return f" Changed after Reveal, so not counted: question{'s' if len(numbers) > 1 else ''} {listed}."
 
 
 def _replaced(imp, notes):
