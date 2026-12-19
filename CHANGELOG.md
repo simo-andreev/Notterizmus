@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.14.0 — 2026-12-19
+
+- **Practice scores**: **Practice Scores…** in an assessment's menu lists your finished practice attempts, newest first, with their scores in TopCoding's colors, or "not rated". Each opens its results: every practised answer's practice score beside the score TopCoding gave your original answer, the feedback, the questions you didn't practise, and what to learn. An attempt's score counts the questions you answered, each out of 1, as TopCoding does, leaving out answers changed after their Reveal.
+- **Rate with Claude…** has Claude Code rate a practice attempt in the background, with the app's own copy of the rater skill: from an attempt in Practice Scores, or **Rate** on Finish Attempt's message. It asks first, saying what it sends, as which account, and that it counts toward your Claude plan. A practice attempt is rated twice and the mean kept, so the score stays steady. A bar shows how long it has run, with **Cancel**; closing the Tests and Assessments window doesn't stop it, and quitting asks first. When it's done, a message gives the score, with **Show**. It needs the `claude` command, signed in; not installed, not signed in, too old, a usage limit or an expired sign-in are said in words. Not in the snap or a Flatpak.
+- A test's review has **Rate with Claude…** too, for its open questions, rated once.
+- Without Claude Code, **Export Answers…** and **Copy Answers** on a practice attempt give it to Claude by hand, without your original answers or scores, and the results Claude returns import as a test's do.
+- The question list shows last time's practice score beside its word count, "Last time: 0.85 · 24 words", in its color, and **Earlier Attempts** shows each answer's score and feedback. The list shows the last practice percentage on the assessment's row.
+- **Reveal** saves at once, and only an answer changed after its Reveal is marked "changed after Reveal".
+- The formatting rules have a new `[rater]` section: the command, the model, and how long a rating may take (10 minutes).
+- **The rater skill** (`notterizmus-tests` plugin 0.3.0) rates practice attempts, and is recalibrated on 17 graded TopCoding reports to TopCoding's grading since December 2026, which checks the sample answer's points one by one. Update the plugin in Claude Code for rating by hand; Rate with Claude… uses the app's own copy.
+
 ## 1.13.0 — 2026-12-09
 
 - **Practice tests**: import a test written by Claude's new test generator skill (the `notterizmus-tests` plugin in `claude/`). The Assessments window is now **Tests and Assessments**, and lists tests beside your TopCoding reports, by book. **Import Test or Report…** in the menu (still a drop on the window, and now **Paste Test or Results** in its menu) tells a test from a report by its content. After an import, the app asks which book and chapters the test goes with, offering the ones the test names, and the link follows them through renames and moves. The test's page shows what it is, without the questions: its questions by kind, points, target time and how choice questions are scored. A changed version of a test asks to replace it, keeping the earlier one; the trash button moves a test to the Trash, with **Undo**.

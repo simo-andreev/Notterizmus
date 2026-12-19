@@ -1,3 +1,13 @@
+notterizmus (1.14.0) resolute; urgency=medium
+
+  * Practice scores: Claude rates practice attempts, each answer out of
+    1.
+  * Rate with Claude: Claude Code rates practice and test attempts,
+    after your OK.
+  * Ship the notterizmus-tests plugin for Claude Code with the app.
+
+ -- Simo Andreev <simeon.zlatanov.andreev@pm.me>  Sat, 19 Dec 2026 13:03:38 +0200
+
 notterizmus (1.13.0) resolute; urgency=medium
 
   * Practice tests written by Claude, taken against the clock, rated by

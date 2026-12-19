@@ -2,7 +2,7 @@
 
 &nbsp;
 
-# Notterizmus 1.13
+# Notterizmus 1.14
 
 A GNOME outline editor for book chapter notes. Numbering (`Ⅱ.1.a)`) and tree
 connectors (`├ └ │`) are generated as you type, and **Copy for TopCoding** puts
@@ -213,7 +213,7 @@ The app imports these tests (menu → **Import Test or Report…**), and times t
 1.13.0 ([R37](docs/requirements/R37-custom-tests.md)); the format is in
 [docs/formats/custom-tests.md](docs/formats/custom-tests.md).
 
-**From the app** ([R38](docs/requirements/R38-rating-practice.md)): **Rate with Claude…**
+**From the app**, from 1.14.0 ([R38](docs/requirements/R38-rating-practice.md)): **Rate with Claude…**
 rates a practice attempt at a TopCoding assessment (in **Practice Scores…**) or a test's
 attempt (in its review) by starting [Claude Code](https://claude.com/claude-code) in the
 background with the app's own copy of the rater skill, after your OK. It needs the

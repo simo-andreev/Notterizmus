@@ -12,8 +12,9 @@ their results, is done too (2026-12-19), and so are
 file call for S5's two ratings and their mean,
 [phase 4](#phase-4-seeing-practice-scores), the practice scores,
 [phase 5](#phase-5-rate-with-claude), Rate with Claude…, and
-[phase 6](#phase-6-docs), the docs. Left: the check by hand once per release that
-changes the rater (Tests), and the releases themselves. R38 grew out of R37d (rate from
+[phase 6](#phase-6-docs), the docs. Release 1.14.0, with phases 2–6, is prepared
+(2026-12-19), not yet uploaded. Left: the check by hand once per release that changes
+the rater (Tests). R38 grew out of R37d (rate from
 the app). On 2026-12-18 you chose
 to run the rater through Claude Code without a window (`claude -p`), and said that
 scoring assessment practice is the main point. R37d is folded in here. Roadmap entry:

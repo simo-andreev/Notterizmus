@@ -36,6 +36,18 @@
   <url type="homepage">https://launchpad.net/~simeonandreev/+archive/ubuntu/ppa-library</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.14.0" date="2026-12-19">
+      <description>
+        <p>Practice scores: Claude rates your practice attempts at TopCoding assessments, each answer out of 1 as TopCoding does.</p>
+        <ul>
+          <li>Practice Scores lists your practice attempts with their scores; each shows every answer's practice score beside TopCoding's score for your original answer, the feedback, and what to learn.</li>
+          <li>Rate with Claude has Claude Code rate an attempt in the background, after your OK, twice for a steady score. It needs Claude Code installed and signed in, and counts toward your Claude plan.</li>
+          <li>A test's review has Rate with Claude too.</li>
+          <li>The question list shows last time's practice score, and Earlier Attempts each answer's score and feedback.</li>
+          <li>Export Answers rates by hand, without Claude Code.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.13.0" date="2026-12-09">
       <description>
         <p>Practice tests: take a test that Claude wrote for your chapters, against the clock, and have Claude rate it.</p>

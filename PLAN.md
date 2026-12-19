@@ -371,7 +371,8 @@ attempts.
   a practice attempt is rated twice and the mean kept. Phase 4 added Practice Scores,
   an attempt's results and the scores in the question list. Phase 5 added Rate with
   Claude… for practice and tests. Phase 6 brought the docs up to date. Left: a check
-  by hand of a real rating from the app, and the releases.
+  by hand of a real rating from the app, and the release: 1.14.0 is prepared
+  (2026-12-19), not yet uploaded.
 
 ## Not planned
 
