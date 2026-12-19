@@ -1,6 +1,6 @@
 ---
 name: notterizmus-test-rater
-description: "Rate an attempt at a Notterizmus practice test: read its answers file (notterizmus-answers/1, from the Notterizmus notes app's Export Answers or Copy Answers), score the open questions against their sample answers and key points with a calibrated, honest rubric, keep the app's choice scores, and write a results file the app imports, with feedback and what to learn. Use whenever the user shares, attaches or pastes a Notterizmus answers file, or asks how they did on a Notterizmus test."
+description: "Rate an attempt at a Notterizmus practice test, or a practice attempt at a TopCoding assessment: read its answers file (notterizmus-answers/1, from the Notterizmus notes app's Export Answers or Copy Answers), score the open questions against their sample answers and key points with a calibrated, honest rubric, keep the app's choice scores, and write a results file the app imports, with feedback and what to learn. Use whenever the user shares, attaches or pastes a Notterizmus answers file, or asks how they did on a Notterizmus test."
 ---
 
 # Notterizmus test rater
@@ -55,12 +55,8 @@ answers.
 
 An open question's score goes from 0 to its `Points`, in steps of 5% of its points: 0.4
 for an 8-point question, 0.2 for a 4-point one. Pick a fraction from the bands. For a
-1-point question the score is the fraction itself; for others, work it out with code, not
-in your head:
-
-```
-python3 -c "p=8; f=0.7; print(round(round(f*20)/20*p, 2))"
-```
+1-point question the score is the fraction itself; for others, let the script work it
+out, not your head: `python3 scripts/ntest.py score 8 0.7` prints `5.6`.
 
 The answer is compared with the question's **key points**: the points its sample answer
 makes. A question without `Key points` has them in its sample answer: list them from it
@@ -143,6 +139,23 @@ These were graded earlier, and still fit:
 - Correct key generation with collision handling and one tangential detail: 0.95.
 - A correct back-of-the-envelope estimate with its yearly extrapolation: 1.0.
 
+## Practice of a TopCoding assessment
+
+An answers file whose header has `Assessment` is practice: you answered the questions of
+a TopCoding assessment again in Notterizmus, at your own pace. Every question is open
+and worth 1 point, as on TopCoding, and its sample answer is TopCoding's. Rate it as
+above, with these differences:
+- **`Your answer: none`** wasn't practised: score it 0, remove its `Feedback:` label,
+  and leave it out of the summary. The app leaves it out of the attempt score.
+- **`Revealed: yes`**: the answer was changed after its sample answer was shown. Score it
+  as written, like any other. The summary names these questions in one sentence, as
+  changed after seeing the sample answer; the app leaves them out of the attempt score.
+- **No advice on time.** Practice has no clock: `Time spent` is how long the attempt was
+  open, often days. Don't mention it.
+- The summary is about the practised questions only. In the chat, the score to give is
+  the app's attempt score: the practised questions' scores added up, out of their count,
+  leaving out those with `Revealed: yes` ("3.45 / 4 (86.3%) on 4 of 19 questions").
+
 ## Feedback
 
 - **Every question short of full marks** gets 1–3 sentences: what was missing or wrong,
@@ -151,7 +164,8 @@ These were graded earlier, and still fit:
 - **A wrong choice**: which pick was wrong and why the right option is right, from the
   question's `Explanation`. A multiple-choice question short of full marks names the
   options ticked wrongly and the right ones missed.
-- **An unanswered question** says in a sentence what the answer needed.
+- **An unanswered question** says in a sentence what the answer needed (in practice of an
+  assessment, none: see above).
 - An open question with full marks gets no feedback; remove its label.
 - No praise padding. One clause on what was right helps when the score is partial.
 
@@ -171,6 +185,19 @@ Write the feedback and the summary in the test's language (`Language:` in the an
 file; `bg` is Bulgarian), whatever language the chat is in. Field names and labels stay
 English (`Score:`, `Feedback:`), as the format requires.
 
+## Run from Notterizmus
+
+When the prompt says that this is a run from Notterizmus, the app started you to rate
+one file, and nobody reads the chat:
+- the answers file is `answers.txt` in the working folder; save the results there as
+  `results.txt`, and create, copy or delete no other file;
+- ask nothing, show no table and write no Saving step;
+- run only the commands the prompt allows, exactly in its form: the script by its full
+  path from the current folder, without `cd` and without quotes around the path, and
+  `date`. Work out scores with `score POINTS FRACTION`, never with `python3 -c`;
+- end with one line: `RATED`, or `NOT RATED: <reason>` when the check refuses the answers
+  or the results can't be made to pass `check --against`.
+
 ## Saving
 
 Save the results as `<Title> - results <YYYY-MM-DD HHMM>.txt`, stamped with the answers
@@ -178,8 +205,8 @@ file's `Started:` date and time as written (a `/` in the title becomes `-`). It 
 stamp in the answers file's own name.
 - In Claude Code, beside the answers file, unless that is in the notes folder; then in
   the Downloads folder (`xdg-user-dir DOWNLOAD`, else `~/Downloads`). Don't overwrite a
-  file: add ` (2)` to the name. Never write in the notes folder or its `.custom-tests`:
-  the app imports the file there itself.
+  file: add ` (2)` to the name. Never write in the notes folder, its `.custom-tests` or
+  its `.assessments`: the app imports the file there itself.
 - In the Claude app, as a file for the user to download.
 
 ## In the chat

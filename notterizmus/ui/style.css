@@ -172,6 +172,21 @@ label.result-score.result-poor {
   color: mix(@error_color, @window_fg_color, 0.25);
   background: alpha(@error_color, 0.12);
 }
+/* R38's W4: a run's progress, where the score will show */
+.rating-bar {
+  padding: 6px 12px;
+  background: alpha(@accent_bg_color, 0.1);
+}
+/* R38's V4: the last attempt's line on the practice page, in its practice score's color */
+label.assessment-last.result-good {
+  color: mix(@success_color, @window_fg_color, 0.25);
+}
+label.assessment-last.result-partial {
+  color: mix(@warning_color, @window_fg_color, 0.25);
+}
+label.assessment-last.result-poor {
+  color: mix(@error_color, @window_fg_color, 0.25);
+}
 .assessment-result {
   padding: 8px 10px;
   border-radius: 6px;

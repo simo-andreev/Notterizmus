@@ -1429,8 +1429,27 @@ def _check(args):
     return 0
 
 
+def open_score(points, fraction):
+    """A share of an open question's points as the rater scores it: fraction to a step of
+    5%, then times points, to two decimals. open_score(8, 0.7) is 5.6."""
+    steps = round_half_away(Fraction(fraction) * 20, 0)
+    return round_half_away(Fraction(steps) / 20 * Fraction(points), 2)
+
+
 def _score(args):
-    answers = _load(args.answers, ("answers",))
+    if len(args.args) == 2:
+        try:
+            points, fraction = parse_number(args.args[0]), Decimal(args.args[1].strip().replace(",", "."))
+        except (ValueError, ArithmeticError):
+            raise _Usage(f"score POINTS FRACTION takes two numbers, such as “score 8 0.7”, not "
+                         f"“{' '.join(args.args)}”") from None
+        if points <= 0 or not 0 <= fraction <= 1:
+            raise _Usage("score POINTS FRACTION takes points above 0 and a fraction from 0 to 1, such as “score 8 0.7”")
+        print(format_number(open_score(points, fraction)))
+        return 0
+    if len(args.args) != 1:
+        raise _Usage("score takes an answers file, or POINTS FRACTION")
+    answers = _load(args.args[0], ("answers",))
     rule = answers.choice_scoring or DEFAULT_SCORING
     print(f"By the rule “{rule}”:")
     for q in answers.questions:
@@ -1497,8 +1516,9 @@ def main(argv=None):
     c.add_argument("file", metavar="FILE")
     c.add_argument("--against", metavar="ANSWERS", help="check a results file against its answers file too")
     c.set_defaults(run=_check)
-    c = commands.add_parser("score", help="each choice question's score, and the sum")
-    c.add_argument("answers", metavar="ANSWERS")
+    c = commands.add_parser("score", help="each choice question's score and the sum, or with POINTS FRACTION, an "
+                            "open question's score: the fraction to 5%%, times the points")
+    c.add_argument("args", nargs="+", metavar="ANSWERS | POINTS FRACTION")
     c.set_defaults(run=_score)
     c = commands.add_parser("template", help="a results file to fill in, on standard output")
     c.add_argument("answers", metavar="ANSWERS")

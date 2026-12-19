@@ -202,7 +202,14 @@ def build(rules=None):
              key("F9"), " shows or hides the question list. Drag the edge of the list to make it wider.")),
           b("Finish Attempt keeps your answers in Earlier Attempts, where you can compare them with the sample "
             "answer, and starts a blank attempt. The question list then shows how many words you wrote for "
-            "each question last time, or that you left it blank, but not its score."),
+            "each question last time, or that you left it blank, and its practice score once that attempt is "
+            "rated."),
+          b("Rate on Finish Attempt's message, or Rate with Claude in Practice Scores in the menu, has Claude "
+            "Code score your answers against the sample answers, if it is installed and signed in: twice, "
+            "keeping the mean, in a few minutes. Practice Scores lists your attempts with their scores; each "
+            "opens its results, with each answer's practice score beside its original one, the feedback and "
+            "what to learn. An answer you change after revealing it isn't counted. Without Claude Code, Export "
+            "Answers there gives Claude the file, and you import the results it returns."),
           b("The trash button on an assessment in the list moves it, with your attempts, to the Trash; Undo "
             "brings it back.")),
 
@@ -224,7 +231,8 @@ def build(rules=None):
           b("Finish Attempt stops the clock, scores the choice questions and shows the review: your answers "
             "against the right ones, the explanations, and how long each question took. Discard Attempt in the "
             "menu drops an attempt you won't finish; Undo brings it back."),
-          b("Export Answers in the review's menu, or the save button on an attempt, saves your answers as a file "
+          b("Rate with Claude in the review's menu has Claude Code rate your open answers, if it is installed and "
+            "signed in. Or Export Answers there, or the save button on an attempt, saves your answers as a file "
             "to give Claude for rating; Copy Answers puts the same text on the clipboard, to paste into a chat."),
           b("Import the results file Claude returns as you import a test. After it says the total, the review "
             "shows each question's score, the feedback and what to learn, and the attempt's total shows on the "

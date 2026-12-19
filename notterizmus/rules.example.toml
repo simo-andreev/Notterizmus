@@ -36,6 +36,15 @@ trigger = "#"       # type "# " at the start of an item to make it numbered
 # "floor" times its points ("none": no limit). An attempt keeps the rule it started with.
 choice_scoring = "right 2, wrong -1, floor -1"
 
+[rater]
+# Rate with Claude… in Tests and Assessments. command: Claude Code's command, a name
+# looked for on PATH and then in ~/.local/bin, or a full path. model: the model it rates
+# with, such as "opus" ("": Claude Code's default). timeout_minutes: a run taking longer
+# is stopped.
+command = "claude"
+model = ""
+timeout_minutes = 10
+
 [export]
 # true: tree prefixes are pasted as inline code -> monospace, perfectly aligned,
 # but TopCoding draws a code background behind them.

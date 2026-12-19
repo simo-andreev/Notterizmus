@@ -41,6 +41,13 @@ DEFAULTS = {
     "tests": {
         "choice_scoring": str(DEFAULT_SCORING),
     },
+    # Rate with Claude… (R38): the claude command (F1: "claude" is looked for on PATH, then in
+    # ~/.local/bin), the model ("" for Claude Code's default) and how long a run may take (W6).
+    "rater": {
+        "command": "claude",
+        "model": "",
+        "timeout_minutes": 10,
+    },
     "export": {
         # Wrap tree prefixes in <code>: TopCoding then shows them monospace (aligned)
         # but with an inline-code background. font-family styles are stripped on paste.
@@ -170,6 +177,10 @@ def _problem(data):
             return f"pages.{key} must be more than 0"
     if 2 * p["margin_mm"] >= min(p["width_mm"], p["height_mm"]):
         return "pages.margin_mm leaves no room for text on the page"
+    if data["rater"]["timeout_minutes"] <= 0:
+        return "rater.timeout_minutes must be more than 0"
+    if not data["rater"]["command"].strip():
+        return 'rater.command must name a command, such as "claude"'
     try:
         parse_choice_scoring(data["tests"]["choice_scoring"])
     except ValueError as e:
@@ -227,6 +238,11 @@ class Rules:
     def choice_scoring(self):
         """The default rule for custom tests' choice questions (custom_test_txt.ChoiceScoring)."""
         return parse_choice_scoring(self.data["tests"]["choice_scoring"])
+
+    def rater(self):
+        """(command, model, timeout in seconds) for Rate with Claude… (R38's F1, W3, W6)."""
+        r = self.data["rater"]
+        return r["command"], r["model"].strip(), r["timeout_minutes"] * 60
 
     def marker_symbol(self, name):
         m = self.data["markers"].get(name)

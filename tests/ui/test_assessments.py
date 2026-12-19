@@ -2,11 +2,13 @@
 from a blank editor with the original answers behind Reveal, saved as a draft as you type,
 finished into earlier attempts, and imported again (Skip, or Replace with the graded one)."""
 import json
+import os
 import shutil
 import tempfile
 from pathlib import Path
 
 from notterizmus.assessment_txt import Points
+from notterizmus.custom_test_txt import parse as ct_parse
 from notterizmus.library import Chapter
 from notterizmus.model import Document
 
@@ -247,6 +249,328 @@ class AssessmentsTest(ui.UITestCase):
         self.assertIn("a practice attempt at “Design a Rate Limiter” started ", dlg.get_body())
         self.assertIn("which isn't there", dlg.get_body())
         self.respond("ok")
+
+    def with_practice(self):
+        """The graded report imported, with the PRACTICE attempt finished and its results in."""
+        page = self.imported()
+        (page.a.folder / "attempts").mkdir(exist_ok=True)
+        (page.a.folder / "attempts" / PRACTICE_FILE).write_text(json.dumps(PRACTICE), encoding="utf-8")
+        self.practice_results()
+        self.respond("import")
+        ui.wait_for(lambda: (page.a.folder / "results" / "2026-12-18T08-40-00Z.txt").exists(), "the results kept")
+        self.aw.toasts.dismiss_all()
+        return page
+
+    def test_the_last_rated_attempt_shows_its_scores_in_the_list_and_earlier_attempts(self):
+        """R38's V3, V4, V9: the last attempt's practice score in the question list, in its
+        color; each attempt's in Earlier Attempts, with the feedback; "changed after Reveal"
+        only where P7 marks it."""
+        from notterizmus.ui.attempts import AttemptsDialog
+        page = self.with_practice()
+        ui.wait_for(lambda: page.rows[1].last.get_label() == "Last time: 0.85 · 24 words", "the practice scores")
+        self.assertTrue(page.rows[1].last.has_css_class("result-good"), "0.85 is green (V6)")
+        self.assertEqual(page.rows[2].last.get_label(), "Last time: 0.7 · 29 words", "revealed after writing")
+        self.assertTrue(page.rows[2].last.has_css_class("result-partial"))
+        self.assertEqual(page.rows[3].last.get_label(), "Last time: 0.9 · 25 words · changed after Reveal")
+        self.assertTrue(page.rows[3].last.has_css_class("dim-label"), "not counted, so not colored")
+        self.assertEqual(page.rows[4].last.get_label(), "Last time: left blank")
+        self.aw.set_highlights(False)
+        self.assertFalse(page.rows[1].last.has_css_class("result-good"), "the color button turns it off")
+        self.aw.set_highlights(True)
+
+        page.show_question(1)
+        self.aw.activate_action("win.attempts", None)
+        dlg = self.aw.get_visible_dialog()
+        self.assertIsInstance(dlg, AttemptsDialog)
+        ui.wait_for(lambda: (r := dlg.list.get_row_at_index(0)) is not None and r.rated is not None, "the attempt read")
+        row = dlg.list.get_row_at_index(0)
+        self.assertEqual((row.score.get_label(), row.get_subtitle()), ("0.85", "24 words"))
+        self.assertTrue(row.score.has_css_class("result-good"))
+        self.assertEqual(dlg.feedback.get_label(), "Covers the purpose; to complete it, add that limits are per "
+                                                   "user, IP or API key.")
+        self.assertTrue(dlg.feedback.get_visible())
+        dlg.force_close()
+        idle()
+        page.show_question(3)
+        self.aw.activate_action("win.attempts", None)
+        dlg = self.aw.get_visible_dialog()
+        ui.wait_for(lambda: (r := dlg.list.get_row_at_index(0)) is not None and r.rated is not None, "the attempt read")
+        row = dlg.list.get_row_at_index(0)
+        self.assertEqual(row.get_subtitle(), "25 words · changed after Reveal")
+        self.assertFalse(row.score.has_css_class("result-good"), "not counted, so not colored")
+        dlg.force_close()
+        idle()
+
+    def test_practice_scores_list_the_attempts_show_their_results_and_give_their_answers(self):
+        """R38's V1, V2, V5, P6, K4."""
+        from datetime import datetime
+        from notterizmus import custom_test_txt as ct
+        from notterizmus.ui.assessments_window import AssessmentsWindow
+        from notterizmus.ui.practice_scores import PracticeResultsPage, PracticeScoresDialog
+        asked = []
+        saved = AssessmentsWindow._choose_answers_file
+        AssessmentsWindow._choose_answers_file = lambda win, text, name: asked.append((text, name))
+        self.addCleanup(lambda: setattr(AssessmentsWindow, "_choose_answers_file", saved))
+        page = self.with_practice()
+        self.aw.activate_action("win.practice-scores", None)
+        dlg = self.aw.get_visible_dialog()
+        self.assertIsInstance(dlg, PracticeScoresDialog)
+        ui.wait_for(lambda: dlg.stack.get_visible_child_name() == "list", "the attempts listed")
+        row = dlg.list.get_row_at_index(0)
+        self.assertIsNone(dlg.list.get_row_at_index(1), "one attempt")
+        self.assertEqual(row.score.get_label(), "77.5%")
+        self.assertTrue(row.score.has_css_class("result-partial"), "amber from 65% (V6)")
+        self.assertTrue(row.get_subtitle().startswith("Attempt 1 · 3 of 19 answered · rated "), row.get_subtitle())
+
+        dlg.list.emit("row-activated", row)
+        results = dlg.results_page
+        self.assertIsInstance(results, PracticeResultsPage)
+        shown = labels(results)
+        self.assertEqual(results.total.get_label(), "1.55 / 2 (77.5%)")
+        self.assertTrue(results.line.get_label().startswith("2 of 19 questions counted · 1 changed after Reveal · "
+                                                            "rated "), results.line.get_label())
+        for text in ("Practice 0.85", "Original 1", "Practice 0.9", "Changed after Reveal: not counted in the attempt "
+                     "score", "Not Practised", "Covers the purpose; to complete it, add that limits are per user, IP "
+                     "or API key."):
+            self.assertIn(text, shown)
+        self.assertIn("Questions 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 and 19: no answer in this "
+                      "attempt, so not counted.", shown)
+
+        path = str(page.a.folder / "attempts" / PRACTICE_FILE)
+        self.aw.activate_action("win.practice-export", ui.GLib.Variant.new_string(path))
+        ui.wait_for(lambda: asked, "the save dialog")
+        text, name = asked[0]
+        started = datetime.fromisoformat(PRACTICE["started"]).astimezone()
+        self.assertEqual(name, f"Design a Rate Limiter - answers {started:%Y-%m-%d %H%M}.txt")
+        answers = ct.parse(text.encode("utf-8"))
+        self.assertEqual((answers.kind, answers.test_id, answers.attempt_id, answers.attempt_number),
+                         ("answers", "topcoding-design-a-rate-limiter-0b400717", "2026-12-18T08:05:00Z", 1))
+        self.assertEqual([q.number for q in answers.questions if q.revealed], [3], "changed after its Reveal")
+        self.aw.activate_action("win.practice-copy", ui.GLib.Variant.new_string(path))
+        idle()
+        self.assertEqual(ct.parse(ui.clipboard("text/plain;charset=utf-8").encode("utf-8")).attempt_id,
+                         "2026-12-18T08:05:00Z")
+
+        from notterizmus.ui import assessments_window as module
+        trash = Path(self.tmp.name) / "Trash"
+        trash.mkdir()
+        saved = module.trash_path, module.restore_from_trash
+        self.addCleanup(lambda: setattr(module, "trash_path", saved[0]) or setattr(module, "restore_from_trash", saved[1]))
+
+        def restore(p):
+            src = trash / Path(p).name
+            return src.exists() and bool(shutil.move(str(src), p))
+        module.trash_path = lambda p: shutil.move(str(p), trash / Path(p).name)  # (a stand-in Trash)
+        module.restore_from_trash = restore
+        stored = page.a.folder / "results" / "2026-12-18T08-40-00Z.txt"
+        self.aw.toasts.dismiss_all()  # (the copy's toast: one at a time)
+        self.aw.activate_action("win.practice-remove-results", ui.GLib.Variant.new_string(path))
+        ui.wait_for(lambda: not stored.exists() and "Results moved to Trash" in self.toasts(), "the results removed")
+        ui.wait_for(lambda: dlg.results_page.line.get_label() == "3 of 19 questions answered · not rated",
+                    "the results shown again")
+        ui.wait_for(lambda: dlg.list.get_row_at_index(0).score.get_label() == "not rated", "the row read again")
+        ui.wait_for(lambda: page.rows[1].last.get_label() == "Last time: 24 words", "the question list read again")
+        undo = next(w for w in ui.walk(self.aw.toasts) if isinstance(w, ui.Gtk.Button) and w.get_label() == "Undo")
+        undo.emit("clicked")
+        ui.wait_for(stored.exists, "the results put back")
+        ui.wait_for(lambda: dlg.list.get_row_at_index(0).score.get_label() == "77.5%", "rated again")
+        w = Watch()
+        w.add("Practice Scores", dlg)
+        w.add("an attempt's results", dlg.results_page)
+        dlg.force_close()
+        dlg = results = row = None
+        idle()
+        self.assertIsNone(self.aw.practice_dialog)
+        w.wait(self)
+
+        ui.pop_to(self.aw.nav, "list")
+        ui.wait_for(lambda: any("practice 77.5%" in (r.get_subtitle() or "") for r in ui.walk(self.aw.list_stack)
+                                if isinstance(r, ui.Adw.ActionRow)), "the list row's practice score (V5)")
+
+    # -- Rate with Claude… (R38's W, B), with a fake claude ------------------------------
+
+    def fake_claude(self, mode, timeout_minutes=10):
+        """The rules file's [rater] command: tests/fixtures/fake-claude in mode."""
+        import copy
+        import sys
+        rules = self.aw.rules
+        saved = copy.deepcopy(rules.data["rater"])
+        self.addCleanup(lambda: rules.data.__setitem__("rater", saved))
+        wrapper = Path(self.tmp.name) / f"claude-{mode}"
+        wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FIXTURES / "fake-claude"}" {mode} "$@"\n')
+        wrapper.chmod(0o755)
+        rules.data["rater"].update(command=str(wrapper), timeout_minutes=timeout_minutes)
+
+    def finished_practice(self):
+        """The graded report imported, with the PRACTICE attempt finished, not rated."""
+        page = self.imported()
+        (page.a.folder / "attempts").mkdir(exist_ok=True)
+        path = page.a.folder / "attempts" / PRACTICE_FILE
+        path.write_text(json.dumps(PRACTICE), encoding="utf-8")
+        return page, path
+
+    def ask_rate(self, path):
+        from notterizmus.ui.rater import RATER
+        self.addCleanup(RATER.cancel)
+        self.aw.activate_action("win.practice-rate", ui.GLib.Variant.new_string(str(path)))
+        ui.wait_for(lambda: isinstance(self.aw.get_visible_dialog(), ui.Adw.AlertDialog), "W1 or why not")
+        return self.dialog()
+
+    def test_rate_with_claude_rates_a_practice_attempt_twice_and_stores_the_mean(self):
+        """W1, W3, B1, B2, S5: your OK, two runs, the results stored without asking again,
+        and a toast whose Show opens them."""
+        from notterizmus.ui.practice_scores import PracticeResultsPage
+        from notterizmus.ui.rater import RATER
+        self.fake_claude("rate")
+        page, path = self.finished_practice()
+        dlg = self.ask_rate(path)
+        self.assertEqual(dlg.get_heading(), "Rate This Attempt with Claude?")
+        self.assertEqual(dlg.get_body(), "Claude Code will rate your 3 answers as you@example.com, twice, and keep the "
+                                         "mean of the two ratings. It sends the questions, the sample answers and your "
+                                         "answers to Claude. Each rating takes a few minutes and counts toward your "
+                                         "Claude plan's usage.")
+        self.respond("rate")
+        self.assertTrue(RATER.is_rating(path))
+        stored = page.a.folder / "results" / "2026-12-18T08-40-00Z.txt"
+        ui.wait_for(lambda: not RATER.running, "the two ratings", timeout=30)
+        ui.wait_for(stored.exists, "the results stored")
+        results = ct_parse(stored.read_bytes())
+        self.assertEqual(str(results.total_score), "1.5 / 19 (7.9%)", "half of each answered question's point")
+        meta = json.loads(stored.with_suffix(".json").read_text(encoding="utf-8"))
+        self.assertEqual(meta["source"], "Claude Code 2.1.220", "B1")
+        ui.wait_for(lambda: "Rated: 1 / 2 (50.0%)" in self.toasts(), "B2's toast: question 3 not counted (D5)")
+        self.assertFalse(any(Path(self.tmp.name).glob("**/rate-*/answers.txt")), "B4: no run folder left")
+        ui.wait_for(lambda: page.rows[1].last.get_label() == "Last time: 0.5 · 24 words", "V4 read again")
+        show = next(w for w in ui.walk(self.aw.toasts) if isinstance(w, ui.Gtk.Button) and w.get_label() == "Show")
+        show.emit("clicked")
+        ui.wait_for(lambda: self.aw.practice_dialog is not None and
+                    isinstance(self.aw.practice_dialog.results_page, PracticeResultsPage), "Show: the results")
+        self.assertEqual(self.aw.practice_dialog.results_page.total.get_label(), "1 / 2 (50.0%)")
+        self.aw.practice_dialog.force_close()
+        idle()
+
+        dlg = self.ask_rate(path)
+        self.assertIn("It is rated already, 50% on ", dlg.get_body())
+        self.assertIn("The new results replace these, and those are kept.", dlg.get_body())
+        self.assertEqual(dlg.get_response_label("rate"), "Rate Again")
+        self.respond("cancel")
+        self.assertFalse(RATER.running)
+
+    def test_a_rating_shows_its_progress_and_cancel_stops_it_storing_nothing(self):
+        """W4, W5, W7."""
+        from notterizmus.ui.rater import RATER
+        self.fake_claude("hang")
+        page, path = self.finished_practice()
+        self.aw.activate_action("win.practice-scores", None)
+        scores = self.aw.get_visible_dialog()
+        ui.wait_for(lambda: scores.stack.get_visible_child_name() == "list", "the attempts listed")
+        w1 = self.ask_rate(path)
+        w1.emit("response", "rate")  # (over Practice Scores, which stays open)
+        w1.force_close()
+        ui.wait_for(lambda: self.aw.get_visible_dialog() is scores, "W1 closed")
+        row = scores.list.get_row_at_index(0)
+        ui.wait_for(lambda: row.rating.get_visible() and row.spinner.get_visible(), "V1's rating…")
+        self.assertFalse(row.score.get_visible())
+        scores.list.emit("row-activated", row)
+        bar = scores.results_page.bar
+        ui.wait_for(lambda: bar.get_visible() and bar.label.get_label().startswith("Rating with Claude 1 of 2… 0:0"),
+                    "W4's bar")
+
+        self.aw.activate_action("win.practice-rate", ui.GLib.Variant.new_string(str(path)))
+        ui.wait_for(lambda: "This attempt is being rated" in self.toasts(), "W7")
+        self.aw.toasts.dismiss_all()
+        self.aw.activate_action("win.rate-cancel", None)
+        ui.wait_for(lambda: not RATER.running, "the run stopped", timeout=15)
+        ui.wait_for(lambda: "Rating cancelled" in self.toasts(), "W5's toast")
+        self.assertFalse(bar.get_visible())
+        self.assertFalse((page.a.folder / "results").exists(), "nothing stored")
+        self.assertEqual(row.score.get_label(), "not rated")
+        self.assertTrue(row.score.get_visible())
+        scores.force_close()
+        idle()
+
+    def test_why_a_rating_failed_is_said_in_words(self):
+        """F4, W9, B3, W6."""
+        from notterizmus import rating
+        from notterizmus.ui.rater import RATER
+        page, path = self.finished_practice()
+
+        self.fake_claude("signed-out")
+        dlg = self.ask_rate(path)
+        self.assertEqual((dlg.get_heading(), dlg.get_body()), ("Can't Rate with Claude", rating.NOT_SIGNED_IN))
+        self.respond("ok")
+        self.fake_claude("old")
+        self.assertIn("Claude Code 2.0.5 is too old to rate", self.ask_rate(path).get_body())
+        self.respond("ok")
+
+        def failed(mode, **kw):
+            self.fake_claude(mode, **kw)
+            self.ask_rate(path)
+            self.respond("rate")
+            ui.wait_for(lambda: not RATER.running, f"the {mode} run", timeout=30)
+            dlg = self.dialog()
+            self.assertEqual(dlg.get_heading(), "Couldn't Rate the Attempt")
+            return dlg
+
+        dlg = failed("limit")
+        self.assertEqual(dlg.get_body(), "Your Claude usage limit is reached; it resets 4:50am (Europe/Sofia). Rate "
+                                         "again then.")
+        self.respond("ok")
+        self.assertEqual(failed("expired").get_body(), rating.EXPIRED)
+        self.respond("ok")
+        self.assertEqual(failed("nothing").get_body(), "Claude didn't rate the attempt: no open question to rate.")
+        self.respond("ok")
+        dlg = failed("unfit")
+        self.assertIn("The results don't fit the attempt: ", dlg.get_body())
+        self.assertIn("which isn't there", dlg.get_body(), "K2's reason")
+        self.assertEqual(dlg.get_response_label("show"), "Show File", "B3")
+        state = Path(os.environ["XDG_STATE_HOME"]) / "notterizmus"
+        kept = sorted(state.glob("rate-failed-*.txt"))
+        self.assertTrue(kept and kept[-1].name in dlg.get_body())
+        self.respond("ok")
+        dlg = failed("hang", timeout_minutes=0.01)
+        self.assertEqual(dlg.get_body(), "Claude Code didn't finish rating in 0 minutes.")
+        self.respond("ok")
+        self.assertFalse((page.a.folder / "results").exists(), "nothing was stored")
+
+    def test_quitting_during_a_rating_asks_first_and_closing_this_window_doesnt_stop_it(self):
+        """W8, D12."""
+        from notterizmus.ui.rater import RATER
+        self.fake_claude("hang")
+        page, path = self.finished_practice()
+        self.ask_rate(path)
+        self.respond("rate")
+        self.assertTrue(self.win._on_close(), "the main window stays open")
+        ui.wait_for(lambda: self.win.get_visible_dialog() is not None, "W8's question")
+        dlg = self.win.get_visible_dialog()
+        self.assertEqual((dlg.get_heading(), dlg.get_response_label("keep"), dlg.get_response_label("quit")),
+                         ("Stop Rating?", "Keep Rating", "Quit"))
+        dlg.emit("response", "keep")
+        dlg.force_close()
+        idle()
+        self.assertTrue(RATER.running, "Keep Rating")
+        self.aw.close()
+        ui.wait_for(lambda: self.win._assessments is None, "Tests and Assessments closed")
+        self.assertTrue(RATER.is_rating(path), "the run is the app's, not the window's (D12)")
+        RATER.cancel()
+        ui.wait_for(lambda: not RATER.running, "the run stopped", timeout=15)
+        self.aw = self.win.assessments_window()  # (for tearDown)
+
+    def test_finish_attempt_offers_rate(self):
+        """V8: the finish toast's Rate opens W1 for the attempt just finished."""
+        self.fake_claude("rate")
+        page = self.page_for_question(1)
+        page.view.get_buffer().set_text("A rate limiter caps the requests a client may send")
+        self.saved(page)
+        self.aw.lookup_action("finish").activate(None)
+        self.respond("finish")
+        ui.wait_for(lambda: any(isinstance(w, ui.Gtk.Button) and w.get_label() == "Rate"
+                                for w in ui.walk(self.aw.toasts)), "the toast's Rate")
+        rate = next(w for w in ui.walk(self.aw.toasts) if isinstance(w, ui.Gtk.Button) and w.get_label() == "Rate")
+        rate.emit("clicked")
+        ui.wait_for(lambda: self.aw.get_visible_dialog() is not None, "W1")
+        self.assertIn("rate your 1 answer as you@example.com, twice", self.dialog().get_body())
+        self.respond("cancel")
 
     def page_for_question(self, number):
         page = self.imported()
@@ -659,7 +983,7 @@ class AssessmentsTest(ui.UITestCase):
         ui.wait_for(lambda: self.text(page) == "" and page.get_sensitive(), "a blank attempt")
 
         self.assertEqual(page.rows[1].last.get_label(), "Last time: 7 words")
-        self.assertEqual(page.rows[2].last.get_label(), "Last time: left blank · revealed")
+        self.assertEqual(page.rows[2].last.get_label(), "Last time: left blank", "revealed, not changed after (V9)")
         self.assertEqual(page.rows[3].last.get_label(), "Last time: left blank")
         self.assertIn("last time: 7 words", page.rows[1].get_tooltip_text())
         for n in (1, 2, 3):
@@ -679,7 +1003,7 @@ class AssessmentsTest(ui.UITestCase):
         self.aw.open_folder(folder)
         page = self.page()
         ui.wait_for(lambda: page.rows[1].last.get_label() == "Last time: 7 words", "the last attempt read again")
-        self.assertEqual(page.rows[2].last.get_label(), "Last time: left blank · revealed")
+        self.assertEqual(page.rows[2].last.get_label(), "Last time: left blank", "revealed, not changed after (V9)")
         self.assertFalse(hidden(1), "revealed in this attempt, which was saved")
         self.assertTrue(hidden(2))
 

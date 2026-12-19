@@ -24,7 +24,8 @@ from datetime import datetime
 
 from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
-from .. import assessments as store
+from .. import assessments as store, custom_test_txt as ct
+from ..custom_tests import score_category
 from ..assessments import Answer, Attempt
 from ..model import Document
 from ..spell import pick_language
@@ -80,7 +81,7 @@ class QuestionRow(Gtk.ListBoxRow):
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True)
         text.append(Gtk.Label(label=" ".join(question.prompt.split()), xalign=0, ellipsize=Pango.EllipsizeMode.END))
         self.last = Gtk.Label(xalign=0, visible=False, ellipsize=Pango.EllipsizeMode.END,
-                              css_classes=["dim-label", "caption", "numeric"])
+                              css_classes=["dim-label", "caption", "numeric", "assessment-last"])
         text.append(self.last)
         self.drafted = Gtk.Image(icon_name="document-edit-symbolic", visible=False)
         self.revealed = Gtk.Image(icon_name="view-reveal-symbolic", visible=False)
@@ -95,11 +96,15 @@ class QuestionRow(Gtk.ListBoxRow):
         self.set_child(box)
         self.set_state(False, False)
 
-    def set_last(self, text):
-        """What you did with the question in your last finished attempt ("Last time: 42
-        words"), or None without one. Set before set_state, which says it too."""
+    def set_last(self, text, category=None):
+        """What you did with the question in your last finished attempt ("Last time: 0.9 ·
+        42 words"), or None without one; in the color of its practice score's category, if
+        rated (R38's V4, V6). Set before set_state, which says it too."""
         self.last.set_label(text or "")
         self.last.set_visible(text is not None)
+        set_class(self.last, "dim-label", category is None)
+        for c in (store.GOOD, store.PARTIAL, store.POOR):
+            set_class(self.last, f"result-{c}", c == category)
 
     def set_state(self, drafted, revealed, score=None, highlight=True, peeked=False):
         """score: the original score (None if ungraded), shown once the question is
@@ -144,6 +149,8 @@ class PracticePage(Adw.NavigationPage):
         self.file = DraftFile(assessment)
         self.attempt = None   # the attempt in progress, once its draft is read
         self.last = None      # the attempt you finished last (store.last_attempt), if any
+        self.last_results = None  # its results (store.StoredResults), once rated (R38's V4)
+        self.lang = None      # the answers' language, as the spell checker took it (for answers files, P1)
         self.buffers = {}     # {question number: DraftBuffer}, made as each question is shown
         self.current = None   # the question shown
         self.shown = set()    # questions whose details are shown now (they are revealed for good)
@@ -183,8 +190,7 @@ class PracticePage(Adw.NavigationPage):
         self.set_report(assessment)
         self.set_chapter(chapter)
         WORKER.run(self.file.read, done=self._loaded, failed=self._load_failed)
-        WORKER.run(lambda a=assessment: store.last_attempt(a), done=self._last_found,
-                   failed=lambda _e: None)  # (unreadable attempts are left out: none to show)
+        self.reload_last()
 
     # -- building ---------------------------------------------------------------------
 
@@ -200,6 +206,7 @@ class PracticePage(Adw.NavigationPage):
                                            tooltip_text="Show every question's original score in the list"))
         menu = Gio.Menu()
         menu.append("Earlier Attempts…", "win.attempts")
+        menu.append("Practice Scores…", "win.practice-scores")
         menu.append("Attach to Chapter…", "win.attach")
         header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Menu"))
         header.pack_end(Gtk.Button(label="Finish Attempt", action_name="win.finish",
@@ -391,7 +398,8 @@ class PracticePage(Adw.NavigationPage):
         speller = self.win.speller
         self.spelling.speller = speller
         if speller.available:
-            speller.set_language(pick_language(wanted, text, self.win.languages, self.win.spell_lang))
+            self.lang = pick_language(wanted, text, self.win.languages, self.win.spell_lang)
+            speller.set_language(self.lang)
         self.spelling_changed()
 
     def spelling_changed(self):
@@ -415,10 +423,15 @@ class PracticePage(Adw.NavigationPage):
         self._update_progress()
         self.win.update_actions()
 
-    def _last_found(self, attempt):
+    def reload_last(self):
+        """Read the attempt you finished last, and its results, again (R35b, R38's V4)."""
+        WORKER.run(lambda a=self.a: store.last_rated(a), done=lambda r: self._last_found(*r),
+                   failed=lambda _e: None)  # (unreadable attempts are left out: none to show)
+
+    def _last_found(self, attempt, results=None):
         if self.released:
             return
-        self.last = attempt
+        self.last, self.last_results = attempt, results
         for n in self.rows:
             self._update_row(n)
 
@@ -543,7 +556,7 @@ class PracticePage(Adw.NavigationPage):
     def show_attempts(self):
         q = self.questions.get(self.current)
         if q is not None:
-            AttemptsDialog(self.a, q).present(self.win)
+            AttemptsDialog(self.a, q, self.win.highlights).present(self.win)
 
     # -- finishing --------------------------------------------------------------------
 
@@ -582,11 +595,11 @@ class PracticePage(Adw.NavigationPage):
 
     def _finished(self, result, attempt):
         """attempt: the one just finished, now the last (the list shows it)."""
-        _path, kept = result
+        path, kept = result
         if self.released:
             return
         self.set_sensitive(True)
-        self.last = attempt
+        self.last, self.last_results = attempt, None
         self.a.attempts += 1
         self.a.has_draft = False
         self.attempt = Attempt()
@@ -598,7 +611,11 @@ class PracticePage(Adw.NavigationPage):
         self.show_question(self.numbers[0])
         self._update_progress()
         self._show_saved("")
-        self.win.toast("Attempt finished. Its answers are in Earlier Attempts; this one starts blank.")
+        message = "Attempt finished. Its answers are in Earlier Attempts; this one starts blank."
+        if self.win.can_rate() and path is not None:  # (R38's V8: Rate opens W1)
+            self.win.toast(message, "Rate", lambda p=path: self.win.rate_practice(p))
+        else:
+            self.win.toast(message)
         if kept is not None:
             self.win.toast("This draft was changed on another computer too, and the two were merged first. Where "
                            "both changed a question, the other answer is in Earlier Attempts too.")
@@ -761,7 +778,7 @@ class PracticePage(Adw.NavigationPage):
         else:
             self._drafted.discard(number)
         q = self.questions.get(number)
-        self.rows[number].set_last(_last_label(self.last, number))
+        self.rows[number].set_last(*_last_label(self.last, number, self.last_results, self.win.highlights))
         self.rows[number].set_state(drafted, self.attempt.answer(number).revealed, q.score if q else None,
                                     self.win.highlights, number in self.peeks)
 
@@ -899,15 +916,22 @@ def _reveal_toggled(button):
         page.toggle_details(button.get_active())
 
 
-def _last_label(attempt, number):
-    """What you did with question `number` in attempt (your last finished one): its
-    answer's length, not its text, and no score (the app doesn't grade). None without one."""
+def _last_label(attempt, number, results=None, highlight=True):
+    """(what you did with question `number` in attempt, your last finished one, its
+    category) for the question list: its answer's length, not its text, with its practice
+    score once rated (R38's V4: "Last time: 0.9 · 42 words") and "changed after Reveal"
+    where P7 marks it (V9). (None, None) without one. results: its store.StoredResults."""
     if attempt is None:
-        return None
+        return None, None
     answer = attempt.answer(number)
     words = store.count_words(answer.text) if answer.text.strip() else 0
     did = f"{words} word{'s' if words != 1 else ''}" if words else "left blank"
-    return f"Last time: {did}" + (" · revealed" if answer.revealed else "")
+    rated = next((q for q in results.doc.questions if q.number == number), None) if results is not None and words \
+        else None
+    score = f"{ct.format_number(rated.score.got)} · " if rated is not None else ""
+    changed = answer.changed_after_reveal
+    category = score_category(rated.score) if rated is not None and highlight and not changed else None
+    return f"Last time: {score}{did}" + (" · changed after Reveal" if changed else ""), category
 
 
 def _language_hints(path, own):

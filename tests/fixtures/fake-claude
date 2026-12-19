@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""A stand-in for Claude Code in the UI tests (R38's Tests): the suites never run the
+real one. The rules file's [rater] command names a wrapper that runs this script with
+a mode first:
+
+  rate        write results for answers.txt: each answered open question half its points
+  unfit       write results for another attempt, which Import's checks refuse
+  nothing     write no results and end with NOT RATED
+  hang        wait until stopped (Cancel, the timeout, quitting)
+  limit       a usage limit reached (the spike's recording, sanitized)
+  expired     a sign-in that has expired (the same)
+  signed-out  `auth status` says you aren't signed in
+  old         `--version` is older than the app needs
+
+It answers `--version`, `auth status --json` and `-p …`, as the app calls them."""
+import json
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent.parent))
+from notterizmus import custom_test_txt as ct  # noqa: E402
+
+mode, args = sys.argv[1], sys.argv[2:]
+
+
+def emit(message):
+    print(json.dumps(message), flush=True)
+
+
+def recorded(name):
+    for line in (HERE / "claude" / name).read_text(encoding="utf-8").splitlines():
+        print(line, flush=True)
+
+
+if args[:1] == ["--version"]:
+    print("2.0.5 (Claude Code)" if mode == "old" else "2.1.220 (Claude Code)")
+    sys.exit(0)
+if args[:2] == ["auth", "status"]:
+    print(json.dumps({"loggedIn": mode != "signed-out", "authMethod": "claude.ai", "email": "you@example.com"}))
+    sys.exit(0)
+
+plugin = Path(args[args.index("--plugin-dir") + 1])
+version = json.loads((plugin / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+emit({"type": "system", "subtype": "init", "cwd": str(Path.cwd()), "model": "claude-sonnet-5",
+      "claude_code_version": "2.1.220", "permissionMode": "dontAsk", "apiKeySource": "none",
+      "plugins": [{"name": "notterizmus-tests", "path": str(plugin), "version": version}]})
+
+if mode in ("limit", "expired"):
+    recorded("usage-limit.jsonl" if mode == "limit" else "expired.jsonl")
+    sys.exit(1)
+if mode == "hang":
+    time.sleep(3600)
+    sys.exit(0)
+
+
+def result(text, turns=12):
+    emit({"type": "result", "subtype": "success", "is_error": False, "num_turns": turns, "duration_ms": 1000,
+          "result": text, "total_cost_usd": 0.4, "permission_denials": []})
+
+
+if mode == "nothing":
+    result("The answers file has no open question to rate.\n\nNOT RATED: no open question to rate")
+    sys.exit(0)
+
+answers = ct.parse(Path("answers.txt").read_bytes())
+results = ct.template(answers)
+for r, q in zip(results.questions, answers.questions):
+    if q.is_choice:
+        if r.feedback == "":  # (short of full marks: the rater says why)
+            r.feedback = "Check the right options against the explanation."
+        continue
+    if q.answer is None:
+        r.score, r.feedback = ct.Score(ct.open_score(q.points, 0), q.points), None
+    else:
+        r.score, r.feedback = ct.Score(ct.open_score(q.points, 0.5), q.points), "Half of the key points; add the rest."
+results.summary = "Learn the key points you left out."
+results.rated = ct.Stamp(answers.exported.at)
+results.rater = "fake-claude"
+if mode == "unfit":
+    results.attempt_id = "2020-01-01T00:00:00Z"
+ct.finalize(results)
+Path("results.txt").write_text(ct.write(results), encoding="utf-8")
+result(f"Rated {results.total_score}.\n\nRATED")

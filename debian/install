@@ -1,4 +1,5 @@
 notterizmus usr/share/notterizmus/
+claude/notterizmus-tests usr/share/notterizmus/claude/
 bin/notterizmus usr/bin/
 data/dev.simo.Notterizmus.desktop usr/share/applications/
 data/dev.simo.Notterizmus.metainfo.xml usr/share/metainfo/

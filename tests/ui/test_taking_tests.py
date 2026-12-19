@@ -352,6 +352,42 @@ class TakingTestsTest(TakingBase):
         idle()
         self.assertEqual(asked, [], "not while another attempt is in progress (E4)")
 
+    def test_rate_with_claude_rates_a_finished_attempt_once_and_shows_it_in_the_review(self):
+        """R38's F2, W1, W4, B2: a test's attempt with open questions, rated once (S5 is
+        for practice), its results in the review."""
+        import sys
+        from notterizmus.ui.rater import RATER
+        self.addCleanup(RATER.cancel)
+        rules = self.aw.rules
+        saved = dict(rules.data["rater"])
+        self.addCleanup(lambda: rules.data.__setitem__("rater", saved))
+        wrapper = Path(self.tmp.name) / "claude"
+        wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{Path(__file__).resolve().parents[1]}/fixtures/'
+                           f'fake-claude" rate "$@"\n')
+        wrapper.chmod(0o755)
+        rules.data["rater"]["command"] = str(wrapper)
+        page = self.started()
+        self.answer_all(page)
+        review = self.finished(page)
+        items = [w.get_menu_model() for w in ui.walk(review) if isinstance(w, ui.Gtk.MenuButton)]
+        labels_ = [m.get_item_attribute_value(i, "label", None).get_string() for m in items for i in range(m.get_n_items())]
+        self.assertEqual(labels_[0], "Rate with Claude…")
+        path = str(review.attempt.path)
+        self.aw.activate_action("win.rate-test", ui.GLib.Variant.new_string(path))
+        ui.wait_for(lambda: isinstance(self.aw.get_visible_dialog(), ui.Adw.AlertDialog), "W1")
+        self.assertEqual(self.dialog().get_body(), "Claude Code will rate your 1 answer as you@example.com. It sends the "
+                                                   "questions, the sample answers and your answers to Claude. A rating "
+                                                   "takes a few minutes and counts toward your Claude plan's usage.")
+        self.respond("rate")
+        self.assertTrue(review.bar.get_visible(), "W4, in the review")
+        ui.wait_for(lambda: not RATER.running, "the rating", timeout=30)
+        stored = self.folder() / "results" / f"{Path(path).stem}.txt"
+        ui.wait_for(stored.exists, "the results stored")
+        self.assertFalse(review.bar.get_visible() and not review.released)
+        ui.wait_for(lambda: self.aw.review_page is not None and self.aw.review_page.results is not None,
+                    "the review read again with its results")
+        self.assertIn("Half of the key points; add the rest.", labels(self.aw.review_page))
+
     def test_the_pages_are_freed_when_they_close(self):
         page = self.started()
         self.answer_all(page)

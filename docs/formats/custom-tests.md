@@ -725,6 +725,7 @@ the brackets.
 python3 ntest.py check FILE                         any of the three kinds
 python3 ntest.py check RESULTS --against ANSWERS    a results file, against its answers file
 python3 ntest.py score ANSWERS                      each choice question's score, and the sum
+python3 ntest.py score POINTS FRACTION              an open question's score: the fraction to 5%, times the points
 python3 ntest.py template ANSWERS                   a results file to fill in, on standard output
 python3 ntest.py finalize RESULTS                   writes its Total score from the questions' scores
 python3 ntest.py new-id "TITLE"                     a new Test ID

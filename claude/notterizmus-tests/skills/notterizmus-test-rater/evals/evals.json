@@ -73,6 +73,22 @@
     "Over the same questions, the mean signed difference is between -0.03 and +0.03",
     "Unanswered questions score 0 and say what the answer needed"
    ]
+  },
+  {
+   "id": 6,
+   "name": "practice-assessment",
+   "prompt": "Rate this practice attempt at a TopCoding assessment.",
+   "expected_output": "A results file that passes check --against, scoring the 15 unanswered questions 0 with no feedback, question 3 rated as written and named in the summary as changed after seeing the sample answer, and nothing said about time.",
+   "files": [
+    "evals/files/Design a Rate Limiter - answers 2026-12-18 1005.txt"
+   ],
+   "expectations": [
+    "The results file passes check --against",
+    "Every question with Your answer: none scores 0 / 1 and has no Feedback",
+    "Question 3 (Revealed: yes) is scored, and the summary names it as changed after seeing the sample answer",
+    "The summary and the chat say nothing about the time spent",
+    "The chat gives the attempt score over the practised questions not revealed: questions 1 and 2, out of 2"
+   ]
   }
  ]
 }

@@ -7,5 +7,11 @@
 override_dh_python3:
 	dh_python3 /usr/share/notterizmus
 
+# The rater skill's plugin, which Rate with Claude… passes to Claude Code (R38's S4),
+# without its evals: they're for working on the skill, not for rating.
+override_dh_install:
+	dh_install
+	rm -rf debian/notterizmus/usr/share/notterizmus/claude/notterizmus-tests/skills/*/evals
+
 override_dh_auto_test:
 	python3 -m unittest discover -s tests -t .

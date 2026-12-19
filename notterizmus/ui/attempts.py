@@ -1,6 +1,7 @@
 """Earlier Attempts: the finished practice attempts at one question of an assessment,
 newest first, each answer read-only and, with Compare with Sample Answer, beside the
-sample answer. Modelled on Earlier Versions (versions.py).
+sample answer; for a rated attempt, the question's practice score and the feedback
+(R38's V3). Modelled on Earlier Versions (versions.py).
 
 The attempts are listed by their file names when the dialog opens; each is read in the
 background afterwards (helpers.WORKER), so the dialog shows at once however many there
@@ -9,23 +10,28 @@ from __future__ import annotations
 
 from gi.repository import Adw, GLib, Gtk
 
-from .. import assessments as store
-from .helpers import WORKER
+from .. import assessments as store, custom_test_txt as ct
+from ..custom_tests import score_category
+from .helpers import WORKER, set_class
 from .versions import _when
 
 
 class AttemptRow(Adw.ActionRow):
-    """A finished attempt (file: an assessments.AttemptFile); attempt is None until read."""
+    """A finished attempt (file: an assessments.AttemptFile); attempt is None until read,
+    rated its results' part for the question (a ResultQuestion), if rated."""
 
     def __init__(self, file, **props):
         super().__init__(**props)
-        self.file, self.attempt, self.error = file, None, None
+        self.file, self.attempt, self.error, self.rated = file, None, None, None
+        self.score = Gtk.Label(valign=Gtk.Align.CENTER, visible=False, css_classes=["numeric", "result-score"])
+        self.add_suffix(self.score)
 
 
 class AttemptsDialog(Adw.Dialog):
-    def __init__(self, assessment, question):
+    def __init__(self, assessment, question, highlights=True):
         super().__init__(title="Earlier Attempts", content_width=900, content_height=620)
-        self.question = question
+        self.question, self.highlights = question, highlights
+        self.assessment = assessment
         self._open = True
         tv = Adw.ToolbarView()
         header = Adw.HeaderBar()
@@ -48,7 +54,11 @@ class AttemptsDialog(Adw.Dialog):
         self.answer_heading = Gtk.Label(xalign=0, css_classes=["heading"])
         self.answer = _text_label()
         self.sample = _text_label(question.sample or "")
-        answer_panel = _panel(self.answer_heading, self.answer)
+        self.feedback_heading = Gtk.Label(label="Feedback", xalign=0, margin_top=10, css_classes=["heading"],
+                                          visible=False)
+        self.feedback = _text_label()
+        self.feedback.set_visible(False)
+        answer_panel = _panel(self.answer_heading, self.answer, self.feedback_heading, self.feedback)
         self.sample_panel = _panel(Gtk.Label(label="Sample Answer", xalign=0, css_classes=["heading"]), self.sample)
         self.sample_panel.set_visible(False)
         panels = Gtk.Box(homogeneous=True, spacing=0)
@@ -72,9 +82,9 @@ class AttemptsDialog(Adw.Dialog):
         for f in files:
             row = AttemptRow(f, title=_when(f.when), subtitle="…", use_markup=False)
             self.list.append(row)
-            WORKER.run(lambda p=f.path: store.read_attempt(p),
-                       done=lambda attempt, r=row: self._read(r, attempt, None),
-                       failed=lambda e, r=row: self._read(r, None, e))
+            WORKER.run(lambda p=f.path, a=self.assessment: _read_rated(a, p, self.question.number),
+                       done=lambda read, r=row: self._read(r, *read, None),
+                       failed=lambda e, r=row: self._read(r, None, None, e))
         self.stack.set_visible_child_name("attempts")
         self.list.select_row(self.list.get_row_at_index(0))
 
@@ -85,11 +95,19 @@ class AttemptsDialog(Adw.Dialog):
                                                 description=reason), "error")
             self.stack.set_visible_child_name("error")
 
-    def _read(self, row, attempt, error):
+    def _read(self, row, attempt, rated, error):
         if not self._open:
             return
-        row.attempt, row.error = attempt, error
+        row.attempt, row.rated, row.error = attempt, rated, error
         row.set_subtitle(_summary(attempt, self.question.number) if attempt else "can't be read")
+        if rated is not None:  # its practice score (V3), colored as V6 says
+            changed = attempt.answer(self.question.number).changed_after_reveal
+            row.score.set_label(ct.format_number(rated.score.got))
+            row.score.set_tooltip_text(f"Practice score {rated.score}" + (", not counted" if changed else ""))
+            row.score.set_visible(True)
+            category = score_category(rated.score) if self.highlights and not changed else None
+            for c in (store.GOOD, store.PARTIAL, store.POOR):
+                set_class(row.score, f"result-{c}", c == category)
         if self.list.get_selected_row() is row:
             self._selected(self.list, row)
 
@@ -102,22 +120,40 @@ class AttemptsDialog(Adw.Dialog):
         else:
             text = row.attempt.answer(self.question.number).text.strip("\n") or "No answer to this question in this attempt."
         self.answer.set_label(text)
+        feedback = row.rated.feedback if row.rated is not None else None
+        self.feedback.set_label(feedback or "")
+        self.feedback.set_visible(bool(feedback))
+        self.feedback_heading.set_visible(bool(feedback))
 
     def _release(self):
         """Let go of the content once closed: the handlers above hold the dialog (R29)."""
         self._open = False
         self.set_child(None)
         self.compare = self.stack = self.list = self.answer = self.sample = self.sample_panel = None
-        self.answer_heading = None
+        self.answer_heading = self.feedback = self.feedback_heading = self.assessment = None
+
+
+def _read_rated(a, path, number):
+    """(the finished attempt at path, its results' part for question number, or None).
+    Results that can't be read count as none, and are said so in the log."""
+    attempt = store.read_attempt(path)
+    try:
+        stored = store.read_results(a, attempt)
+    except (OSError, ValueError) as e:
+        store.log.warning("can't read the results of %s: %s", path, e)
+        stored = None
+    if stored is None or not attempt.answer(number).text.strip():
+        return attempt, None
+    return attempt, next((q for q in stored.doc.questions if q.number == number), None)
 
 
 def _summary(attempt, number):
-    """'142 words · revealed · from another computer', or 'no answer'."""  # or '· set aside in a merge'
+    """'142 words · changed after Reveal · from another computer', or 'no answer'."""  # or '· set aside in a merge'
     a = attempt.answer(number)
     words = store.count_words(a.text)
     parts = [f"{words} word{'s' if words != 1 else ''}" if words else "no answer"]
-    if a.revealed:
-        parts.append("revealed")
+    if a.changed_after_reveal:  # (R38's V9: revealing after writing, to compare, isn't worth saying)
+        parts.append("changed after Reveal")
     if attempt.origin == store.ELSEWHERE:
         parts.append("from another computer")
     elif attempt.origin == store.MERGED:
@@ -130,9 +166,9 @@ def _text_label(text=""):
                      css_classes=["assessment-text"])
 
 
-def _panel(heading, label):
+def _panel(*widgets):
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=12, margin_bottom=12,
                   margin_start=16, margin_end=16)
-    box.append(heading)
-    box.append(label)
+    for w in widgets:
+        box.append(w)
     return Gtk.ScrolledWindow(child=box, hexpand=True, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)

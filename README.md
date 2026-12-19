@@ -213,6 +213,17 @@ The app imports these tests (menu → **Import Test or Report…**), and times t
 1.13.0 ([R37](docs/requirements/R37-custom-tests.md)); the format is in
 [docs/formats/custom-tests.md](docs/formats/custom-tests.md).
 
+**From the app** ([R38](docs/requirements/R38-rating-practice.md)): **Rate with Claude…**
+rates a practice attempt at a TopCoding assessment (in **Practice Scores…**) or a test's
+attempt (in its review) by starting [Claude Code](https://claude.com/claude-code) in the
+background with the app's own copy of the rater skill, after your OK. It needs the
+`claude` command (on `PATH` or in `~/.local/bin`), signed in with `claude`; the rating
+counts toward your Claude plan. The app itself never opens a network connection. The run
+is narrowed to an empty folder of its own, the skill and its checker: see R38's W3. The
+rules file's `[rater]` section can name another `command`, a `model` and
+`timeout_minutes`. Not available in the snap or a Flatpak, which can't start programs
+from your home folder; Export Answers… works there.
+
 **In Claude Code**, from this checkout:
 
 ```bash

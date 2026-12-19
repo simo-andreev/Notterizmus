@@ -18,6 +18,7 @@ from .. import APP_ID, APP_NAME, logs  # noqa: E402
 GLib.set_prgname("notterizmus")
 from ..commands import accelerators  # noqa: E402
 from . import drawing_web  # noqa: E402
+from .rater import RATER  # noqa: E402
 from .window import Window  # noqa: E402
 
 CSS = Path(__file__).with_name("style.css")
@@ -73,6 +74,7 @@ class App(Adw.Application):
 
     def do_shutdown(self):
         drawing_web.shutdown()  # the hidden preview page, and WebKit's processes with it
+        RATER.stop_now()  # a rating going on (R38's W8)
         Adw.Application.do_shutdown(self)
 
     def do_activate(self):

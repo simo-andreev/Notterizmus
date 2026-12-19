@@ -104,6 +104,7 @@ class Assessment:
     extra: dict = field(default_factory=dict)
     attempts: int = 0          # finished practice attempts (counted when read, not stored)
     has_draft: bool = False    # a practice attempt is in progress (the same)
+    last_practice: object = None  # the PracticeScore of your last rated attempt (R38's V5; the same)
 
     @property
     def id(self):
@@ -193,6 +194,7 @@ class Attempt:
     base: dict | None = field(default=None, compare=False, repr=False)
     set_aside: Path | None = field(default=None, compare=False, repr=False)
     merged_in: dict = field(default_factory=dict, compare=False, repr=False)
+    path: Path | None = field(default=None, compare=False, repr=False)  # a finished one's file (read_attempt)
 
     def answer(self, number):
         return self.answers.get(number) or Answer()
@@ -368,7 +370,29 @@ def load(folder):
                     log.warning("can't update %s: %s", folder / REPORT_JSON, e)
     a.attempts = len(_attempt_names(folder))
     a.has_draft = (folder / DRAFT).is_file()
+    a.last_practice = _last_practice(a)
     return a
+
+
+def _last_practice(a):
+    """The PracticeScore of the newest attempt with results (R38's V5), or None. Results
+    that can't be read are passed over."""
+    try:
+        rated = {p.stem for p in (Path(a.folder) / RESULTS).glob("*.txt")}
+    except OSError:
+        return None
+    for name in sorted(_attempt_names(a.folder), reverse=True):
+        if name[:-len(".json")] not in rated:
+            continue
+        try:
+            attempt = read_attempt(Path(a.folder) / ATTEMPTS / name)
+            stored = read_results(a, attempt)
+        except (OSError, ValueError) as e:
+            log.warning("can't read the results of %s: %s", name, e)
+            continue
+        if stored is not None:
+            return practice_score(attempt, stored.doc)
+    return None
 
 
 def read_import(path):
@@ -681,7 +705,9 @@ def list_attempts(a):
 
 def read_attempt(path):
     """A finished attempt. Raises OSError or ValueError."""
-    return Attempt.from_json(_read_json(path))
+    attempt = Attempt.from_json(_read_json(path))
+    attempt.path = Path(path)
+    return attempt
 
 
 def last_attempt(a):
@@ -844,6 +870,48 @@ def practice_score(attempt, results):
         got += q.score.got
         counted += 1
     return PracticeScore(got, counted, len(results.questions), tuple(changed))
+
+
+@dataclass
+class Rated:
+    """A practice attempt with its results, for Practice Scores (R38's V1)."""
+    practice: Practice
+    results: object = None  # StoredResults, or None: not rated
+    score: PracticeScore | None = None
+    error: str = ""         # why its results can't be read
+
+
+def practice_scores(a):
+    """Your practice attempts (practice_attempts), newest first, each with its results and
+    attempt score."""
+    out = []
+    for practice in practice_attempts(a):
+        try:
+            stored = read_results(a, practice)
+        except (OSError, ValueError) as e:
+            out.append(Rated(practice, error=str(getattr(e, "strerror", None) or e)))
+            continue
+        out.append(Rated(practice, stored, None if stored is None else practice_score(practice.attempt, stored.doc)))
+    return out
+
+
+def last_rated(a):
+    """(the attempt you finished last, its results or None) for the question list (V4);
+    (None, None) without one. Results that can't be read count as none."""
+    attempt = last_attempt(a)
+    if attempt is None or attempt.path is None:
+        return attempt, None
+    try:
+        return attempt, read_results(a, attempt)
+    except (OSError, ValueError) as e:
+        log.warning("can't read the results of %s: %s", attempt.path, e)
+        return attempt, None
+
+
+def results_of(a, path):
+    """The results of the finished attempt in the file at path (StoredResults), or None.
+    Raises OSError or ValueError for results that can't be read."""
+    return read_results(a, AttemptFile(None, Path(path)))
 
 
 @dataclass

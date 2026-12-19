@@ -7,7 +7,13 @@ ran the same day ([findings](#findings-2026-12-18)), you agreed both of its
 17 graded reports to TopCoding's grading since December 2026
 ([Calibration](#calibration-2026-12-19)), after which you agreed with the two drafts'
 scores. [Phase 2](#phase-2-practice-files-and-their-results), practice answers files and
-their results, is done too (2026-12-19). Next: phase 3. R38 grew out of R37d (rate from
+their results, is done too (2026-12-19), and so are
+[phase 3](#phase-3-the-raters-practice-rules-and-steady-scores), whose three ratings per
+file call for S5's two ratings and their mean,
+[phase 4](#phase-4-seeing-practice-scores), the practice scores,
+[phase 5](#phase-5-rate-with-claude), Rate with Claude…, and
+[phase 6](#phase-6-docs), the docs. Left: the check by hand once per release that
+changes the rater (Tests), and the releases themselves. R38 grew out of R37d (rate from
 the app). On 2026-12-18 you chose
 to run the rater through Claude Code without a window (`claude -p`), and said that
 scoring assessment practice is the main point. R37d is folded in here. Roadmap entry:
@@ -671,6 +677,168 @@ checked and kept, and the toast gives their attempt score.
   long), Attempt IDs, a question without a sample answer, attempt scores, keeping,
   replacing and refusing results, and six of reveal times. UI: Reveal saving at once,
   and importing practice results by hand, refused, kept and replaced.
+
+### Phase 3: The rater's practice rules and steady scores
+
+**Done 2026-12-19.**
+
+- **Practice rules (S1, S2).** The rater's `SKILL.md` has a section, "Practice of a
+  TopCoding assessment":
+  - `Your answer: none` scores 0, has no Feedback label and is left out of the summary;
+  - an answer marked `Revealed: yes` is scored as written, and the summary names it;
+  - the rater gives no advice on time, as practice has no clock;
+  - in a chat, it gives the app's attempt score.
+- **The run section** ("Run from Notterizmus") holds what W3's prompt said: rate
+  `answers.txt` into `results.txt`, ask nothing, show no table, run only the allowed
+  commands, and end with `RATED` or `NOT RATED: <reason>`. The prompt shrinks to the
+  file names, the commands' paths and the last line.
+- **`ntest.py score POINTS FRACTION`** prints an open question's score: the fraction
+  rounded to a step of 5%, times the points ("`score 8 0.7`" prints `5.6`). The runs
+  used to work this out with `python3 -c`, which W3 refuses.
+- **Eval 6**, "practice-assessment", rates the golden practice answers file with five
+  expectations. The plugin stays 0.3.0: phase 2's release had it already.
+
+**Steady scores (S5).** W3's command, with the shorter prompt, rated three files three
+times each: the golden practice file (3 questions answered) and your two drafts (14 and
+5). Six of the nine runs hit your usage limit on the first try and were run again.
+
+| | Golden file | Draft 1 | Draft 2 |
+|---|---|---|---|
+| Attempt score, spread | 0.10 points, 3.3 percentage points | 0 | 0.10 points, 2.0 percentage points |
+| Questions over 0.1 | 0 of 3 | 2 of 14 (0.15, 0.2) | 1 of 5 (0.15) |
+| Mean spread per question | 0.033 | 0.054 | 0.080 |
+
+Three of the 22 answered questions moved by more than 0.1, and the golden file's attempt
+score by more than 2 points, because with 3 questions one move of 0.1 is 3.3 points. So
+S5 isn't met, and phase 5 rates a practice attempt twice and keeps the mean, as S5 says.
+Worked out from these runs, the mean of two would have kept every question within 0.1
+and every attempt score within 2 points.
+
+The runs also showed:
+
+- **A run cut off by the usage limit** ends with a `result` message that has
+  `is_error: true`, `api_error_status: 429` and the reset time in `result`. Its subtype
+  is still `success`, and it can leave a partly written `results.txt`. Phase 5 reports
+  such a run as failed, with the reset time, and never imports its file.
+- Every run that finished passed `check --against` and said `RATED`. Each took 51–144 s
+  and $0.40–0.69 of usage. Two runs tried a refused command (a heredoc, a shell loop)
+  and went on without it.
+- Unanswered questions got 0 and no feedback in every run. One of the nine summaries
+  said, in passing, that practice has no time pressure: not advice on time, so it
+  stands.
+
+### Phase 4: Seeing practice scores
+
+**Done 2026-12-19**, but for what needs a run: V8's Rate on the finish toast, the rows'
+"rating…" and the menus' Rate with Claude… come with phase 5.
+
+- **Practice Scores… (V1)**, in the practice page's menu, is a dialog
+  (`ui/practice_scores.py`) listing your attempts, newest first:
+  - each row has the finish time, "Attempt 2 · 5 of 19 answered · rated 19 Dec", and the
+    attempt score as a percentage in a final result's colors, or "not rated";
+  - its menu has Export Answers… and Copy Answers, and Remove Results once rated.
+- **An attempt's results (V2)** open from its row, over the list. The page gives the
+  attempt score, how many questions it counts, and those changed after Reveal. Each
+  practised question then shows "Practice 0.85" beside "Original 1", the prompt, your
+  answer and the feedback, or "Changed after Reveal: not counted in the attempt score".
+  The questions you didn't answer come under Not Practised, then What to Learn.
+- **Earlier Attempts (V3)** shows each rated attempt's practice score for the question
+  beside its row, and the feedback under its answer.
+- **The question list (V4)**: "Last time: 0.85 · 24 words", in the practice score's color
+  once your last attempt is rated.
+- **The list row (V5)** adds "practice 77.5%", from the last rated attempt.
+- **Colors (V6)** follow the color button, as the original scores do. An answer changed
+  after Reveal isn't counted, so its score isn't colored.
+- **V9.** Earlier Attempts and the question list say "changed after Reveal" where P7
+  marks an answer, and no longer say "revealed".
+- **Export Answers… and Copy Answers (P6)** write the attempt's practice answers file,
+  named and saved as a test's are. Its Language is the one the spell checker took for
+  the answers. A question without a sample answer is named in the toast instead (P5).
+- **Remove Results (K4)** moves them to the Trash, with Undo, from the row's menu or the
+  results' menu.
+- **Tests.** UI: V1, V2, V5, P6 and K4 in one test, which also checks that the dialog
+  is freed when it closes; V3, V4, V6 and V9 in another. The last-attempt test now
+  expects V9's wording.
+
+### Phase 5: Rate with Claude…
+
+**Done 2026-12-19.**
+
+- **`rating.py`** (N4) holds everything without GTK:
+  - finding the command (F1) and the app's plugin (S4);
+  - the version (F5) and the sign-in (F4);
+  - W3's arguments, the environment and the run folder (W2);
+  - reading `stream-json`, and W9's messages;
+  - B3's kept files, and `combine` for S5's mean of two ratings.
+- **`ui/rater.py`** holds the app's one run, `RATER` (D12, W7). It starts Claude Code with
+  `Gio.Subprocess` under `setsid`, in a session of its own, so Cancel can stop the whole
+  process group (W5). The main loop never waits (N2). The Tests and Assessments window
+  listens for the run's events; with the window closed, the main window's toast says how
+  it ended.
+- **Where it is offered (F2).**
+  - Rate with Claude… is in a practice attempt's menu in Practice Scores and in its
+    results, where it reads Rate Again with Claude… once rated.
+  - It is in a test review's menu when the test has open questions.
+  - Finish Attempt's toast has **Rate** (V8).
+  - None of these show in a snap or a Flatpak (D11).
+- **W1** asks first. For practice, it says the attempt is rated twice and the mean kept
+  (S5), so each rating takes a few minutes and counts toward your plan. An attempt that
+  is rated already gets W1's sentence with its percentage and date, and **Rate Again**.
+- **W4–W6.** While a run goes:
+  - the attempt's row says "rating…" with a spinner;
+  - its results, and a test's review, show "Rating with Claude 1 of 2… 0:41" with
+    **Cancel**;
+  - Cancel and the timeout stop the process group, SIGTERM then SIGKILL after 5 s, and
+    nothing is stored;
+  - the timeout, `[rater] timeout_minutes` (10), counts for each rating, so a practice
+    rating may take twice as long.
+- **W8.** Quitting during a run asks *Stop Rating?*. A logout, a signal or the app's
+  shutdown stop the run without asking.
+- **W9, the errors**, each said in words:
+  - not installed, not signed in, too old;
+  - an expired sign-in;
+  - a usage limit, with the reset time from the result's text or the stream's
+    `rate_limit_event`;
+  - NOT RATED with its reason;
+  - the app's plugin not in the init message at its version;
+  - any other `is_error`.
+
+  The log gets the exit status, time, turns, refusals and Claude's last line, never the
+  answers or the results.
+- **B1–B4.** The results go through Import's checks (`find_results_practice` or
+  `find_results_attempt`) and are stored without asking again. Their source is "Claude
+  Code 2.1.220", with the model when the rules set one. A toast says "Rated: 1 / 2
+  (50.0%)" with **Show**, which opens them. Results that fail are kept as
+  `rate-failed-<stamp>.txt` in the state folder, the last five only, and the error
+  dialog has **Show File**. The run folder goes after every run.
+- **S5.** A practice attempt is rated twice, and `combine` keeps the mean:
+  - each question's mean is rounded down to a step of 5% of its points;
+  - its feedback is the lower score's, or the first rating's when they are equal;
+  - the summary is the first rating's.
+
+  A test's attempt is rated once, as R37's S9 holds for it.
+- **Version floor (F5).** The floor is 2.1.220, the version the spike and phase 3
+  checked. Older versions weren't tried.
+- **Environment.** Claude Code gets the app's environment but for `ANTHROPIC_API_KEY` and
+  the display, with `~/.local/bin` on `PATH`. Without the key, a run counts toward your
+  plan, never a separately billed key (D10).
+- **S4.** `debian/install` puts `claude/notterizmus-tests` under
+  `/usr/share/notterizmus/claude/`. `debian/rules` leaves the skills' evals out.
+- **Tests.**
+  - Unit (`tests/test_rating.py`): F1, D11, F4, F5, S4, W2, W3, every W9 message on the
+    spike's sanitized recordings (`tests/fixtures/claude/`), B3, S5's mean, and N1. N1
+    checks every module's imports and loads the GTK-free modules.
+  - UI, with `tests/fixtures/fake-claude` named by `[rater] command`: a practice
+    attempt rated twice and stored, Rate Again, progress and Cancel, one run at a time,
+    each failure, the timeout, V8, W8 with D12, and a test's review rated once.
+
+### Phase 6: Docs
+
+**Done 2026-12-19.** README (Rate with Claude… under "Practice tests with Claude"),
+FEATURES (Practice Scores, Rate with Claude…, rating by hand, and a test review's
+Rate with Claude…), PROJECT_CONTEXT (where the rating code is and how it is tested), the
+Getting Started chapter (rating practice and tests), and the rules file's example
+(`[rater]`).
 
 ## Out of scope
 

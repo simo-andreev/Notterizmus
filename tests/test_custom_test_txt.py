@@ -624,6 +624,18 @@ class CommandLineTest(unittest.TestCase):
                               "Question 4, open: for the rater, out of 8\n"
                               "Choice score: 1.5 / 4\n")
 
+    def test_score_of_an_open_question(self):
+        """score POINTS FRACTION, which a run from the app uses in place of python3 -c (R38, S2)."""
+        for args, said in ((("8", "0.7"), "5.6"), (("1", "0.85"), "0.85"), (("3", "0.73"), "2.25"),
+                           (("4", "0.025"), "0.2"), (("8", "1"), "8"), (("2", "0"), "0"), (("1", "0,65"), "0.65")):
+            with self.subTest(args):
+                self.assertEqual(self.run_main("score", *args), (0, said + "\n", ""))
+        for args in (("8", "1.2"), ("0", "0.5"), ("x", "0.5"), ("8", "y"), ("1", "2", "3")):
+            with self.subTest(args):
+                status, out, err = self.run_main("score", *args)
+                self.assertEqual((status, out), (2, ""))
+                self.assertIn("score", err)
+
     def test_template_then_finalize_then_check_against(self):
         answers = FIXTURES / "replication.answers.txt"
         status, out, err = self.run_main("template", answers)

@@ -19,13 +19,14 @@ from datetime import datetime, timezone
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
-from .. import assessments, custom_test_txt as ct, custom_tests as store
+from .. import assessments, custom_test_txt as ct, custom_tests as store, rating
 from ..custom_tests import TestAnswer, TestAttempt
 from ..exam_clock import ExamClock, clock_text, spoken
 from ..spell import pick_language
 from .answer_view import AnswerView, DraftBuffer
 from .assessment_page import LIST_MIN, LIST_WIDTH, SAVE_DELAY, _language_hints
 from .helpers import WORKER, set_class, weak_handler
+from .practice_scores import RatingBar
 from .richtext import Spelling
 from .test_page import show_total
 
@@ -573,9 +574,14 @@ class ReviewPage(Adw.NavigationPage):
         header = Adw.HeaderBar()
         self.title = Adw.WindowTitle(title=test.title, subtitle=f"Attempt {attempt.number}" if attempt.number else "")
         header.set_title_widget(self.title)
+        self.bar = None
         if attempt.path is not None:
             menu = Gio.Menu()
-            items = [("Export Answers…", "win.export-answers"), ("Copy Answers", "win.copy-answers")]
+            items = []
+            if any(not q.is_choice for q in test.questions) and not rating.confined():  # (R38's F2, D11)
+                items.append(("Rate Again with Claude…" if results is not None else "Rate with Claude…",
+                              "win.rate-test"))
+            items += [("Export Answers…", "win.export-answers"), ("Copy Answers", "win.copy-answers")]
             if results is not None:
                 items.append(("Remove Results", "win.remove-results"))
             for label, action in items:
@@ -584,6 +590,9 @@ class ReviewPage(Adw.NavigationPage):
                 menu.append_item(item)
             header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Menu"))
         tv.add_top_bar(header)
+        if attempt.path is not None:
+            self.bar = RatingBar(attempt.path)  # (W4)
+            tv.add_top_bar(self.bar)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=18, margin_bottom=24,
                       margin_start=18, margin_end=18)
         self.summary = Gtk.Box(spacing=12)
@@ -637,6 +646,11 @@ class ReviewPage(Adw.NavigationPage):
             parts.append("not rated")
         self.summary_label.set_label(" · ".join(parts))
 
+    def rating_changed(self):
+        """The app's run started, went on or ended (R38's W4)."""
+        if not self.released and self.bar is not None:
+            self.bar.update()
+
     def release(self):
         if self.released:
             return
@@ -644,6 +658,7 @@ class ReviewPage(Adw.NavigationPage):
         self.set_child(None)
         self.sections = []
         self.summary = self.time_label = self.summary_label = self.title = self.total_label = self.learn = None
+        self.bar = None
 
 
 def _review_section(q, attempt, rated=None, has_results=False):

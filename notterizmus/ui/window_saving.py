@@ -22,6 +22,7 @@ from .. import backups, library, paths
 from ..files import atomic_write
 from ..model import Document
 from .helpers import notes_root, save_state
+from .rater import RATER
 
 log = logging.getLogger(__name__)
 
@@ -277,6 +278,9 @@ class WindowSaving:
             return False
         if self._unsaved_dialog is not None or self._copy_chooser is not None:
             return True  # already asked
+        if RATER.running and not self._stop_rating_asked:  # (R38's W8)
+            self._ask_stop_rating()
+            return True
         if self._save_src:
             GLib.source_remove(self._save_src)
             self._save_src = None
@@ -286,10 +290,30 @@ class WindowSaving:
         self._close_assessments()
         return False
 
+    def _ask_stop_rating(self):
+        """W8: quitting would stop Claude Code's rating, which then stores nothing."""
+        dlg = Adw.AlertDialog(heading="Stop Rating?",
+                              body="Claude Code is rating an attempt. Quitting stops it, and nothing is stored.")
+        dlg.add_response("keep", "Keep Rating")
+        dlg.add_response("quit", "Quit")
+        dlg.set_response_appearance("quit", Adw.ResponseAppearance.DESTRUCTIVE)
+        dlg.set_default_response("keep")
+        dlg.set_close_response("keep")
+
+        def answered(_d, response):
+            if response == "quit":
+                self._stop_rating_asked = True
+                RATER.cancel("quit")
+                self.close()
+        dlg.connect("response", answered)
+        dlg.present(self)
+
     def save_for_exit(self):
         """The session is ending or a signal asks the app to quit (RV3): save the chapter
         and the assessment's draft now. Nothing is asked, since no one may be there to
-        answer: a chapter that can't be saved is written to the unsaved folder."""
+        answer: a chapter that can't be saved is written to the unsaved folder. A rating
+        going on is stopped (R38's W8)."""
+        RATER.stop_now()
         self._remember_size()
         if self.doc is not None and not self._flush_save():
             try:

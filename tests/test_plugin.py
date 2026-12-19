@@ -100,7 +100,7 @@ class PluginFilesTest(unittest.TestCase):
         sys.path.insert(0, str(ROOT))
         from notterizmus import custom_test_txt as ct
         files = sorted((RATER / "evals" / "files").glob("*.txt"))
-        self.assertEqual(len(files), 3)
+        self.assertEqual(len(files), 4)
         for f in files:
             with self.subTest(f.name):
                 doc = ct.parse(f.read_bytes())

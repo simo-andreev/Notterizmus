@@ -14,7 +14,7 @@ progress.
   are findings from its sections 4 and "Product findings", which had no IDs. Commit
   messages name them as with CR, e.g. "Keep the window open when the last save fails
   (RV1)".
-- **CR…**: CODE_REVIEW.md, all closed except the item under [With you](#with-you).
+- **CR…**: CODE_REVIEW.md, all closed except the item under [With you](#phase-0-with-you-s).
 
 ## Rules
 
@@ -366,7 +366,12 @@ attempts.
   (plugin 0.2.1, R38's D14), and you agreed with the two drafts' scores it gave.
   Phase 2 is done (2026-12-19): practice answers files and their IDs, reveal times,
   and keeping and importing practice results, with the format's `Assessment` and
-  `Revealed` (plugin 0.3.0). Next: phase 3, the rater's practice rules.
+  `Revealed` (plugin 0.3.0). Phases 3–6 are done too (2026-12-19). Phase 3 gave the rater
+  its practice rules and run section. Its three ratings per file missed S5's limits, so
+  a practice attempt is rated twice and the mean kept. Phase 4 added Practice Scores,
+  an attempt's results and the scores in the question list. Phase 5 added Rate with
+  Claude… for practice and tests. Phase 6 brought the docs up to date. Left: a check
+  by hand of a real rating from the app, and the releases.
 
 ## Not planned
 

@@ -20,7 +20,7 @@ from pathlib import Path
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
-from .. import assessments as store, custom_test_txt as ct, custom_tests, library
+from .. import assessments as store, custom_test_txt as ct, custom_tests, library, rating
 from ..assessment_txt import Report, ReportError
 from .. import APP_NAME, VERSION
 from ..files import atomic_write
@@ -28,6 +28,8 @@ from ..rules import Rules
 from ..state import load as load_state
 from ..spell import Speller
 from .assessment_page import PracticePage
+from .practice_scores import PracticeScoresDialog
+from .rater import RATER, Job, Rater
 from .helpers import WORKER, assessments_root, custom_tests_root, notes_root, restore_from_trash, save_state, trash_path
 from . import attempt_page
 from .attempt_page import AttemptPage, ReviewPage
@@ -36,7 +38,7 @@ from .test_page import TestPage, in_progress, percent, link_dialog
 log = logging.getLogger(__name__)
 
 PRACTICE_ACTIONS = ("prev-question", "next-question", "sidebar", "finish", "attach", "attempts", "highlights",
-                   "scores")
+                   "scores", "practice-scores")
 
 
 class AssessmentRow(Adw.ActionRow):
@@ -127,6 +129,7 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         self.test_page = None   # a test's page, while one is open
         self.attempt_page = None  # its attempt in progress, while it is shown
         self.review_page = None   # the review of one of its attempts, while it is shown
+        self.practice_dialog = None  # Practice Scores, while it is open (R38's V1)
         self._waiting = []      # what the clock had to say while the window wasn't in front (C4)
         self.link_form = None   # the link dialog's book and chapters, while it is open
         self.rules = rules if rules is not None else Rules.load()
@@ -156,6 +159,7 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         self.add_controller(keys)
         self._handlers.append((self, self.connect("close-request", _close_request)))
         self._handlers.append((self, self.connect("notify::is-active", _activated)))
+        RATER.listen(self)  # (R38's W4: a run's progress and end are shown here while the window is open)
         self.update_actions()
         self.refresh()
 
@@ -197,7 +201,8 @@ class AssessmentsWindow(Adw.ApplicationWindow):
                          ("next-question", lambda *_: self._questions_page().step(1)),
                          ("finish", lambda *_: self.finish_attempt()),
                          ("attach", lambda *_: self.ask_chapter()),
-                         ("attempts", lambda *_: self.page.show_attempts())):
+                         ("attempts", lambda *_: self.page.show_attempts()),
+                         ("practice-scores", lambda *_: self.show_practice_scores())):
             a = Gio.SimpleAction.new(name, None)
             a.connect("activate", cb)
             self.add_action(a)
@@ -225,6 +230,16 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         # A finished attempt's Export Answers… and Copy Answers (E1, E2), and Remove Results (G6)
         for name, method in (("export-answers", self.export_answers), ("copy-answers", self.copy_answers),
                              ("remove-results", self.remove_results)):
+            a = Gio.SimpleAction.new(name, GLib.VariantType.new("s"))
+            a.connect("activate", lambda _a, path, m=method: m(Path(path.get_string())))
+            self.add_action(a)
+        a = Gio.SimpleAction.new("rate-cancel", None)  # (W5)
+        a.connect("activate", lambda *_: RATER.cancel())
+        self.add_action(a)
+        # A practice attempt's, in Practice Scores (R38's P6, K4), and Rate with Claude… (F2)
+        for name, method in (("practice-export", self.export_practice), ("practice-copy", self.copy_practice),
+                             ("practice-remove-results", self.remove_practice_results),
+                             ("practice-rate", self.rate_practice), ("rate-test", self.rate_test)):
             a = Gio.SimpleAction.new(name, GLib.VariantType.new("s"))
             a.connect("activate", lambda _a, path, m=method: m(Path(path.get_string())))
             self.add_action(a)
@@ -435,10 +450,11 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         self.nav.push(self.page)
         self.update_actions()
 
-    def open_folder(self, folder):
-        """Show the practice page of the assessment in folder (from the main window)."""
+    def open_folder(self, folder, then=None):
+        """Show the practice page of the assessment in folder (from the main window); then(),
+        if given, once it is shown."""
         WORKER.run(lambda notes=notes_root(): _one(Path(folder), notes),
-                   done=lambda t: self.released or self.open_assessment(*t),
+                   done=lambda t: self.released or self.open_assessment(*t) or (then and then()),
                    failed=lambda e: self.toast(f"Couldn't open the assessment: {getattr(e, 'strerror', None) or e}"))
 
     def _page_popped(self, page):
@@ -675,6 +691,196 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         save_state(self.state)
         self.toast(f"Answers saved as {path.name}")
 
+    # -- practice scores (R38's V1, V2, P6, K4) ------------------------------------------
+
+    def show_practice_scores(self, open_path=None):
+        """Practice Scores…: the open assessment's attempts and their scores; with
+        open_path, that attempt's results."""
+        page = self.page
+        if page is None:
+            return
+        if self.practice_dialog is not None:
+            self.practice_dialog.close()
+        self.practice_dialog = PracticeScoresDialog(self, page.a, open_path)
+        self.practice_dialog.present(self)
+
+    def export_practice(self, path):
+        """Export Answers… (P6): a practice attempt as an answers file."""
+        self._practice_answers(path, self._choose_answers_file)
+
+    def copy_practice(self, path):
+        """Copy Answers (P6): the same text on the clipboard."""
+        self._practice_answers(path, self._copy_answers)
+
+    def _practice_answers(self, path, then):
+        page = self.page
+        if page is None:
+            return
+        WORKER.run(lambda a=page.a, now=attempt_page.NOW(), lang=page.lang: _practice_text(a, path, now, lang),
+                   done=lambda r: self.released or then(*r),
+                   failed=lambda e: self.released or self.toast(_answers_refused(e)))
+
+    def remove_practice_results(self, path):
+        """Remove Results (K4): a practice attempt's results to the Trash, with Undo."""
+        page = self.page
+        if page is None:
+            return
+        results = Path(page.a.folder) / store.RESULTS / f"{Path(path).stem}.txt"
+        WORKER.run(lambda: _trash_results(results), done=lambda _r: self._practice_results_removed(results),
+                   failed=lambda e: self.released or self.toast(
+                       f"Couldn't move the results to Trash: {getattr(e, 'message', None) or getattr(e, 'strerror', None) or e}"))
+
+    def _practice_results_removed(self, results):
+        if self.released:
+            return
+        self.toast("Results moved to Trash", "Undo", lambda: self._restore_file(results, "the practice results"))
+        self._practice_changed()
+
+    def _practice_changed(self):
+        """Practice results came or went: Practice Scores, the question list's last time
+        (V4) and the list's row (V5) show it."""
+        if self.released:
+            return
+        self.refresh()
+        if self.practice_dialog is not None:
+            self.practice_dialog.reload()
+        if self.page is not None:
+            self.page.reload_last()
+
+    # -- Rate with Claude… (R38's F, W, B) ----------------------------------------------
+
+    @staticmethod
+    def can_rate():
+        """Whether Rate with Claude… is offered: not in a snap or a Flatpak (D11)."""
+        return not rating.confined()
+
+    def rate_practice(self, path):
+        """Rate with Claude… for a practice attempt of the open assessment (F2, V1, V2, V8)."""
+        page = self.page
+        if page is None:
+            return
+        a, lang, root = page.a, page.lang, assessments_root()
+        self._ask_rate(str(path), "practice", lambda now: _practice_job(a, Path(path), now, lang, root))
+
+    def rate_test(self, path):
+        """Rate with Claude… for a finished attempt at the open test (F2)."""
+        page = self.test_page
+        if page is None:
+            return
+        t, root = page.t, custom_tests_root()
+        self._ask_rate(str(path), "test", lambda now: _test_job(t, Path(path), now, root))
+
+    def _ask_rate(self, key, kind, make):
+        if RATER.running:  # (W7)
+            self.toast("This attempt is being rated" if RATER.is_rating(key) else "Another attempt is being rated")
+            return
+        command, model, timeout = self.rules.rater()
+        now = attempt_page.NOW()
+        WORKER.run(lambda: (Rater.prepare(command), make(now)),
+                   done=lambda r: self.released or self._confirm_rate(key, kind, model, timeout, *r),
+                   failed=lambda e: self.released or self._rate_refused(e))
+
+    def _confirm_rate(self, key, kind, model, timeout, found, job):
+        """W1: what is sent, as whom, and what it costs; then the run."""
+        command, version, email = found
+        title, text, answered, earlier, store_fn = job
+        if RATER.running:
+            self.toast("Another attempt is being rated")
+            return
+        if not answered:
+            self.toast("This attempt has no answer for Claude to rate")
+            return
+        n = f"{answered} answer{'s' if answered != 1 else ''}"
+        twice = kind == "practice"  # (S5)
+        body = (f"Claude Code will rate your {n} as {email}{', twice, and keep the mean of the two ratings' if twice else ''}. "
+                "It sends the questions, the sample answers and your answers to Claude. "
+                f"{'Each rating takes' if twice else 'A rating takes'} a few minutes and counts toward your Claude "
+                "plan's usage.")
+        if earlier:
+            body += f" It is rated already, {earlier}. The new results replace these, and those are kept."
+        dlg = Adw.AlertDialog(heading="Rate This Attempt with Claude?", body=body)
+        dlg.add_response("cancel", "Cancel")
+        dlg.add_response("rate", "Rate Again" if earlier else "Rate")
+        dlg.set_response_appearance("rate", Adw.ResponseAppearance.SUGGESTED)
+        dlg.set_default_response("rate")
+        dlg.set_close_response("cancel")
+
+        def answered_(_d, response):
+            if response != "rate" or self.released:
+                return
+            try:
+                RATER.start(Job(key, kind, title, text, store_fn, times=2 if twice else 1, command=command,
+                                version=version, model=model, timeout=timeout))
+            except rating.RateFailed as e:
+                self.toast(str(e))
+        dlg.connect("response", answered_)
+        dlg.present(self)
+
+    def _rate_refused(self, error):
+        """Why Rate with Claude… can't start (F3–F5, P5)."""
+        if isinstance(error, (rating.RateFailed, store.NoSample)):
+            message = str(error) if isinstance(error, rating.RateFailed) else _answers_refused(error)
+        else:
+            message = f"The answers couldn't be written: {getattr(error, 'strerror', None) or error}"
+        self._rate_dialog("Can't Rate with Claude", message)
+
+    def rating_event(self, event, job, detail):
+        """The app's run (rater.RATER) started, ticked or ended (W4, B2, W9)."""
+        if self.released:
+            return
+        if self.practice_dialog is not None:
+            self.practice_dialog.rating_changed()
+        if self.review_page is not None:
+            self.review_page.rating_changed()
+        if event == "rated":
+            found, _stored, score = detail
+            shown = score.score if job.kind == "practice" else score
+            self.toast(f"Rated: {shown}" if shown is not None else "Rated: no questions counted", "Show",
+                       lambda: self._show_rated(job, found))
+            if job.kind == "practice":
+                self._practice_changed()
+            else:
+                self._results_changed()
+        elif event == "failed":
+            message, kept = detail
+            self._rate_dialog("Couldn't Rate the Attempt", message, kept)
+        elif event == "cancelled":
+            self.toast("Rating cancelled")
+
+    def _rate_dialog(self, heading, message, kept=None):
+        body = message if message.endswith((".", "?", "!")) else message + "."
+        dlg = Adw.AlertDialog(heading=heading, body=body + (f" The results are kept as {kept.name}." if kept else ""))
+        if kept is not None:  # (B3)
+            dlg.add_response("show", "Show File")
+        dlg.add_response("ok", "OK")
+        dlg.set_default_response("ok")
+        dlg.set_close_response("ok")
+        dlg.connect("response", lambda _d, response: response == "show" and Gtk.FileLauncher(
+            file=Gio.File.new_for_path(str(kept))).open_containing_folder(self, None, None))
+        dlg.present(self)
+
+    def _show_rated(self, job, found):
+        """The toast's Show (B2): the results just stored."""
+        if self.released:
+            return
+        if job.kind == "practice":
+            folder = found.assessment.folder
+            if self.page is not None and self.page.a.folder == folder:
+                self.nav.pop_to_page(self.page)
+                self.show_practice_scores(Path(job.key))
+            else:
+                self.open_folder(folder, then=lambda: self.show_practice_scores(Path(job.key)))
+            return
+        WORKER.run(lambda notes=notes_root(): custom_tests.resolve(found.test.link, library.scan(notes), notes),
+                   done=lambda r: self._open_rated_test(found, r))
+
+    def _open_rated_test(self, found, resolved):
+        if self.released or self.attempt_page is not None:
+            return
+        self.open_test(found.test, *resolved)
+        if not self.test_page.t.has_draft:
+            self.open_review(found.attempt)
+
     def remove_attempt(self, path):
         """A finished attempt's trash button: its file to the Trash, with Undo."""
         WORKER.run(lambda: trash_path(path), done=lambda _r: self._attempt_removed(path),
@@ -701,6 +907,8 @@ class AssessmentsWindow(Adw.ApplicationWindow):
             self.toast(f"{what[:1].upper() + what[1:]} wasn't found in the Trash")
         if what == "the results":
             self._results_changed()
+        elif what == "the practice results":
+            self._practice_changed()
         else:
             self.refresh_test()
 
@@ -958,6 +1166,7 @@ class AssessmentsWindow(Adw.ApplicationWindow):
             return
         if imp.practice:
             self.open_assessment(f.assessment, imp.chapter)
+            self._practice_changed()
             return
         self.open_test(f.test, *imp.resolved)
         if not self.test_page.t.has_draft:
@@ -1144,6 +1353,7 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         for obj, handler in self._handlers:
             obj.disconnect(handler)
         self._handlers = []
+        RATER.unlisten(self)  # (a run goes on: D12)
         for name in self.list_actions():
             self.remove_action(name)
         self.set_focus(None)
@@ -1292,6 +1502,80 @@ def _answers_text(t, path, now):
     test = custom_tests.test_version(t, attempt.test_sha256)
     doc = custom_tests.answers_doc(test, attempt, exported=now, app=f"{APP_NAME} {VERSION}")
     return ct.write(doc), custom_tests.answers_name(test.title, attempt)
+
+
+def _practice_text(a, path, now, language):
+    """(a practice attempt's answers file, its name) for Export Answers and Copy Answers (P6)."""
+    practice = next((p for p in store.practice_attempts(a) if p.path == path), None)
+    if practice is None:
+        raise FileNotFoundError(f"the attempt {path.name} isn't there any more")
+    doc = store.answers_doc(a, practice, exported=now, app=f"{APP_NAME} {VERSION}", language=language)
+    return ct.write(doc), custom_tests.answers_name(a.report.title, practice.attempt)
+
+
+def _practice_job(a, path, now, language, root):
+    """What Rate with Claude… needs for a practice attempt (W1, B1): its title, its
+    answers file, how many answers, its earlier attempt score and when, and how to store
+    the results. On WORKER."""
+    practice = next((p for p in store.practice_attempts(a) if p.path == path), None)
+    if practice is None:
+        raise FileNotFoundError(f"the attempt {path.name} isn't there any more")
+    doc = store.answers_doc(a, practice, exported=now, app=f"{APP_NAME} {VERSION}", language=language)
+    earlier = None
+    try:
+        stored = store.read_results(a, practice)
+    except (OSError, ValueError):
+        stored = None
+    if stored is not None:
+        score = store.practice_score(practice.attempt, stored.doc)
+        earlier = (f"{ct.format_number(score.score.percent)}%" if score.counted else "with no question counted") + \
+            _rated_on(stored)
+
+    def store_fn(data, source):
+        results = ct.parse(data)
+        found = store.find_results_practice(root, results)  # (K2, D13)
+        if found is None:
+            raise rating.RateFailed("The results aren't for this attempt")
+        kept = store.store_results(found.assessment, found.practice, data, results, source)
+        return found, kept, store.practice_score(found.practice.attempt, results)
+    return (f"{a.report.title}, attempt {practice.number}", ct.write(doc),
+            len(practice.attempt.drafted()), earlier, store_fn)
+
+
+def _test_job(t, path, now, root):
+    """The same for an attempt at a custom test: its open questions answered."""
+    text, _name = _answers_text(t, path, now)
+    attempt = next(a for a in custom_tests.list_attempts(t) if a.path == path)
+    test = custom_tests.test_version(t, attempt.test_sha256)
+    answered = sum(1 for q in test.questions if not q.is_choice and attempt.answer(q.number).text.strip())
+    earlier = None
+    try:
+        stored = custom_tests.read_results(t, attempt)
+    except (OSError, ValueError):
+        stored = None
+    if stored is not None:
+        earlier = percent(stored.total) + _rated_on(stored)
+
+    def store_fn(data, source):
+        results = ct.parse(data)
+        found = custom_tests.find_results_attempt(root, results)  # (G1, G2, D13)
+        kept = custom_tests.store_results(found.test, found.attempt, data, results, source)
+        return found, kept, results.total_score
+    return f"{test.title}, attempt {attempt.number}", text, answered, earlier, store_fn
+
+
+def _rated_on(stored):
+    """' on 18 Dec, 11:02': when results were rated (or imported)."""
+    when = stored.doc.rated.at if stored.doc.rated is not None else stored.imported
+    return f" on {store.day_and_time(when.astimezone(), comma=True)}" if when is not None else ""
+
+
+def _answers_refused(error):
+    """Why the answers couldn't be written: for a question without a sample answer, which (P5)."""
+    if isinstance(error, store.NoSample):
+        return (f"Question {error.number} has no sample answer, so this attempt can't be rated. Import the report "
+                "again once it has one.")
+    return f"Couldn't write the answers: {getattr(error, 'strerror', None) or error}"
 
 
 def _write_text(path, text):
@@ -1467,4 +1751,6 @@ def _row_subtitle(a, chapter):
     parts.append(_final(r) if r.final_result is not None else "not graded")
     attempts = f"{a.attempts} attempt{'s' if a.attempts != 1 else ''}" if a.attempts else "no attempts yet"
     parts.append(attempts + (", one in progress" if a.has_draft else ""))
+    if a.last_practice is not None and a.last_practice.counted:  # (R38's V5)
+        parts.append(f"practice {ct.format_number(a.last_practice.score.percent)}%")
     return " · ".join(parts)
