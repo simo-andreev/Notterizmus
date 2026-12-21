@@ -80,6 +80,24 @@ class GutterTest(ui.UITestCase):
         self.win.set_zoom(100, save=False, announce=False)
         ui.settle()
 
+    def test_the_numbers_move_with_their_rows_when_the_text_size_changes(self):
+        """A chapter shorter than the window keeps the outline's height when the text grows
+        a step, so only the rows are laid out again: the numbers must still follow them."""
+        ui.open_chapter([h("Size " + LONG[:60], b("first " + LONG[:90]), b("second")), h("Two", b("third"))])
+        gutter = self.ed.gutter
+        try:
+            for pct in (110, 120, 100):
+                self.win.set_zoom(pct, save=False, announce=False)
+                ui.settle()
+                ui.frames(2)
+                drawn = dict(gutter._drawn)
+                self.assertEqual(len(drawn), len(self.ed.line_widgets), "every row drawn")
+                for i, w in enumerate(self.ed.line_widgets):
+                    self.assertEqual(drawn[i], gutter._baseline(w), f"row {i} at {pct}%")
+        finally:
+            self.win.set_zoom(100, save=False, announce=False)
+            ui.settle()
+
     def test_the_gutter_follows_the_text_size(self):
         ui.open_chapter([h("Size", b("short"))])
         normal = self.ed.gutter.get_width()

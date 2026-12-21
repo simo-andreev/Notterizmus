@@ -8,6 +8,11 @@ editor's `pages` (pages.Pages, one Row per layout line).
 - Gutter: the column of numbers left of the outline. It draws only the rows in view, so
   it is drawn again when the outline scrolls, and when `Lines` (the box that holds it
   and the outline) is laid out again, since rows may have moved.
+- Rows can also move without `Lines` being laid out again: after a change of text size
+  the rows re-wrap in a later layout, and when the chapter is shorter than the window
+  the outline keeps its height, so GTK re-allocates only the rows. Both widgets
+  therefore check, after each frame's layout, whether the rows they drew are still
+  where they drew them (FollowsRows).
 - PageMarks: over the gutter and the outline (an overlay that takes no input), a dashed
   rule above each row where a page begins, with a "page N" label at its right end. The
   labels are Gtk.Labels (styled by CSS, `.page-mark`) that it draws where the rules are.
@@ -38,6 +43,40 @@ def _tnum(layout):
     return layout
 
 
+class FollowsRows:
+    """For a widget drawn at the rows' positions: after each frame's layout, draw again if
+    a row it drew has moved since. `_drawn` holds (row index, y) for what the last
+    snapshot used, indexes rather than rows so that no row is held (R29c);
+    `_row_y(widget)` gives that y now."""
+
+    def _follow_rows(self):
+        self._drawn = []
+        self._clock = self._clock_id = None
+        self.connect("map", lambda *_: self._watch_layout())
+        self.connect("unmap", lambda *_: self._unwatch_layout())
+
+    def _watch_layout(self):
+        self._unwatch_layout()
+        clock = self.get_frame_clock()
+        if clock is not None:
+            # after the root's own handler, which lays the widgets out
+            self._clock, self._clock_id = clock, clock.connect_after("layout", self._after_layout)
+
+    def _unwatch_layout(self):
+        if self._clock_id is not None:
+            self._clock.disconnect(self._clock_id)
+        self._clock = self._clock_id = None
+        self._drawn = []
+
+    def _after_layout(self, _clock):
+        widgets = self.editor.line_widgets
+        for i, y in self._drawn:
+            if i >= len(widgets) or self._row_y(widgets[i]) != y:
+                self._drawn = []
+                self.queue_draw()
+                return
+
+
 class Lines(Gtk.Box):
     """The gutter and the outline side by side. When the rows are laid out again, the
     numbers and page rules move with them."""
@@ -56,7 +95,7 @@ class Lines(Gtk.Box):
         self.marks.queue_draw()
 
 
-class Gutter(Gtk.Widget):
+class Gutter(FollowsRows, Gtk.Widget):
     __gtype_name__ = "NtzGutter"
 
     def __init__(self, editor):
@@ -74,6 +113,7 @@ class Gutter(Gtk.Widget):
         drag.connect("drag-end", self._drag_end)
         self.add_controller(drag)
         self.set_cursor_from_name("default")
+        self._follow_rows()
 
     # -- size ------------------------------------------------------------------------------
 
@@ -147,9 +187,12 @@ class Gutter(Gtk.Widget):
         p = _point(widget, self)
         return None if p is None else p.y + self._layout("0")[2]
 
+    _row_y = _baseline
+
     def do_snapshot(self, snapshot):
         ed = self.editor
         pages, widgets = ed.pages, ed.line_widgets
+        self._drawn = []
         if pages is None or len(pages.rows) != len(widgets):
             return  # not counted yet: the next frame has them
         self._check_font()
@@ -172,6 +215,7 @@ class Gutter(Gtk.Widget):
             base = self._baseline(w)
             if base is None:
                 continue
+            self._drawn.append((i, base))
             layout, width, ascent = self._layout(str(number))
             snapshot.save()
             snapshot.translate(Graphene.Point().init(right - width, base - ascent))
@@ -218,7 +262,7 @@ class Gutter(Gtk.Widget):
             self.editor.focus_line(i)
 
 
-class PageMarks(Gtk.Widget):
+class PageMarks(FollowsRows, Gtk.Widget):
     """The page rules, over the gutter and the outline (an overlay that takes no input)."""
     __gtype_name__ = "NtzPageMarks"
 
@@ -226,6 +270,11 @@ class PageMarks(Gtk.Widget):
         super().__init__(can_target=False, can_focus=False, accessible_role=Gtk.AccessibleRole.PRESENTATION)
         self.editor = editor
         self._labels = []
+        self._follow_rows()
+
+    def _row_y(self, widget):
+        p = _point(widget, self)
+        return None if p is None else p.y
 
     def pages_changed(self, _old, new):
         """One label per page that begins somewhere: "page 2", or "page 2 · inside" when it
@@ -265,6 +314,7 @@ class PageMarks(Gtk.Widget):
     def do_snapshot(self, snapshot):
         ed = self.editor
         pages, widgets = ed.pages, ed.line_widgets
+        self._drawn = []
         if pages is None or len(pages.rows) != len(widgets):
             return
         outline = _point(ed.box, self)
@@ -277,6 +327,7 @@ class PageMarks(Gtk.Widget):
             p = _point(widgets[i], self)
             if p is None:
                 continue
+            self._drawn.append((i, p.y))
             y = round(p.y - 1.5)  # in the 2 px between rows
             x = 4.0
             while x < right:
