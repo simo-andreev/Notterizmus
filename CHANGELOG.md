@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.1 — 2026-12-21
+
+- Line numbers and page marks stay on their rows when you change the text size. In a chapter shorter than the window, they used to stay where the rows were at the previous size, so the numbers drifted away from their lines and the page marks fell between the wrong rows. The numbers and page count themselves never changed with the text size, and still don't: they count lines as printed, at 11 pt.
+
 ## 1.14.0 — 2026-12-19
 
 - **Practice scores**: **Practice Scores…** in an assessment's menu lists your finished practice attempts, newest first, with their scores in TopCoding's colors, or "not rated". Each opens its results: every practised answer's practice score beside the score TopCoding gave your original answer, the feedback, the questions you didn't practise, and what to learn. An attempt's score counts the questions you answered, each out of 1, as TopCoding does, leaving out answers changed after their Reveal.

@@ -36,6 +36,11 @@
   <url type="homepage">https://launchpad.net/~simeonandreev/+archive/ubuntu/ppa-library</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.14.1" date="2026-12-21">
+      <description>
+        <p>Line numbers and page marks stay on their rows when you change the text size. In a chapter shorter than the window, they used to stay where the rows were at the previous size.</p>
+      </description>
+    </release>
     <release version="1.14.0" date="2026-12-19">
       <description>
         <p>Practice scores: Claude rates your practice attempts at TopCoding assessments, each answer out of 1 as TopCoding does.</p>

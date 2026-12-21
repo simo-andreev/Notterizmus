@@ -1,3 +1,10 @@
+notterizmus (1.14.1) resolute; urgency=medium
+
+  * Keep line numbers and page marks on their rows after a text-size
+    change.
+
+ -- Simo Andreev <simeon.zlatanov.andreev@pm.me>  Mon, 21 Dec 2026 21:04:00 +0200
+
 notterizmus (1.14.0) resolute; urgency=medium
 
   * Practice scores: Claude rates practice attempts, each answer out of
