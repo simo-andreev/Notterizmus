@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.15.1 — 2026-12-28
 
 - When a rating fails, its message has **Try Again**, which asks once more for the same attempt. If Tests and Assessments was closed meanwhile, the main window's message has it too.
 - When Claude Code isn't signed in, its sign-in has expired or it is too old, the message has **Open Terminal**: it opens your terminal with the command typed, for you to run with Enter. The message stays, for Try Again afterwards. Without a terminal, the command is copied.

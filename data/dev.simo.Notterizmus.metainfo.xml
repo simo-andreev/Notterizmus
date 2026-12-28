@@ -36,6 +36,16 @@
   <url type="homepage">https://launchpad.net/~simeonandreev/+archive/ubuntu/ppa-library</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.15.1" date="2026-12-28">
+      <description>
+        <p>A rating that failed is easy to try again, and results have more room.</p>
+        <ul>
+          <li>When a rating fails, Try Again asks once more; Open Terminal types the command that signs Claude Code in, or updates it, for you to run.</li>
+          <li>An attempt not rated yet has a Rate button in Practice Scores, on its results page and in a test's review.</li>
+          <li>Practice Scores and an attempt's results open larger, and a button expands them.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.15.0" date="2026-12-28">
       <description>
         <p>Answers to assessments and tests get the word completion and spelling fixes the notes have.</p>
