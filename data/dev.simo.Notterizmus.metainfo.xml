@@ -36,9 +36,19 @@
   <url type="homepage">https://launchpad.net/~simeonandreev/+archive/ubuntu/ppa-library</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.15.0" date="2026-12-28">
+      <description>
+        <p>Answers to assessments and tests get the word completion and spelling fixes the notes have.</p>
+        <ul>
+          <li>Ctrl+Space in an answer completes the word at the cursor, or lists fixes for a misspelled one.</li>
+          <li>A word added to the dictionary or ignored loses its underline in the notes and the answers at once.</li>
+          <li>Also new since 1.13: practice scores, with Claude rating your practice attempts at TopCoding assessments, and line numbers that stay on their rows when you change the text size.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.14.2" date="2026-12-28">
       <description>
-        <p>The first 1.14 release in the PPA, where 1.14.1 failed to build. New since 1.13: practice scores, with Claude rating your practice attempts at TopCoding assessments, and line numbers that stay on their rows when you change the text size.</p>
+        <p>Fixes 1.14.1's build in the PPA. The app is the same as 1.14.1.</p>
       </description>
     </release>
     <release version="1.14.1" date="2026-12-21">

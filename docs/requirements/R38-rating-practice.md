@@ -14,7 +14,7 @@ file call for S5's two ratings and their mean,
 [phase 5](#phase-5-rate-with-claude), Rate with Claude…, and
 [phase 6](#phase-6-docs), the docs. Phases 2–6 were in 1.14.1,
 uploaded on 2026-12-21, whose build failed in the PPA (1.14.0 was never uploaded);
-1.14.2, which fixes that, is prepared (2026-12-28), not yet uploaded. Left: the check by hand once per release that changes
+1.15.0, which fixes that, is prepared (2026-12-28), not yet uploaded. Left: the check by hand once per release that changes
 the rater (Tests). R38 grew out of R37d (rate from
 the app). On 2026-12-18 you chose
 to run the rater through Claude Code without a window (`claude -p`), and said that

@@ -1,3 +1,11 @@
+notterizmus (1.15.0) resolute; urgency=medium
+
+  * Ctrl+Space in the answers to assessments and tests, as in the notes.
+  * Words added to the dictionary or ignored pass in the notes and the
+    answers at once.
+
+ -- Simo Andreev <simeon.zlatanov.andreev@pm.me>  Mon, 28 Dec 2026 15:58:24 +0200
+
 notterizmus (1.14.2) resolute; urgency=medium
 
   * Fix the test that failed 1.14.1's build: it expected Bulgarian local

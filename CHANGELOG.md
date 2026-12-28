@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.15.0 — 2026-12-28
 
 - Answers to assessments and tests get the notes' **Ctrl+Space**: it completes the word at the cursor, or lists fixes for a misspelled one, in the same popup. Words come from the page's prompts and your answers and from the linked chapters, then the book's other chapters, then the dictionary; never from a hidden sample answer or a test's key.
 - A word you add to the dictionary or ignore loses its underline everywhere at once, in the notes and in the answers. Each window used to keep its own list, so the other went on underlining it.
@@ -8,7 +8,7 @@
 
 ## 1.14.2 — 2026-12-28
 
-- The first 1.14 release in the PPA: 1.14.1's build failed there, because one test expected Bulgarian local time. The app is the same as 1.14.1; if you had 1.13.0, 1.14.0's and 1.14.1's changes below are new to you.
+- 1.14.1's build failed in the PPA, because one test expected Bulgarian local time; the test is fixed. The app is the same as 1.14.1. Not uploaded: 1.15.0 has it, so if you had 1.13.0 from the PPA, everything in 1.14 below is new to you too.
 
 ## 1.14.1 — 2026-12-21
 
