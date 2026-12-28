@@ -36,6 +36,11 @@
   <url type="homepage">https://launchpad.net/~simeonandreev/+archive/ubuntu/ppa-library</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.14.2" date="2026-12-28">
+      <description>
+        <p>The first 1.14 release in the PPA, where 1.14.1 failed to build. New since 1.13: practice scores, with Claude rating your practice attempts at TopCoding assessments, and line numbers that stay on their rows when you change the text size.</p>
+      </description>
+    </release>
     <release version="1.14.1" date="2026-12-21">
       <description>
         <p>Line numbers and page marks stay on their rows when you change the text size. In a chapter shorter than the window, they used to stay where the rows were at the previous size.</p>

@@ -372,7 +372,8 @@ attempts.
   an attempt's results and the scores in the question list. Phase 5 added Rate with
   Claude… for practice and tests. Phase 6 brought the docs up to date. Left: a check
   by hand of a real rating from the app, and the eval files' check: 1.14.1, with all of R38, was
-  uploaded on 2026-12-21.
+  uploaded on 2026-12-21 but failed to build in the PPA; 1.14.2, which fixes that, is
+  prepared (2026-12-28), not yet uploaded.
 
 ## Not planned
 

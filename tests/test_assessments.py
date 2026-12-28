@@ -5,6 +5,7 @@ import errno
 import json
 import os
 import tempfile
+import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -640,6 +641,11 @@ class PracticeFileTest(StoreTest):
         self.assertEqual(store.load(a.folder).attempts, 1, "an older version ignores results/")
 
     def test_results_that_dont_fit_or_whose_attempt_is_gone_are_refused(self):
+        self.addCleanup(time.tzset)  # runs last, once the patch has put TZ back
+        zone = mock.patch.dict(os.environ, TZ="Europe/Sofia")  # the message gives local time; Launchpad builds in UTC
+        zone.start()
+        self.addCleanup(zone.stop)
+        time.tzset()
         self.practised()
         text = PRACTICE_RESULTS.decode()
         with self.assertRaises(ct.TestFileError) as cm:

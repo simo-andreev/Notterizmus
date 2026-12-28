@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.2 — 2026-12-28
+
+- The first 1.14 release in the PPA: 1.14.1's build failed there, because one test expected Bulgarian local time. The app is the same as 1.14.1; if you had 1.13.0, 1.14.0's and 1.14.1's changes below are new to you.
+
 ## 1.14.1 — 2026-12-21
 
 - Line numbers and page marks stay on their rows when you change the text size. In a chapter shorter than the window, they used to stay where the rows were at the previous size, so the numbers drifted away from their lines and the page marks fell between the wrong rows. The numbers and page count themselves never changed with the text size, and still don't: they count lines as printed, at 11 pt.
