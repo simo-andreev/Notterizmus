@@ -157,6 +157,12 @@ class BookWordsTest(unittest.TestCase):
         (self.dir / "notes.txt").write_text("ignored words", encoding="utf-8")
         self.assertEqual(set(BookWords().counts(self.dir)), {"kept"})
 
+    def test_one_chapters_own_words(self):
+        path = self.chapter("01.notz", "sharding sharding")
+        self.chapter("02.notz", "replica")
+        self.assertEqual(BookWords().chapter(path), Counter({"sharding": 2}))
+        self.assertEqual(BookWords().chapter(self.dir / "missing.notz"), Counter())
+
     def test_no_folder_no_words(self):
         self.assertEqual(BookWords().counts(None), Counter())
         self.assertEqual(BookWords().counts(self.dir / "missing"), Counter())

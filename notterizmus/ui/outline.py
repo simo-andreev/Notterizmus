@@ -41,6 +41,7 @@ import weakref
 
 from gi.repository import Adw, Gio, GLib, GObject, Graphene, Gtk
 
+from .. import spell
 from ..completion import BookWords
 from ..layout import layout
 from ..model import Node, editable_order, is_text, set_kind
@@ -124,6 +125,7 @@ class OutlineEditor(UndoMixin, KeysMixin, ItemsMixin, SelectionMixin, ClipboardM
         self._assist_pop = None
         self.spell_menu = None  # set by the window (language list)
         self._book_words = BookWords()
+        spell.watch(self._words_changed)
         self._assist_counts = None  # the open popup's word counts (outline_assist)
         # line numbers and pages (outline_lines)
         self.lines, self.line_widgets, self.line_index = [], [], {}

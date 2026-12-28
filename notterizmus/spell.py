@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ctypes
 import re
+import weakref
 
 WORD_RE = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
 
@@ -66,6 +67,32 @@ def pick_language(wanted, text, languages, fallback=None):
     return languages[0] if languages else None
 
 
+# Words added or ignored in any Speller, as (tag, bytes), in order: the notes and the Tests
+# and Assessments window have one each, with an Enchant session of its own, so each takes
+# in the others' words when it next checks (Speller._catch_up).
+_shared = []
+_watchers = []  # weakref.WeakMethods told when a word was added or ignored
+
+
+def watch(method):
+    """Call method() whenever a word is added or ignored, while its object lives: the
+    underlines of every editor follow, whichever window it was done in."""
+    _watchers.append(weakref.WeakMethod(method))
+
+
+def _tell():
+    _watchers[:] = [w for w in _watchers if w() is not None]
+    for w in list(_watchers):
+        method = w()
+        if method is not None:
+            method()
+
+
+def forget_shared():
+    """For the tests: later Spellers start without the words shared so far."""
+    _shared.clear()
+
+
 class Speller:
     def __init__(self):
         self.lib = None
@@ -76,6 +103,7 @@ class Speller:
         self._alt = {}     # script -> tag used for words in the other alphabet
         self._open_ignores = frozenset()  # words passed while one chapter is open (ignore_while_open)
         self._cache = {}
+        self._seen = 0     # how many of the _shared words its dictionaries have
         try:
             lib = ctypes.CDLL("libenchant-2.so.2")
         except OSError:
@@ -114,8 +142,25 @@ class Speller:
 
     def _get(self, tag):
         if tag not in self._dicts:
-            self._dicts[tag] = self.lib.enchant_broker_request_dict(self.broker, tag.encode()) or None
+            d = self._dicts[tag] = self.lib.enchant_broker_request_dict(self.broker, tag.encode()) or None
+            if d:
+                self._take_in(d, tag, _shared[:self._seen])
         return self._dicts[tag]
+
+    def _take_in(self, d, tag, words):
+        for t, b in words:
+            if t == tag:
+                self.lib.enchant_dict_add_to_session(d, b, len(b))
+
+    def _catch_up(self):
+        """Pass the words added or ignored in another Speller since the last check."""
+        if self._seen == len(_shared):
+            return
+        for tag, d in self._dicts.items():
+            if d:
+                self._take_in(d, tag, _shared[self._seen:])
+        self._seen = len(_shared)
+        self._cache.clear()
 
     def set_language(self, tag):
         """Primary language. Words in the other alphabet (Latin/Cyrillic) are checked
@@ -157,6 +202,7 @@ class Speller:
     def check(self, word):
         if not self.dict or word in self._open_ignores:
             return True
+        self._catch_up()
         hit = self._cache.get(word)
         if hit is None:
             d = self._dict_for(word)
@@ -178,15 +224,20 @@ class Speller:
         return out
 
     def add(self, word):
-        d = self._dict_for(word) if self.dict else None
-        if d:
-            b = self._b(word)
-            self.lib.enchant_dict_add(d, b, len(b))
-            self._cache[word] = True
+        """Add to Dictionary: to Enchant's personal word list, and every open Speller."""
+        self._pass(word, "enchant_dict_add")
 
     def ignore(self, word):
+        """Ignore, in every Speller, until the app closes."""
+        self._pass(word, "enchant_dict_add_to_session")
+
+    def _pass(self, word, how):
         d = self._dict_for(word) if self.dict else None
         if d:
+            self._catch_up()
             b = self._b(word)
-            self.lib.enchant_dict_add_to_session(d, b, len(b))
+            getattr(self.lib, how)(d, b, len(b))
+            _shared.append((self.tag_for(word), b))
+            self._seen = len(_shared)  # (this one has it)
             self._cache[word] = True
+            _tell()

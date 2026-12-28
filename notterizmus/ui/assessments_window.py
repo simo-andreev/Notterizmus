@@ -26,6 +26,7 @@ from .. import APP_NAME, VERSION
 from ..files import atomic_write
 from ..rules import Rules
 from ..state import load as load_state
+from ..completion import BookWords
 from ..spell import Speller
 from .assessment_page import PracticePage
 from .practice_scores import PracticeScoresDialog
@@ -124,6 +125,7 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         # the assessment's chapter (PracticePage.set_chapter).
         self.speller = Speller()
         self.languages = self.speller.languages()
+        self.book_words = BookWords()  # the answers' Ctrl+Space, cached while the window is open
         self.spell_on, self.spell_lang = spell_on and self.speller.available, spell_lang
         self.page = None        # the practice page, while one is open
         self.test_page = None   # a test's page, while one is open

@@ -392,9 +392,26 @@ class TakingTestsTest(TakingBase):
                     "the review read again with its results")
         self.assertIn("Half of the key points; add the rest.", labels(self.aw.review_page))
 
+    def test_ctrl_space_completes_an_open_answer(self):
+        page = self.started()
+        page.show_question(4)
+        page.view.get_buffer().set_text("quorumsize quor")
+        buf = page.view.get_buffer()
+        buf.place_cursor(buf.get_end_iter())
+        page.focus_answer()
+        ui.wait_for(page.view.has_focus, "the answer's editor")
+        ui.real_key("space", ctrl=True)
+        first = ui.menu_choices(page.view._assist_pop)[0]
+        self.assertEqual(first[:2], ("1", "quorumsize"))
+        ui.real_key("1")
+        ui.wait_for(lambda: page._text(4) == "quorumsize quorumsize", "the completion to be picked")
+
     def test_the_pages_are_freed_when_they_close(self):
         page = self.started()
         self.answer_all(page)
+        page.view.show_assist()  # (Ctrl+Space's popup holds neither once closed)
+        page.view._assist_pop.popdown()
+        ui.wait_for(lambda: page.view._assist_pop is None, "the popup to close")
         w = Watch()
         w.add("the attempt page", page)
         w.add("its answer view", page.view)

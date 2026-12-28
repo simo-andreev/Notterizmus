@@ -710,6 +710,102 @@ class AssessmentsTest(ui.UITestCase):
         self.aw.language_chosen(self.chapter.with_name("other.notz"), "bg_BG")
         self.assertEqual(self.aw.speller.lang, "en_US", "another chapter's choice isn't this one's")
 
+    def choices(self, view):
+        return [t for _n, t, _r in ui.menu_choices(view._assist_pop)]
+
+    def test_ctrl_space_completes_an_answer_as_in_the_notes(self):
+        """From this page's answers and prompts and the chapter, then the book's other
+        chapters, then the dictionary; never from the hidden sample answers."""
+        self.needs("en_US")
+        self.chapter_in("en_US", "Quorumsize matters")
+        other = self.chapter.with_name("04 Other.notz")
+        Document.new(BOOK, 4, "Quorumgroup", other).save()
+        self.addCleanup(other.unlink)
+        doc = Document.load(other)
+        from notterizmus.guide import h
+        doc.root.children = [h("quorumgroup quorumgroup")]
+        doc.save()
+        page = self.imported()
+        view = page.view
+        view.grab_focus()
+        ui.wait_for(view.has_focus, "the answer's editor")
+        ui.real_type("quor")
+        ui.real_key("space", ctrl=True)
+        self.assertIsNotNone(view._assist_pop)
+        got = self.choices(view)
+        self.assertEqual(got[:2], ["quorumsize", "quorumgroup"], "the chapter before the book")
+        ui.real_type("umg")  # typing goes into the answer and narrows the list
+        self.assertEqual(self.text(page), "quorumg")
+        self.assertEqual(self.choices(view), ["quorumgroup"])
+        ui.real_key("1")
+        ui.wait_for(lambda: self.text(page) == "quorumgroup", "the completion to be picked")
+        ui.wait_for(lambda: view._assist_pop is None and view.has_focus(), "the editor focused again")
+        self.assertEqual(view.cursor_iter().get_offset(), 11)
+        self.saved(page)
+        self.assertEqual(self.draft(page)["answers"]["1"]["text"], "quorumgroup")
+        view.get_buffer().undo()
+        self.assertEqual(self.text(page), "quorumg", "picking is one step back")
+        # Another question's answer completes from this one
+        view.get_buffer().set_text("zebrafication")
+        page.show_question(2)
+        view.get_buffer().set_text("zebraf")
+        view.get_buffer().place_cursor(view.get_buffer().get_end_iter())
+        view.grab_focus()
+        ui.real_key("space", ctrl=True)
+        self.assertEqual(self.choices(view), ["zebrafication"])
+        page.show_question(1)  # its popup belongs to question 2
+        ui.wait_for(lambda: view._assist_pop is None, "the popup to close with its question")
+
+    def test_the_sample_answers_words_are_not_completed(self):
+        page = self.imported()
+        seen = " ".join(q.prompt for q in page.a.report.questions).casefold()
+        counts = sum(page.words(), type(page.words()[0])())
+        self.assertIn("limiter", {w.casefold() for w in counts})
+        chapter = self.chapter.read_text(encoding="utf-8").casefold()
+        import re
+        hidden = {w for q in page.a.report.questions for w in re.findall(r"[a-z]{6,}", (q.sample or "").casefold())}
+        hidden = {w for w in hidden if w not in seen and w not in chapter}
+        self.assertTrue(hidden)
+        book = {w.casefold() for w in self.aw.book_words.counts(self.chapter.parent)}
+        self.assertEqual({w.casefold() for w in counts} & hidden - book, set())
+
+    def test_ctrl_space_lists_spelling_fixes_and_a_replacement_puts_the_cursor_after_it(self):
+        self.needs("en_US")
+        self.chapter_in("en_US")
+        page = self.imported()
+        view, buf = page.view, page.view.get_buffer()
+        buf.set_text("a token buckett refills")
+        buf.place_cursor(buf.get_iter_at_offset(10))  # inside "buckett"
+        view.grab_focus()
+        ui.wait_for(view.has_focus, "the answer's editor")
+        ui.real_key("space", ctrl=True)
+        got = self.choices(view)
+        self.assertIn("bucket", got)
+        self.assertIn("Add “buckett” to Dictionary", got)
+        self.assertIn("Ignore", got)
+        ui.real_key(str(got.index("bucket") + 1))
+        ui.wait_for(lambda: self.text(page) == "a token bucket refills", "the fix to be picked")
+        self.assertEqual(view.cursor_iter().get_offset(), 14)
+
+    def test_words_ignored_in_the_notes_or_the_answers_lose_their_underline_in_both(self):
+        self.needs("en_US")
+        self.chapter_in("en_US")
+        from notterizmus.guide import h
+        doc = ui.open_chapter([h("wibblex wobbley")])
+        self.win.speller.set_language("en_US")
+        notes = ui.row(doc.root.children[0]).view
+        page = self.imported()
+        page.view.get_buffer().set_text("wibblex wobbley")
+        ui.wait_for(lambda: self.underlined(page.view) == ["wibblex", "wobbley"], "both underlined in the answer")
+        notes.recheck_spelling()
+        self.win.editor._spell_ignore("wibblex")
+        self.assertEqual(self.underlined(page.view), ["wobbley"])
+        page.view.activate_action("answer.spell-ignore", ui.GLib.Variant.new_string("wobbley"))
+        self.assertEqual(self.underlined(page.view), [])
+        buf = notes.get_buffer()
+        self.assertFalse(buf.get_start_iter().has_tag(notes.tag_spell) or
+                         buf.get_iter_at_offset(9).has_tag(notes.tag_spell), "the notes' underlines are gone too")
+
     def test_ctrl_w_closes_the_assessments_window_and_saves_the_answer(self):
         """RV11: Ctrl+W closes a window, as in GNOME; the answer typed is saved first."""
         page = self.imported()

@@ -191,6 +191,8 @@ def reset_window():
         win.findbar.set_search_mode(False)
     ed.clear_carets()
     ed.clear_selection()
+    from notterizmus import spell
+    spell.forget_shared()  # words a test ignored aren't ignored in the next one's windows
     if win._zoom != 100:
         win.set_zoom(100, save=True, announce=False)
     if not win.split.get_show_sidebar():
@@ -431,8 +433,11 @@ def _keys_to_window():
 
 
 def _watch_modals():
-    """Before sending real input: also watch for it on the dialog and popups open now."""
-    for w in [app().win.get_visible_dialog(), *open_popovers()]:
+    """Before sending real input: also watch for it on the dialog and popups open now, the
+    popups of the Tests and Assessments window included."""
+    others = [w for win in Gtk.Window.list_toplevels() if win is not app().win and win.get_visible()
+              for w in walk(win) if isinstance(w, Gtk.Popover) and w.get_visible()]
+    for w in [app().win.get_visible_dialog(), *open_popovers(), *others]:
         if w is not None and not getattr(w, "_input_watched", False):
             _watch_input(w)
 

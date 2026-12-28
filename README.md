@@ -111,7 +111,7 @@ Each question starts with a blank answer, to write from memory; **Reveal** shows
 answer you gave, its score, the sample answer and the feedback, and **Load My
 Original Answer** puts your answer in the editor (Ctrl+Z takes it back). Answers
 are spell-checked in the chapter's language; right-click an underlined word for
-suggestions. A revealed
+suggestions, and Ctrl+Space completes words and lists fixes as in the notes. A revealed
 score also shows in the question list, in TopCoding's colors (green from 0.8, amber
 from 0.5, red below, an unanswered question included), and the original score at the
 top by its percentage (green from 80%, amber from 65%); the color button in the
@@ -152,7 +152,9 @@ and the choice is saved in the chapter file. Words in the other alphabet use a
 matching dictionary automatically (English for Latin, Bulgarian for Cyrillic).
 "Add to Dictionary" writes to your personal Enchant word list. Ctrl+Space
 completes the word you're typing from this chapter, the book's other chapters,
-then the dictionary; on a misspelled word it lists fixes.
+then the dictionary; on a misspelled word it lists fixes. It works in the answers to
+assessments and tests too, with words from their prompts, your answers and the linked
+chapters first.
 
 **Known limits.**
 - TopCoding shows notes in a proportional font, so tree connectors drift a few
@@ -315,6 +317,7 @@ changes are verified are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 | `tests/`, `tests/ui/`, `scripts/ui-tests.sh` | Unit tests (no GTK); UI tests and their runner |
 | `scripts/measure-drawing-stroke.py` | Times a pen stroke in the drawing window on your own display |
 | `notterizmus/ui/outline.py` | Editor widget: building and refreshing rows, focus, scrolling |
+| `notterizmus/ui/assist.py` | The Ctrl+Space popup and what it lists, shared by the notes and the answers |
 | `notterizmus/ui/outline_*.py` | The editor's mixins, one theme each: `undo`, `keys`, `items`, `selection`, `clipboard`, `menus`, `assist` (spelling, Ctrl+Space), `carets` (multi-cursor), `lines` (line numbers and pages) |
 | `notterizmus/ui/rows.py`, `richtext.py` | Row widgets (text, table, drawing) and the rich-text view |
 | `notterizmus/drawing.py`, `notterizmus/ui/drawing_web.py` | Drawing blocks: the scene, its export and the preview cache (no GTK); the Excalidraw window and preview renderer (WebKitGTK) |

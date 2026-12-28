@@ -63,16 +63,19 @@ class BookWords:
         for p in Path(folder).glob("*.notz"):
             if exclude is not None and p.resolve() == Path(exclude).resolve():
                 continue
-            try:
-                mtime = p.stat().st_mtime
-                hit = self._files.get(p)
-                if hit is None or hit[0] != mtime:
-                    root = Document.load(p).root
-                    hit = self._files[p] = (mtime, count_words(node_texts(root)))
-                total.update(hit[1])
-            except (OSError, ValueError):
-                continue  # unreadable, or not a chapter
+            total.update(self.chapter(p))
         return total
+
+    def chapter(self, path):
+        """Word counts of one chapter file; none if it can't be read or isn't a chapter."""
+        try:
+            mtime = path.stat().st_mtime
+            hit = self._files.get(path)
+            if hit is None or hit[0] != mtime:
+                hit = self._files[path] = (mtime, count_words(node_texts(Document.load(path).root)))
+            return hit[1]
+        except (OSError, ValueError):
+            return Counter()
 
 
 _DICT_CACHE = {}

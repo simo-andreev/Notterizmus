@@ -140,6 +140,43 @@ BG = {"мащаб", "здравей"}
 
 
 class SpellerTest(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(spell.forget_shared)  # words ignored here are no other test's
+        spell.forget_shared()
+
+    def test_words_added_or_ignored_in_one_speller_pass_in_every_other(self):
+        """The notes and the Tests and Assessments window have a speller each."""
+        notes, _fake = speller({"en_US": EN})
+        answers, fake = speller({"en_US": EN})
+        for sp in (notes, answers):
+            sp.set_language("en_US")
+            self.assertFalse(sp.check("shardd") or sp.check("quorumm"))
+        notes.add("shardd")
+        notes.ignore("quorumm")
+        self.assertTrue(answers.check("shardd") and answers.check("quorumm"))
+        self.assertEqual(fake.personal, {}, "written to the word list once, by the speller it was added in")
+        later, _fake = speller({"en_US": EN})  # the window opened after that
+        later.set_language("en_US")
+        self.assertTrue(later.check("quorumm"))
+        self.assertFalse(later.check("scael"))
+
+    def test_who_watches_is_told_of_words_added_and_ignored_until_it_is_gone(self):
+        class Views:
+            told = 0
+
+            def recheck(self):
+                Views.told += 1
+        views = Views()
+        spell.watch(views.recheck)
+        sp, _fake = speller({"en_US": EN})
+        sp.set_language("en_US")
+        sp.add("shardd")
+        sp.ignore("quorumm")
+        self.assertEqual(Views.told, 2)
+        del views
+        sp.ignore("another")
+        self.assertEqual(Views.told, 2)
+
     def test_lists_whole_languages_only(self):
         sp, _fake = speller({"en_US": EN, "bg_BG": BG, "de_DE": set()})
         self.assertTrue(sp.available)
@@ -243,6 +280,7 @@ class RealEnchantTest(unittest.TestCase):
     """The same through the real library, if it and an English dictionary are installed."""
 
     def setUp(self):
+        self.addCleanup(spell.forget_shared)
         self.sp = Speller()
         if not self.sp.available or "en_US" not in self.sp.languages():
             self.skipTest("no en_US dictionary")

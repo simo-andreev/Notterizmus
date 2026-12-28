@@ -75,7 +75,30 @@ def spelling_section(speller, word, group):
     return sec
 
 
-class RichText(Gtk.TextView):
+class CursorMixin:
+    """What Ctrl+Space (assist.py) asks of a text view: the notes' and the answers'."""
+
+    def get_plain(self):
+        buf = self.get_buffer()
+        return buf.get_text(*buf.get_bounds(), True)
+
+    def cursor_iter(self):
+        buf = self.get_buffer()
+        return buf.get_iter_at_mark(buf.get_insert())
+
+    def word_bounds(self, it):
+        """(start, end) offsets of the word at/next to iter, or None."""
+        return word_at(self.get_plain(), it.get_offset())
+
+    def cursor_rect(self):
+        loc = self.get_iter_location(self.cursor_iter())
+        x, y = self.buffer_to_window_coords(Gtk.TextWindowType.WIDGET, loc.x, loc.y)
+        r = Gdk.Rectangle()
+        r.x, r.y, r.width, r.height = x, y, 1, loc.height
+        return r
+
+
+class RichText(CursorMixin, Gtk.TextView):
     __gtype_name__ = "NtzRichText"
     __gsignals__ = {"content-changed": (GObject.SignalFlags.RUN_FIRST, None, ())}
 
@@ -186,19 +209,11 @@ class RichText(Gtk.TextView):
             it = nxt
         return normalize_runs(runs)
 
-    def get_plain(self):
-        buf = self.get_buffer()
-        return buf.get_text(*buf.get_bounds(), True)
-
     def _emit(self):
         self.schedule_spell()
         self.emit("content-changed")
 
     # -- cursor helpers --------------------------------------------------------
-
-    def cursor_iter(self):
-        buf = self.get_buffer()
-        return buf.get_iter_at_mark(buf.get_insert())
 
     def cursor_offset(self):
         return self.cursor_iter().get_offset()
@@ -227,21 +242,10 @@ class RichText(Gtk.TextView):
         buf = self.get_buffer()
         return self.get_iter_location(self.cursor_iter()).y == self.get_iter_location(buf.get_end_iter()).y
 
-    def word_bounds(self, it):
-        """(start, end) offsets of the word at/next to iter, or None."""
-        return word_at(self.get_plain(), it.get_offset())
-
     def iter_at_widget_point(self, x, y):
         bx, by = self.window_to_buffer_coords(Gtk.TextWindowType.WIDGET, int(x), int(y))
         ok, it = self.get_iter_at_location(bx, by)
         return it if ok else None
-
-    def cursor_rect(self):
-        loc = self.get_iter_location(self.cursor_iter())
-        x, y = self.buffer_to_window_coords(Gtk.TextWindowType.WIDGET, loc.x, loc.y)
-        r = Gdk.Rectangle()
-        r.x, r.y, r.width, r.height = x, y, 1, loc.height
-        return r
 
     # -- formatting ----------------------------------------------------------------
 

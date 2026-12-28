@@ -55,11 +55,11 @@ TopCoding (`app.topcoding.bg/assignments`).
 - A language button in the header bar. The language is remembered per chapter, and new chapters pick theirs from their text.
 - Mixed alphabets: Latin words are checked with an English dictionary and Cyrillic words with a Bulgarian one.
 - Suggestions, "Add to Dictionary" (your personal Enchant word list) and "Ignore", from the right-click menu or Ctrl+Space.
-- Assessment answers are checked too, in the language of the assessment's chapter, with the same right-click menu.
+- Assessment answers are checked too, in the language of the assessment's chapter, with the same right-click menu and Ctrl+Space. A word added or ignored in the notes or in an answer passes in both.
 
 ## Word completion
 - Ctrl+Space completes the word at the cursor: words from the open chapter first, then from the book's other chapters, then from the spelling dictionary (English or Bulgarian by alphabet).
-- Typing continues into the text and narrows the list; Enter or Tab picks, Space or Esc closes. Works in table cells too.
+- Typing continues into the text and narrows the list; Enter or Tab picks, Space or Esc closes. Works in table cells too, and in the answers to assessments and tests: there, words from the prompts, your answers and the linked chapters come first, never a hidden sample answer or key.
 - Completions keep your capitalisation and only appear when they add at least two letters.
 
 ## Practicing assessments

@@ -23,7 +23,7 @@ from .. import assessments, custom_test_txt as ct, custom_tests as store, rating
 from ..custom_tests import TestAnswer, TestAttempt
 from ..exam_clock import ExamClock, clock_text, spoken
 from ..spell import pick_language
-from .answer_view import AnswerView, DraftBuffer
+from .answer_view import AnswerView, DraftBuffer, answer_words
 from .assessment_page import LIST_MIN, LIST_WIDTH, SAVE_DELAY, _language_hints
 from .helpers import WORKER, set_class, weak_handler
 from .practice_scores import RatingBar
@@ -100,6 +100,7 @@ class AttemptPage(Adw.NavigationPage):
         self.clock = ExamClock(attempt.started, test.target_time, test.yellow_from)
         self.file = TestDraftFile(custom_test, attempt)
         self.spelling = Spelling()
+        self.chapters = chapters
         self.buffers = {}       # {question number: DraftBuffer}, for the open questions shown
         self.buttons = []       # the shown choice question's (letter, Gtk.CheckButton)
         self.seconds = {n: float(s) for n, s in attempt.times.items()}  # time on each question (C6)
@@ -176,7 +177,7 @@ class AttemptPage(Adw.NavigationPage):
         self.cost = Gtk.Label(xalign=0, wrap=True, css_classes=["dim-label", "caption"])
         self.clear = Gtk.Button(label="Clear Choice", halign=Gtk.Align.START)
         self.clear.connect("clicked", _clear_clicked)
-        self.view = AnswerView(self.spelling, wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=10, bottom_margin=10,
+        self.view = AnswerView(self.spelling, self.words, wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=10, bottom_margin=10,
                                left_margin=12, right_margin=12)
         self.view.update_property([Gtk.AccessibleProperty.LABEL], ["Your answer"])
         self.editor = Gtk.ScrolledWindow(child=self.view, min_content_height=200, max_content_height=460,
@@ -308,6 +309,12 @@ class AttemptPage(Adw.NavigationPage):
     def _text(self, number):
         buf = self.buffers.get(number)
         return buf.get_text(*buf.get_bounds(), False) if buf is not None else self.attempt.answer(number).text
+
+    def words(self):
+        """What Ctrl+Space completes an open answer from (answer_words)."""
+        texts = [q.prompt for q in self.test.questions if q.prompt]
+        texts += [self._text(q.number) for q in self.test.questions if not q.is_choice]
+        return answer_words(texts, [ch.path for ch in self.chapters], self.win.book_words)
 
     def _typed(self, buf):
         text = buf.get_text(*buf.get_bounds(), False)

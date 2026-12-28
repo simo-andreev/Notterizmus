@@ -30,7 +30,7 @@ from ..assessments import Answer, Attempt
 from ..model import Document
 from ..spell import pick_language
 from .attempts import AttemptsDialog
-from .answer_view import AnswerView, DraftBuffer
+from .answer_view import AnswerView, DraftBuffer, answer_words
 from .helpers import WORKER, set_class, weak_handler
 from .richtext import Spelling
 
@@ -235,7 +235,7 @@ class PracticePage(Adw.NavigationPage):
         self.heading = Gtk.Label(xalign=0, css_classes=["dim-label", "caption-heading"])
         self.prompt = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, selectable=True,
                                 css_classes=["title-4"])
-        self.view = AnswerView(self.spelling, wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=10, bottom_margin=10,
+        self.view = AnswerView(self.spelling, self.words, wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=10, bottom_margin=10,
                                left_margin=12, right_margin=12)
         self.view.update_property([Gtk.AccessibleProperty.LABEL], ["Your answer"])
         editor = Gtk.ScrolledWindow(child=self.view, min_content_height=200, max_content_height=460,
@@ -485,6 +485,12 @@ class PracticePage(Adw.NavigationPage):
     def _text(self, number):
         buf = self.buffers.get(number)
         return buf.get_text(*buf.get_bounds(), False) if buf is not None else self.attempt.answer(number).text
+
+    def words(self):
+        """What Ctrl+Space completes an answer from (answer_words)."""
+        questions = self.a.report.questions
+        texts = [q.prompt for q in questions if q.prompt] + [self._text(q.number) for q in questions]
+        return answer_words(texts, [self.chapter.path] if self.chapter is not None else [], self.win.book_words)
 
     def _changed(self, buf):
         could_finish = self.can_finish()
