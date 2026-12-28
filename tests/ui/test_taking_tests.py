@@ -362,7 +362,10 @@ class TakingTestsTest(TakingBase):
         saved = dict(rules.data["rater"])
         self.addCleanup(lambda: rules.data.__setitem__("rater", saved))
         wrapper = Path(self.tmp.name) / "claude"
-        wrapper.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{Path(__file__).resolve().parents[1]}/fixtures/'
+        go = Path(self.tmp.name) / "go"  # the rating waits for it, so it can't end before the bar is looked at
+        wrapper.write_text(f'#!/bin/sh\ncase "$1" in --version|auth) ;; '
+                           f'*) while [ ! -e "{go}" ]; do sleep 0.05; done ;; esac\n'
+                           f'exec "{sys.executable}" "{Path(__file__).resolve().parents[1]}/fixtures/'
                            f'fake-claude" rate "$@"\n')
         wrapper.chmod(0o755)
         rules.data["rater"]["command"] = str(wrapper)
@@ -380,10 +383,11 @@ class TakingTestsTest(TakingBase):
                                                    "takes a few minutes and counts toward your Claude plan's usage.")
         self.respond("rate")
         self.assertTrue(review.bar.get_visible(), "W4, in the review")
+        go.touch()
         ui.wait_for(lambda: not RATER.running, "the rating", timeout=30)
         stored = self.folder() / "results" / f"{Path(path).stem}.txt"
         ui.wait_for(stored.exists, "the results stored")
-        self.assertFalse(review.bar.get_visible() and not review.released)
+        self.assertTrue(review.released or not review.bar.get_visible())
         ui.wait_for(lambda: self.aw.review_page is not None and self.aw.review_page.results is not None,
                     "the review read again with its results")
         self.assertIn("Half of the key points; add the rest.", labels(self.aw.review_page))
