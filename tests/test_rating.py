@@ -253,5 +253,68 @@ class NoNetworkTest(unittest.TestCase):
         self.assertEqual(out.stdout.strip(), "[]")
 
 
+class TerminalTest(unittest.TestCase):
+    """Open Terminal: the command that puts a failure right, typed for you but not run."""
+
+    def test_only_the_failures_a_command_puts_right_name_one(self):
+        with self.assertRaises(rating.RateFailed) as cm:
+            rating.signed_in('{"loggedIn": false}')
+        self.assertEqual(cm.exception.fix, "auth login")
+        self.assertIn("claude auth login", str(cm.exception))
+        with self.assertRaises(rating.RateFailed) as cm:
+            rating.check_version("2.0.5 (Claude Code)")
+        self.assertEqual(cm.exception.fix, "update")
+        self.assertIsNone(rating.RateFailed("something else").fix)
+
+    def test_the_line_names_claude_or_the_quoted_path_the_rules_file_gives(self):
+        self.assertEqual(rating.fix_line("auth login", "claude"), "claude auth login")
+        self.assertEqual(rating.fix_line("auth login", ""), "claude auth login")
+        self.assertEqual(rating.fix_line("update", "/opt/my tools/claude"), "'/opt/my tools/claude' update")
+
+    def test_the_default_terminal_comes_first_and_none_is_said(self):
+        def which(*there):
+            return lambda name: f"/usr/bin/{name}" if name in there else None
+        argv = rating.terminal_argv("claude update", which("xdg-terminal-exec", "ptyxis"))
+        self.assertEqual(argv[:3], ["/usr/bin/xdg-terminal-exec", "bash", "-c"])
+        self.assertEqual(argv[-1], "claude update")
+        self.assertEqual(rating.terminal_argv("x", which("gnome-terminal"))[:3],
+                         ["/usr/bin/gnome-terminal", "--", "bash"])
+        self.assertIsNone(rating.terminal_argv("x", which()))
+
+    def test_the_command_waits_at_the_prompt_for_enter(self):
+        """In a real pseudo-terminal: typed, not run, until Enter."""
+        import pty
+        import select
+        import time
+        argv = rating.terminal_argv("echo ran-$((40+2))", lambda name: name)
+        argv = argv[argv.index("bash"):]
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.environ.update(SHELL="/bin/true", TERM="dumb")
+            os.execvp(argv[0], argv)
+        out = b""
+
+        def read(until, timeout):
+            nonlocal out
+            end = time.monotonic() + timeout
+            while until not in out and time.monotonic() < end:
+                if select.select([fd], [], [], 0.1)[0]:
+                    try:
+                        out += os.read(fd, 4096)
+                    except OSError:  # it ended
+                        break
+        try:
+            read(b"echo ran-$((40+2))", 10)
+            self.assertIn(b"echo ran-$((40+2))", out)
+            read(b"ran-42", 0.5)
+            self.assertNotIn(b"ran-42", out, "nothing runs by itself")
+            os.write(fd, b"\n")
+            read(b"ran-42", 10)
+            self.assertIn(b"ran-42", out)
+        finally:
+            os.close(fd)
+            os.waitpid(pid, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

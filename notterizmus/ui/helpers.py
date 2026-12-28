@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from gi.repository import Gio, GLib
 
-from .. import paths, state
+from .. import paths, rating, state
 
 log = logging.getLogger(__name__)
 
@@ -91,6 +91,20 @@ def restore_from_trash(path):
         return True
     except GLib.Error:
         return False
+
+
+def open_terminal(line):
+    """Open a terminal with line typed at its prompt, for you to run (rating.terminal_argv).
+    False if there is none, or it doesn't start."""
+    argv = rating.terminal_argv(line)
+    if argv is None:
+        return False
+    try:
+        Gio.Subprocess.new(argv, Gio.SubprocessFlags.NONE)
+    except GLib.Error as e:
+        log.warning("can't open a terminal: %s", e.message)
+        return False
+    return True
 
 
 class Worker:

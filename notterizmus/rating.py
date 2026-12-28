@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import re
+import shlex
 import shutil
 import tempfile
 from dataclasses import dataclass, field
@@ -49,13 +50,19 @@ PROMPT = ("Rate the attempt in answers.txt with the notterizmus-test-rater skill
 
 NOT_INSTALLED = ("Claude Code isn't installed. Install it from claude.com/claude-code, or use Export Answers… and "
                  "rate the file in Claude.")
-NOT_SIGNED_IN = "Claude Code isn't signed in. Run claude in a terminal and sign in, then try again."
+NOT_SIGNED_IN = "Claude Code isn't signed in. Run claude auth login in a terminal, then try again."
 EXPIRED = "Claude Code's sign-in has expired. Run claude auth login in a terminal, then try again."
+LOGIN = "auth login"
 NO_PLUGIN = "The app's copy of the rater skill wasn't found, so this installation can't rate. Use Export Answers…"
 
 
 class RateFailed(Exception):
-    """A run, or what it needs, failed: str() is W9's message, said to you as it is."""
+    """A run, or what it needs, failed: str() is W9's message, said to you as it is. fix:
+    the claude command that puts it right ("auth login"), if one does."""
+
+    def __init__(self, message, fix=None):
+        super().__init__(message)
+        self.fix = fix
 
 
 # -- finding Claude Code (F) ---------------------------------------------------------------
@@ -114,7 +121,7 @@ def check_version(text):
     if version < MIN_VERSION:
         need = ".".join(map(str, MIN_VERSION))
         raise RateFailed(f"Claude Code {'.'.join(map(str, version))} is too old to rate: {need} or newer is needed. "
-                         "Run claude update in a terminal, then try again.")
+                         "Run claude update in a terminal, then try again.", "update")
     return ".".join(map(str, version))
 
 
@@ -124,11 +131,37 @@ def signed_in(text):
     try:
         status = json.loads(text)
     except ValueError:
-        raise RateFailed(NOT_SIGNED_IN) from None
+        raise RateFailed(NOT_SIGNED_IN, LOGIN) from None
     if not isinstance(status, dict) or not status.get("loggedIn"):
-        raise RateFailed(NOT_SIGNED_IN)
+        raise RateFailed(NOT_SIGNED_IN, LOGIN)
     email = status.get("email")
     return email if isinstance(email, str) and email else "your account"
+
+
+# -- a terminal with the command typed (W9) ------------------------------------------------
+
+# Each with what goes before the command it runs; the desktop's default terminal first.
+_TERMINALS = (("xdg-terminal-exec",), ("ptyxis", "--"), ("kgx", "--"), ("gnome-terminal", "--"), ("konsole", "-e"),
+              ("xfce4-terminal", "-x"), ("x-terminal-emulator", "-e"), ("xterm", "-e"))
+# The line is put at bash's prompt to be edited, or run with Enter; then your own shell.
+_TYPED = ('PATH="$PATH:$HOME/.local/bin"; echo "Press Enter to run this, then go back to Notterizmus."; '
+          'read -e -r -p "$ " -i "$1" line && eval "$line"; exec "${SHELL:-bash}"')
+
+
+def fix_line(fix, setting="claude"):
+    """The command to type for a RateFailed's fix: claude, or the rules file's own path."""
+    setting = (setting or "claude").strip()
+    return f"{shlex.quote(os.path.expanduser(setting)) if '/' in setting else setting} {fix}"
+
+
+def terminal_argv(line, which=shutil.which):
+    """The command that opens a terminal with line typed at its prompt, not run; None
+    without a terminal."""
+    for name, *before in _TERMINALS:
+        found = which(name)
+        if found:
+            return [found, *before, "bash", "-c", _TYPED, "notterizmus", line]
+    return None
 
 
 # -- a run (W) -----------------------------------------------------------------------------
@@ -247,7 +280,7 @@ def check_run(stream, status, version, plugin_version_, now=None):
     text = stream.text
     if r.get("is_error"):
         if "Failed to authenticate" in text or r.get("api_error_status") == 401:
-            raise RateFailed(EXPIRED)
+            raise RateFailed(EXPIRED, LOGIN)
         if r.get("api_error_status") == 429 or re.search(r"\b(usage|session|weekly) limit\b", text, re.I):
             raise RateFailed(limit_message(stream, now))
         raise RateFailed(f"Claude Code stopped without rating: {_short(stream.last_line) or 'no message'}")

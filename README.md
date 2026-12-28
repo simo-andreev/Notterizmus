@@ -225,6 +225,8 @@ is narrowed to an empty folder of its own, the skill and its checker: see R38's 
 rules file's `[rater]` section can name another `command`, a `model` and
 `timeout_minutes`. Not available in the snap or a Flatpak, which can't start programs
 from your home folder; Export Answers… works there.
+If a rating fails, **Try Again** asks once more, and **Open Terminal** types the command
+that signs Claude Code in, or updates it, in a terminal for you to run with Enter.
 
 **In Claude Code**, from this checkout:
 

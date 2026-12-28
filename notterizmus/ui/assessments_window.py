@@ -31,7 +31,8 @@ from ..spell import Speller
 from .assessment_page import PracticePage
 from .practice_scores import PracticeScoresDialog
 from .rater import RATER, Job, Rater
-from .helpers import WORKER, assessments_root, custom_tests_root, notes_root, restore_from_trash, save_state, trash_path
+from .helpers import (WORKER, assessments_root, custom_tests_root, notes_root, open_terminal, restore_from_trash,
+                      save_state, trash_path)
 from . import attempt_page
 from .attempt_page import AttemptPage, ReviewPage
 from .test_page import TestPage, in_progress, percent, link_dialog
@@ -772,6 +773,10 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         t, root = page.t, custom_tests_root()
         self._ask_rate(str(path), "test", lambda now: _test_job(t, Path(path), now, root))
 
+    def rate_again(self, job):
+        """Try Again after a run that failed: W1 for the same attempt, whatever is open."""
+        self._ask_rate(job.key, job.kind, job.again)
+
     def _ask_rate(self, key, kind, make):
         if RATER.running:  # (W7)
             self.toast("This attempt is being rated" if RATER.is_rating(key) else "Another attempt is being rated")
@@ -779,10 +784,10 @@ class AssessmentsWindow(Adw.ApplicationWindow):
         command, model, timeout = self.rules.rater()
         now = attempt_page.NOW()
         WORKER.run(lambda: (Rater.prepare(command), make(now)),
-                   done=lambda r: self.released or self._confirm_rate(key, kind, model, timeout, *r),
-                   failed=lambda e: self.released or self._rate_refused(e))
+                   done=lambda r: self.released or self._confirm_rate(key, kind, make, model, timeout, *r),
+                   failed=lambda e: self.released or self._rate_refused(e, lambda: self._ask_rate(key, kind, make)))
 
-    def _confirm_rate(self, key, kind, model, timeout, found, job):
+    def _confirm_rate(self, key, kind, make, model, timeout, found, job):
         """W1: what is sent, as whom, and what it costs; then the run."""
         command, version, email = found
         title, text, answered, earlier, store_fn = job
@@ -812,19 +817,22 @@ class AssessmentsWindow(Adw.ApplicationWindow):
                 return
             try:
                 RATER.start(Job(key, kind, title, text, store_fn, times=2 if twice else 1, command=command,
-                                version=version, model=model, timeout=timeout))
+                                version=version, model=model, timeout=timeout, again=make))
             except rating.RateFailed as e:
                 self.toast(str(e))
         dlg.connect("response", answered_)
         dlg.present(self)
 
-    def _rate_refused(self, error):
-        """Why Rate with Claude… can't start (F3–F5, P5)."""
+    def _rate_refused(self, error, again):
+        """Why Rate with Claude… can't start (F3–F5, P5). again: asks once more, offered when
+        it is Claude Code that wasn't ready."""
         if isinstance(error, (rating.RateFailed, store.NoSample)):
             message = str(error) if isinstance(error, rating.RateFailed) else _answers_refused(error)
         else:
             message = f"The answers couldn't be written: {getattr(error, 'strerror', None) or error}"
-        self._rate_dialog("Can't Rate with Claude", message)
+        ready = not isinstance(error, rating.RateFailed) or message == rating.NO_PLUGIN
+        self._rate_dialog("Can't Rate with Claude", message, fix=getattr(error, "fix", None),
+                          again=None if ready else again)
 
     def rating_event(self, event, job, detail):
         """The app's run (rater.RATER) started, ticked or ended (W4, B2, W9)."""
@@ -844,22 +852,44 @@ class AssessmentsWindow(Adw.ApplicationWindow):
             else:
                 self._results_changed()
         elif event == "failed":
-            message, kept = detail
-            self._rate_dialog("Couldn't Rate the Attempt", message, kept)
+            message, kept, fix = detail
+            self._rate_dialog("Couldn't Rate the Attempt", message, kept, fix, lambda: self.rate_again(job))
         elif event == "cancelled":
             self.toast("Rating cancelled")
 
-    def _rate_dialog(self, heading, message, kept=None):
+    def _rate_dialog(self, heading, message, kept=None, fix=None, again=None):
+        """W9: why, in words. fix: the claude command that puts it right, which Open Terminal
+        types for you (the dialog stays, for Try Again after it); again: tries once more."""
         body = message if message.endswith((".", "?", "!")) else message + "."
         dlg = Adw.AlertDialog(heading=heading, body=body + (f" The results are kept as {kept.name}." if kept else ""))
         if kept is not None:  # (B3)
             dlg.add_response("show", "Show File")
-        dlg.add_response("ok", "OK")
+        dlg.add_response("ok", "OK" if again is None else "Close")
         dlg.set_default_response("ok")
         dlg.set_close_response("ok")
-        dlg.connect("response", lambda _d, response: response == "show" and Gtk.FileLauncher(
-            file=Gio.File.new_for_path(str(kept))).open_containing_folder(self, None, None))
+        if again is not None:
+            dlg.add_response("again", "Try Again")
+            dlg.set_response_appearance("again", Adw.ResponseAppearance.SUGGESTED)
+            dlg.set_default_response("again")
+        if fix is not None:
+            line = rating.fix_line(fix, self.rules.rater()[0])
+            button = Gtk.Button(label="Open Terminal", halign=Gtk.Align.CENTER, css_classes=["pill"],
+                                tooltip_text=f"Types “{line}” in a terminal; press Enter there to run it")
+            button.connect("clicked", lambda _b: self._open_terminal(line))
+            dlg.set_extra_child(button)
+
+        def answered(_d, response):
+            if response == "show":
+                Gtk.FileLauncher(file=Gio.File.new_for_path(str(kept))).open_containing_folder(self, None, None)
+            elif response == "again" and not self.released:
+                again()
+        dlg.connect("response", answered)
         dlg.present(self)
+
+    def _open_terminal(self, line):
+        if not open_terminal(line):
+            self.get_clipboard().set(line)
+            self.toast("No terminal could be opened, so the command was copied: paste it in one")
 
     def _show_rated(self, job, found):
         """The toast's Show (B2): the results just stored."""

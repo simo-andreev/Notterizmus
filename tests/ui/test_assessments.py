@@ -533,6 +533,134 @@ class AssessmentsTest(ui.UITestCase):
         self.respond("ok")
         self.assertFalse((page.a.folder / "results").exists(), "nothing was stored")
 
+    def button(self, widget, label):
+        return next((w for w in ui.walk(widget) if isinstance(w, ui.Gtk.Button) and w.get_label() == label
+                     and w.get_mapped()), None)
+
+    def test_an_expired_sign_in_offers_a_terminal_and_try_again(self):
+        """W9: Open Terminal types the command and leaves the dialog there; Try Again asks W1 again."""
+        from notterizmus.ui import assessments_window as module
+        from notterizmus.ui.rater import RATER
+        opened = []
+        real = module.open_terminal
+        self.addCleanup(lambda: setattr(module, "open_terminal", real))
+        module.open_terminal = lambda line: opened.append(line) or True
+        page, path = self.finished_practice()
+        self.fake_claude("expired")
+        self.ask_rate(path)
+        self.respond("rate")
+        ui.wait_for(lambda: not RATER.running, "the expired run", timeout=30)
+        dlg = self.dialog()
+        ui.wait_for(lambda: self.button(dlg, "Open Terminal") is not None, "Open Terminal")
+        self.button(dlg, "Open Terminal").emit("clicked")
+        command = str(Path(self.tmp.name) / "claude-expired")
+        self.assertEqual(opened, [f"{command} auth login"])
+        self.assertIs(self.aw.get_visible_dialog(), dlg, "still there, for Try Again")
+        self.assertEqual(dlg.get_response_label("again"), "Try Again")
+
+        self.fake_claude("rate")  # signed in meanwhile
+        dlg.emit("response", "again")
+        dlg.force_close()
+        ui.wait_for(lambda: self.aw.get_visible_dialog() not in (None, dlg), "W1 again")
+        self.assertEqual(self.dialog().get_heading(), "Rate This Attempt with Claude?")
+        self.respond("rate")
+        stored = page.a.folder / "results" / "2026-12-18T08-40-00Z.txt"
+        ui.wait_for(lambda: not RATER.running and stored.exists(), "rated this time", timeout=30)
+
+    def test_without_a_terminal_the_command_is_copied(self):
+        from notterizmus.ui import assessments_window as module
+        real = module.open_terminal
+        self.addCleanup(lambda: setattr(module, "open_terminal", real))
+        module.open_terminal = lambda line: False
+        _page, path = self.finished_practice()
+        self.fake_claude("signed-out")
+        dlg = self.ask_rate(path)
+        ui.wait_for(lambda: self.button(dlg, "Open Terminal") is not None, "Open Terminal")
+        self.button(dlg, "Open Terminal").emit("clicked")
+        self.assertTrue(ui.clipboard("text/plain;charset=utf-8").endswith("claude-signed-out auth login"))
+        self.respond("ok")
+        self.fake_claude("nothing")
+        self.ask_rate(path)
+        self.respond("rate")
+        from notterizmus.ui.rater import RATER
+        ui.wait_for(lambda: not RATER.running, "the run", timeout=30)
+        self.assertIsNone(self.button(self.dialog(), "Open Terminal"), "no command puts this right")
+        self.assertEqual(self.dialog().get_response_label("again"), "Try Again")
+        self.respond("ok")
+
+    def test_an_attempt_not_rated_has_a_rate_button_in_practice_scores(self):
+        """So a failed rating can be tried again later too, without looking in a menu."""
+        self.fake_claude("rate")
+        _page, path = self.finished_practice()
+        self.aw.activate_action("win.practice-scores", None)
+        scores = self.aw.get_visible_dialog()
+        ui.wait_for(lambda: scores.stack.get_visible_child_name() == "list", "the attempts listed")
+        row = scores.list.get_row_at_index(0)
+        ui.wait_for(lambda: self.button(row, "Rate") is not None, "the row's Rate")
+        self.button(row, "Rate").emit("clicked")
+        ui.wait_for(lambda: isinstance(self.aw.get_visible_dialog(), ui.Adw.AlertDialog), "W1")
+        w1 = self.aw.get_visible_dialog()
+        w1.emit("response", "cancel")
+        w1.force_close()
+        ui.wait_for(lambda: self.aw.get_visible_dialog() is scores, "W1 closed")
+        scores.list.emit("row-activated", row)
+        ui.wait_for(lambda: self.button(scores.results_page, "Rate with Claude…") is not None, "its page's button")
+        scores.force_close()
+        idle()
+
+    def test_practice_scores_opens_large_and_its_expand_button_is_remembered(self):
+        self.addCleanup(self.aw.state.pop, "scores_expanded", None)
+        _page, _path = self.finished_practice()
+
+        def opened():
+            self.aw.activate_action("win.practice-scores", None)
+            scores = self.aw.get_visible_dialog()
+            ui.wait_for(lambda: scores.stack.get_visible_child_name() == "list", "the attempts listed")
+            ui.wait_for(lambda: scores.nav.get_width() > 0, "the dialog laid out")
+            return scores
+
+        def closed(scores):
+            scores.force_close()
+            ui.wait_for(lambda: self.aw.get_visible_dialog() is None, "the dialog to close")
+            idle()
+
+        def toggle(widget):
+            return next(w for w in ui.walk(widget) if isinstance(w, ui.Gtk.ToggleButton)
+                        and w.get_action_name() == "scores.expand")
+        self.aw.set_default_size(1700, 1000)
+        ui.wait_for(lambda: self.aw.get_width() >= 1200, "a larger window")
+        width, height = self.aw.get_width(), self.aw.get_height()
+        scores = opened()
+        self.assertGreaterEqual(scores.nav.get_height(), 0.8 * height, "most of the window's height")
+        normal = scores.nav.get_width()
+        scores.list.emit("row-activated", scores.list.get_row_at_index(0))
+        toggle(scores.results_page).emit("clicked")
+        ui.wait_for(lambda: scores.nav.get_width() > max(normal, 0.8 * width), "it to nearly fill the window's width")
+        self.assertTrue(toggle(scores.nav.find_page("scores")).get_active(), "both pages' buttons agree")
+        closed(scores)
+        scores = opened()
+        ui.wait_for(lambda: scores.nav.get_width() > max(normal, 0.8 * width), "it to open expanded again")
+        toggle(scores).emit("clicked")
+        ui.wait_for(lambda: scores.nav.get_width() == normal, "it to shrink back")
+        closed(scores)
+
+    def test_a_rating_that_fails_with_the_window_closed_can_be_tried_again(self):
+        from notterizmus.ui.rater import RATER
+        self.fake_claude("hang", timeout_minutes=0.01)
+        _page, path = self.finished_practice()
+        self.ask_rate(path)
+        self.respond("rate")
+        self.aw.close()
+        ui.wait_for(lambda: self.win._assessments is None, "Tests and Assessments closed")
+        ui.wait_for(lambda: not RATER.running, "the timeout", timeout=15)
+        ui.wait_for(lambda: self.button(self.win.toasts, "Try Again") is not None, "the main window's toast")
+        self.button(self.win.toasts, "Try Again").emit("clicked")
+        self.aw = self.win._assessments
+        ui._watch_input(self.aw)
+        ui.wait_for(lambda: isinstance(self.aw.get_visible_dialog(), ui.Adw.AlertDialog), "W1 in the window opened again")
+        self.assertEqual(self.dialog().get_heading(), "Rate This Attempt with Claude?")
+        self.respond("cancel")
+
     def test_quitting_during_a_rating_asks_first_and_closing_this_window_doesnt_stop_it(self):
         """W8, D12."""
         from notterizmus.ui.rater import RATER

@@ -26,7 +26,7 @@ from ..spell import pick_language
 from .answer_view import AnswerView, DraftBuffer, answer_words
 from .assessment_page import LIST_MIN, LIST_WIDTH, SAVE_DELAY, _language_hints
 from .helpers import WORKER, set_class, weak_handler
-from .practice_scores import RatingBar
+from .practice_scores import RatingBar, rate_button
 from .richtext import Spelling
 from .test_page import show_total
 
@@ -610,6 +610,8 @@ class ReviewPage(Adw.NavigationPage):
         self.summary.append(self.time_label)
         self.summary.append(self.summary_label)
         box.append(self.summary)
+        if attempt.path is not None and results is None and any(not q.is_choice for q in test.questions):
+            box.append(rate_button(attempt.path, "Rate with Claude…", "win.rate-test", halign=Gtk.Align.START))
         self._fill_summary()
         self.learn = None
         if results is not None and results.doc.summary:

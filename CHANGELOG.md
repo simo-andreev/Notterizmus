@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- When a rating fails, its message has **Try Again**, which asks once more for the same attempt. If Tests and Assessments was closed meanwhile, the main window's message has it too.
+- When Claude Code isn't signed in, its sign-in has expired or it is too old, the message has **Open Terminal**: it opens your terminal with the command typed, for you to run with Enter. The message stays, for Try Again afterwards. Without a terminal, the command is copied.
+- An attempt that isn't rated has a **Rate** button in Practice Scores, on its results page and in a test's review, no longer only in a menu.
+- **Practice Scores** and an attempt's results open much larger, using most of the window's height, and a button in their header expands them to nearly the window's width. The choice is remembered.
+
 ## 1.15.0 — 2026-12-28
 
 - Answers to assessments and tests get the notes' **Ctrl+Space**: it completes the word at the cursor, or lists fixes for a misspelled one, in the same popup. Words come from the page's prompts and your answers and from the linked chapters, then the book's other chapters, then the dictionary; never from a hidden sample answer or a test's key.

@@ -315,8 +315,8 @@ rated by hand. Rating from the app comes only after you agree with those scores.
   installed. Install it from claude.com/claude-code, or use Export Answers… and rate the
   file in Claude."
 - **F4** Before each run, `claude auth status --json` (on `WORKER`) tells whether you're
-  signed in. If you aren't: "Claude Code isn't signed in. Run `claude` in a terminal and
-  sign in, then try again." The app reads only whether you're signed in and the
+  signed in. If you aren't: "Claude Code isn't signed in. Run `claude auth login` in a
+  terminal, then try again." The app reads only whether you're signed in and the
   account's email to show in W1. It never reads tokens or Claude Code's own files. The
   status can say you're signed in when the session has expired (spike finding 4), so
   W9 also catches a sign-in that fails during the run.
@@ -389,6 +389,11 @@ rated by hand. Rating from the app comes only after you agree with those scores.
   - a usage limit reached, with the time Claude Code gives, if it gives one;
   - "Claude Code stopped without rating", with its last message;
   - results that don't fit (R37's G2 reason, naming the question).
+
+  Asked 2026-12-28: where a `claude` command puts it right (`auth login`, `update`),
+  **Open Terminal** opens the default terminal with the command typed, not run, and the
+  message stays. **Try Again** asks W1 again for the same attempt; an attempt that isn't
+  rated also has a Rate button in Practice Scores, its results page and a test's review.
 
   A run has failed when its result has `is_error: true`, whatever its `subtype` says.
   The log gets the exit status, the duration, the turns and Claude Code's last message,

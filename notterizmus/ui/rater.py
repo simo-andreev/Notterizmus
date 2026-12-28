@@ -37,6 +37,7 @@ class Job:
     version: str = ""
     model: str = ""
     timeout: int = rating.TIMEOUT_MINUTES * 60
+    again: object = None      # what asks for it again after it failed (AssessmentsWindow.rate_again)
     done: list = field(default_factory=list)  # each finished rating's bytes
 
 
@@ -58,7 +59,8 @@ class Rater:
 
     def listen(self, listener):
         """listener.rating_event(event, job, detail): "started", "tick", "rated" (detail:
-        what store() returned), "failed" (detail: (message, kept file or None)),
+        what store() returned), "failed" (detail: (message, kept file or None,
+        the claude command that puts it right or None)),
         "cancelled"."""
         self._listeners = [r for r in self._listeners if r() is not None and r() is not listener]
         self._listeners.append(weakref.ref(listener))
@@ -84,7 +86,8 @@ class Rater:
         if event == "rated":
             win.toast(f"Rated “{job.title}”: open it in Tests and Assessments to see the results")
         else:
-            win.toast(f"“{job.title}” wasn't rated: {detail[0]}")
+            win.toast(f"“{job.title}” wasn't rated: {detail[0]}", "Try Again",
+                      lambda: win.assessments_window().rate_again(job))
 
     # -- state -------------------------------------------------------------------------
 
@@ -191,7 +194,7 @@ class Rater:
             if data is None:
                 raise rating.RateFailed(f"Claude Code stopped without rating: {stream.last_line or 'no results'}")
         except rating.RateFailed as e:
-            self._failed(job, str(e))
+            self._failed(job, str(e), fix=e.fix)
             return
         finally:
             rating.remove_run_folder(self._folder)  # (B4)
@@ -218,13 +221,13 @@ class Rater:
             f"The results don't fit the attempt: {getattr(error, 'strerror', None) or error}")
         self._failed(job, why, kept)
 
-    def _failed(self, job, message, kept=None):
+    def _failed(self, job, message, kept=None, fix=None):
         if job is not self.job:
             return
         log.warning("rating %s failed: %s", job.title, message)
         self._stop_process()
         self._clear()
-        self._tell("failed", job, (message, kept))
+        self._tell("failed", job, (message, kept, fix))
 
     # -- stopping (W5, W6, W8) ---------------------------------------------------------
 
@@ -269,7 +272,7 @@ class Rater:
         if why == "timeout":
             minutes = rating.ct.format_number(rating.ct.round_half_away(job.timeout * job.times / 60, 1))
             self._tell("failed", job, (f"Claude Code didn't finish rating in {minutes} minute"
-                                       f"{'s' if minutes != '1' else ''}", None))
+                                       f"{'s' if minutes != '1' else ''}", None, None))
         else:
             self._tell("cancelled", job)
 
